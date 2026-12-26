@@ -191,7 +191,7 @@ const protection =
         // the test button lets a small current past the transformer: without voltage it does nothing
         const ids = portsOf(p).map((q) => q.id);
         const isFed = ways.volts('1', ids.includes('8') ? '7' : '3') > 100;
-        if (isFed && at.signals.held.has(`${p.id}/right`)) trip('tripTest', 0);
+        if (isFed && at.signals.held.has(`${p.id}/left`)) trip('tripTest', 0);
       },
       state: () => ({ on: place }),
       ...flowsOf(ways),

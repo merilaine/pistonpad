@@ -243,7 +243,7 @@ describe('residual current device', () => {
       'F.2 E.L',
       'F.8 E.N',
     ]);
-    for (const key of ['F', 'G']) c.press(key, true, 'right');
+    for (const key of ['F', 'G']) c.press(key, true, 'left');
     c.sim.advance(0.1);
     expect(c.sim.frame().events.map((e) => e.part)).toEqual([c.ids.F]);
   });

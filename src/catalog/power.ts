@@ -240,8 +240,19 @@ const leverPath = (x: number, { touch, pivot, releases }: PoleParts): string => 
   );
 };
 
-/** "from" is the place on the left where the common link begins, without it only the poles are joined */
-const drawPoles = (count: number, p: PoleParts, more = '', from?: number, neutral = false): Drawing => {
+/** What moves together with the poles */
+interface Along {
+  /** Where the common link begins on the left. Without it only the poles are joined */
+  readonly from?: number | undefined;
+  /** Place of an auxiliary contact on the left */
+  readonly aux?: number | undefined;
+  /** Where the link ends on the right, and what stands there */
+  readonly to?: number | undefined;
+  readonly lever?: string | undefined;
+}
+
+const drawPoles = (count: number, p: PoleParts, more = '', neutral = false, along: Along = {}): Drawing => {
+  const { from, aux, to, lever = '' } = along;
   const xs = places(count);
   let still = more;
   const levers: Lever[] = [];
@@ -251,14 +262,15 @@ const drawPoles = (count: number, p: PoleParts, more = '', from?: number, neutra
     const own = neutral && x === lastOf(count) ? { ...p, releases: 0 } : p;
     levers.push({ d: leverPath(x, own), pivot: { x, y: p.pivot } });
   }
+  if (aux !== undefined) levers.push({ d: leverPath(aux, { ...p, releases: 0 }), pivot: { x: aux, y: p.pivot } });
   const rise = p.pivot - p.touch - 1;
   // the link stands under the releases, or in the middle of a plain lever
   const share = p.releases ? 0.16 : 0.5;
   const y = p.pivot - rise * share;
-  const [first, last] = [firstOf(count) - OPEN * share, lastOf(count) - OPEN * share];
+  const [first, last] = [(aux ?? firstOf(count)) - OPEN * share, to ?? lastOf(count) - OPEN * share];
   const start = from ?? (p.hand ? firstOf(count) - 12 : first);
   const link = last - start > 1 ? dashes(start, last, y) : '';
-  const pusher = link + (p.hand ? `M${n(start)} ${n(y - 2.6)}v5.2` : '');
+  const pusher = link + (p.hand ? `M${n(start)} ${n(y - 2.6)}v5.2` : '') + lever;
   return {
     d: still + levers.map((l) => l.d).join('') + pusher,
     moves: {
@@ -294,12 +306,10 @@ const pole = (
     readonly more?: string;
     readonly right?: number;
     readonly leftmost?: number;
-    /** Where the common link begins on the left */
-    readonly from?: number;
-  },
+  } & Along,
 ): PartDef => {
-  const { count, neutral, parts, more, right, leftmost, from, ...rest } = head;
-  const drawing = drawPoles(count, parts, more, from, neutral);
+  const { count, neutral, parts, more, right, leftmost, from, aux, to, lever, ...rest } = head;
+  const drawing = drawPoles(count, parts, more, neutral, { from, aux, to, lever });
   const last = lastOf(count);
   return fixed({
     ...rest,
@@ -311,28 +321,49 @@ const pole = (
 };
 
 const BREAKER: PoleParts = { top: -24, touch: -13, pivot: 6, bottom: 24, sign: 'none', releases: 15 };
+const RESIDUAL: PoleParts = { top: -24, touch: -13, pivot: 1, bottom: 30, sign: 'switch' };
+/** Breaker and residual current device in one */
+const BOTH: PoleParts = { ...BREAKER, top: -30, touch: -19, pivot: 0, bottom: 36 };
 const SWITCH: PoleParts = { top: -18, touch: -7, pivot: 7, bottom: 18, sign: 'switch', hand: true };
 
 /**
- * Summation transformer around all wires, the release that opens the contacts, and the test circuit:
- * its button and resistor lead a small current from the phase behind the transformer to N in front of it.
+ * Everything a residual current device has beside its poles, as it is printed on real ones (IEC 61008-1).
+ * Left: the test button with its resistor and an auxiliary contact that opens together with the poles. They lead a small
+ * current from the phase in front of the transformer to N behind it. Right: the winding of the transformer, the amplifier,
+ * the latch that holds the contacts and its lever. "y" is the height of the transformer, "wide" the place of the auxiliary contact
  */
-const residual = (count: number, y: number, linkY: number, wide: number) => {
+const residual = (count: number, y: number, linkY: number, wide: number, { touch, pivot }: PoleParts) => {
   const [first, last] = [firstOf(count), lastOf(count)];
   const phase = last - PITCH;
-  const rx = (last - first) / 2 + 4;
-  const from = first - wide;
-  const right = last + 13;
-  const [above, below] = [y - 6, y + 7];
-  const ring = `M${n(last + 4)} ${y}a${n(rx)} 2.6 0 1 1 ${n(-2 * rx)} 0a${n(rx)} 2.6 0 1 1 ${n(2 * rx)} 0M${n(first - 4)} ${y}H${n(from + 7)}`;
-  const release = `${box(from - 7, y - 4, from + 7, y + 4)}${write('ID>', from - 6.4, y - 2.5, 0.95)}M${n(from)} ${y - 4}V${n(linkY)}`;
-  // an open push button, pressed from the left. The letter stands above its wire
-  const button = `V${n(linkY + 4)}l-3.6 -7.4M${right} ${n(linkY - 4)}V${n(linkY - 9)}M${n(right - 2.2)} ${n(linkY)}h-1.3M${n(right - 4.6)} ${n(linkY)}h-1.3M${n(right - 4.4)} ${n(linkY - 2.2)}h-1.5v4.4h1.5${write('T', right + 2.4, linkY - 16)}`;
+  const aux = first - wide;
+  const button = aux - 11;
+  const [bridge, joint, below] = [touch - 6, pivot + 3, y + 9];
+  // straight sides and round ends, however many wires go through it
+  const ring = `M${n(first - 2)} ${y - 3}H${n(last + 2)}a3 3 0 0 1 0 6H${n(first - 2)}a3 3 0 0 1 0 -6z`;
+  const [near, middle, far] = [last + 9, last + 15, last + 21];
+  const winding = [-1, 1]
+    .map(
+      (k) => `M${n(last + 4.6)} ${n(y + 1.5 * k)}L${n(last + 7)} ${n(y + 6 * k)}H${n(last + 11.5)}V${n(y + 3.5 * k)}`,
+    )
+    .join('');
+  const amplifier = `${box(near, y - 3.5, far, y + 3.5)}M${n(last + 13.4)} ${n(y - 2)}L${n(last + 17.4)} ${y}L${n(last + 13.4)} ${n(y + 2)}z`;
+  const latch = `${box(near, linkY - 6, far, linkY + 6)}M${n(near)} ${n(linkY)}H${n(far)}M${n(middle)} ${n(linkY - 6)}V${n(y - 3.5)}`;
   const test =
-    `${circle(last, above, 0.6)}M${n(last)} ${above}H${n(right)}${button}` +
-    `M${right} ${n(linkY - 9)}H${n(right + 8)}V${n(y - 6)}${box(right + 6, y - 6, right + 10, y + 3)}` +
-    `M${n(right + 8)} ${n(y + 3)}V${below}H${n(phase)}${circle(phase, below, 0.6)}`;
-  return { from, leftmost: from - 7, right: right + 10, more: ring + release + test };
+    `M${n(aux)} ${touch}V${bridge}H${n(button)}V${touch}M${n(aux)} ${pivot}V${joint}H${n(phase)}${circle(phase, joint, 0.6)}` +
+    `M${n(button)} ${pivot}l-7 ${touch + 1 - pivot}M${n(button)} ${pivot}V${n(y - 5)}${box(button - 2, y - 5, button + 2, y + 4)}` +
+    `M${n(button)} ${n(y + 4)}V${below}H${n(last)}${circle(last, below, 0.6)}`;
+  // the push button in the middle of its lever, the letter above it
+  const at = (touch + 1 + pivot) / 2;
+  const push = `M${n(button - 3.5)} ${n(at)}h-4.5M${n(button - 6)} ${n(at - 2.4)}h-2v4.8h2${write('T', button - 9.5, bridge)}`;
+  return {
+    aux,
+    to: near,
+    // the lever goes with the contacts
+    lever: `M${n(middle)} ${n(linkY)}H${n(far + 5)}M${n(far + 5)} ${n(linkY - 3.2)}v6.4`,
+    leftmost: button - 9.5,
+    right: far + 8.5,
+    more: ring + winding + amplifier + latch + test + push,
+  };
 };
 
 /** Motor breaker: under every pole a cell with the thermal and the magnetic release, a turning handle on the left */
@@ -536,8 +567,8 @@ export const powerParts: readonly PartDef[] = [
       fields: { breakerA, leakMA: 30, leakDelay: 0 },
       count,
       neutral: true,
-      parts: { top: -24, touch: -13, pivot: 1, bottom: 30, sign: 'none' },
-      ...residual(count, 14, -5.5, 16),
+      parts: RESIDUAL,
+      ...residual(count, 14, -5.5, 11, RESIDUAL),
     });
   }),
   pole({
@@ -553,8 +584,8 @@ export const powerParts: readonly PartDef[] = [
     fields: { ...RATED, leakMA: 30, leakDelay: 0 },
     count: 2,
     neutral: true,
-    parts: { ...BREAKER, top: -30, touch: -19, pivot: 0, bottom: 36 },
-    ...residual(2, 19, -2.9, 22),
+    parts: BOTH,
+    ...residual(2, 19, -2.9, 22, BOTH),
   }),
   ...([1, 3] as const).map((count) => {
     const xs = places(count);

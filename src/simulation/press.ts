@@ -28,11 +28,8 @@ const pressValve = (spec: ValveSpec, x: number): Press => {
   return { side, stays, others: [side === 'left' ? 'right' : 'left'] };
 };
 
-/** Millimetres from the middle to the last pole and a little more */
-const partHalf = (part: PlacedPart): number | undefined => {
-  const last = Math.max(...(findPart(part.type)?.ports ?? []).map((p) => p.x));
-  return Number.isFinite(last) ? last + 1.6 : undefined;
-};
+/** The test button takes this much of the left side of its symbol, millimetres */
+const TEST_MM = 6.2;
 
 const SENSOR = /^el\.(limit-switch|reed-contact|.*-proximity-switch)/;
 
@@ -41,8 +38,9 @@ export const pressOf = (part: PlacedPart, x: number): Press | undefined => {
   const spec = valveOf(part);
   if (spec) return pressValve(spec, x);
   if (part.type === 'oil.shut-off-valve') return { side: 'main', stays: true, others: [] };
-  // the test button of a residual current device stands on the right
-  if (hasTestButton(part.type) && x > (partHalf(part) ?? Infinity)) return { side: 'right', stays: false, others: [] };
+  // the test button of a residual current device stands on the left
+  if (hasTestButton(part.type) && x < (findPart(part.type)?.box.x0 ?? -Infinity) + TEST_MM)
+    return { side: 'left', stays: false, others: [] };
   if (isProtection(part.type) || isMainSwitch(part.type)) return { side: 'main', stays: true, others: [] };
   if (isButton(part.type)) return { side: 'main', stays: isDetent(part.type), others: [] };
   // a limit switch can be pressed by hand too, like on a real machine

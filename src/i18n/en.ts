@@ -158,7 +158,7 @@ export const en = {
   wireThin: '{0}: {1} A is too much for the wire {2} mm² behind it, it burns before the breaker trips',
   drop: 'drop',
   mainsHow:
-    'Breakers and residual current devices are on from the start. A click switches them off, and on again after tripping. The button T on the right tests a residual current device.',
+    'Breakers and residual current devices are on from the start. A click switches them off, and on again after tripping. The button T on the left tests a residual current device.',
   shortMains: 'Short circuit in the mains: no breaker has switched it off',
   setUpValve: 'Set up valve',
   pilotLine: 'Control line, dashed',

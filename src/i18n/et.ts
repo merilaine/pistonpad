@@ -158,7 +158,7 @@ export const et: Messages = {
   wireThin: '{0}: {1} A on juhtme {2} mm² jaoks liiga palju, juhe kuumeneb üle enne kaitse rakendumist',
   drop: 'pingelang',
   mainsHow:
-    'Kaitselülitid on algusest peale sees. Klõps lülitab välja ja pärast rakendumist uuesti sisse. Parempoolne nupp T testib rikkevoolukaitset.',
+    'Kaitselülitid on algusest peale sees. Klõps lülitab välja ja pärast rakendumist uuesti sisse. Vasakpoolne nupp T testib rikkevoolukaitset.',
   shortMains: 'Lühis võrgus: ükski kaitse ei lülitanud seda välja',
   setUpValve: 'Seadista jaotur',
   pilotLine: 'Juhtliin, katkendjoon',

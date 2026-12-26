@@ -26,7 +26,7 @@
     {"id":"pmy3nk00o1qsv","type":"el.wire-mark","x":205,"y":30,"rotation":0,"mirrored":false,"name":"","fields":{}}
   ],
   "nodes": [
-    {"id":"nmy3njzzhz6a","medium":"electric","x":47.5,"y":42.5},
+    {"id":"nmy3njzzhz6a","medium":"electric","x":42.5,"y":42.5},
     {"id":"nmy3njzzm12vw","medium":"electric","x":60,"y":72.5},
     {"id":"nmy3njzzv1953","medium":"electric","x":190,"y":75},
     {"id":"nmy3nk0011c7x","medium":"electric","x":190,"y":95},
@@ -52,7 +52,7 @@
     {"id":"lmy3njzywukq","medium":"electric","a":{"part":"pmy3njzy65c2","port":"6"},"b":{"part":"pmy3njzy6618","port":"W"},"points":[],"auto":true,"pilot":false,"colour":"#8C979D","areaMm2":1.5,"lengthM":5},
     {"id":"lmy3njzz4v9j","medium":"electric","a":{"part":"pmy3njzy51c9","port":"PE"},"b":{"node":"nmy3njzzhz6a"},"points":[],"auto":true,"pilot":false,"colour":"#2E9E4F","areaMm2":1.5,"lengthM":5},
     {"id":"lmy3njzzgywk","medium":"electric","a":{"node":"nmy3njzzhz6a"},"b":{"part":"pmy3njzy67y1","port":"PE"},"points":[{"x":142.5,"y":42.5}],"auto":true,"pilot":false,"colour":"#2E9E4F","areaMm2":1.5,"lengthM":5},
-    {"id":"lmy3njzzh10q6","medium":"electric","a":{"node":"nmy3njzzhz6a"},"b":{"part":"pmy3njzy6618","port":"PE"},"points":[{"x":47.5,"y":157.5},{"x":80,"y":157.5},{"x":80,"y":172.5}],"auto":true,"pilot":false,"colour":"#2E9E4F","areaMm2":1.5,"lengthM":5},
+    {"id":"lmy3njzzh10q6","medium":"electric","a":{"node":"nmy3njzzhz6a"},"b":{"part":"pmy3njzy6618","port":"PE"},"points":[{"x":42.5,"y":157.5},{"x":80,"y":157.5},{"x":80,"y":172.5}],"auto":true,"pilot":false,"colour":"#2E9E4F","areaMm2":1.5,"lengthM":5},
     {"id":"lmy3njzzm11cx","medium":"electric","a":{"part":"pmy3njzy62uv","port":"8"},"b":{"part":"pmy3njzy67y1","port":"N"},"points":[{"x":82.5,"y":80},{"x":135,"y":80}],"auto":true,"pilot":false,"colour":"#1E7FE0","areaMm2":1.5,"lengthM":5},
     {"id":"lmy3njzzm137x","medium":"electric","a":{"node":"nmy3njzzm12vw"},"b":{"part":"pmy3njzy6371","port":"1"},"points":[],"auto":true,"pilot":false,"colour":"#8A5A2B","areaMm2":1.5,"lengthM":5},
     {"id":"lmy3njzzp14ig","medium":"electric","a":{"node":"nmy3njzzm12vw"},"b":{"part":"pmy3njzy67y1","port":"L"},"points":[{"x":127.5,"y":72.5}],"auto":true,"pilot":false,"colour":"#8A5A2B","areaMm2":1.5,"lengthM":5},
