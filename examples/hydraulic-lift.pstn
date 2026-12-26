@@ -1,0 +1,38 @@
+{
+  "format": "pistonpad",
+  "version": 2,
+  "name": "Lift with a load",
+  "domain": "hydraulic",
+  "sheet": {"format":"A4","widthMm":297,"heightMm":210},
+  "settings": {"pressureBar":50,"voltageV":24},
+  "parts": [
+    {"id":"pmy3kagc017j","type":"oil.double-acting-cylinder","x":107.5,"y":45,"rotation":270,"mirrored":false,"name":"1A1","fields":{"strokeMm":200,"pistonMm":40,"rodMm":22,"loadKg":200}},
+    {"id":"pmy3kagc12wd","type":"oil.pilot-to-open-check-valve","x":130,"y":87.5,"rotation":0,"mirrored":false,"name":"1V1","fields":{}},
+    {"id":"pmy3kagc13xd","type":"oil.4-3-way-hand-lever-valve-floating-centre","x":132.5,"y":122.5,"rotation":0,"mirrored":false,"name":"1V2","fields":{}},
+    {"id":"pmy3kagc141","type":"oil.pump-unit-simplified","x":80,"y":172.5,"rotation":0,"mirrored":false,"name":"0P1","fields":{"flowLpm":4,"pressureBar":50}},
+    {"id":"pmy3kagc1554","type":"oil.pressure-relief-valve","x":150,"y":157.5,"rotation":0,"mirrored":false,"name":"1V3","fields":{"pressureBar":50}},
+    {"id":"pmy3kagc16yf","type":"oil.reservoir","x":150,"y":177.5,"rotation":0,"mirrored":false,"name":"","fields":{}},
+    {"id":"pmy3kagc173z","type":"oil.pressure-gauge","x":50,"y":147.5,"rotation":0,"mirrored":false,"name":"0Z1","fields":{}}
+  ],
+  "nodes": [
+    {"id":"nmy3kagcbddd","medium":"oil","x":125,"y":35},
+    {"id":"nmy3kagcmg9p","medium":"oil","x":77.5,"y":162.5},
+    {"id":"nmy3kagcqkde","medium":"oil","x":77.5,"y":163.75}
+  ],
+  "lines": [
+    {"id":"lmy3kagc48dq","medium":"oil","a":{"part":"pmy3kagc141","port":"P"},"b":{"node":"nmy3kagcqkde"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy3kagc79kf","medium":"oil","a":{"part":"pmy3kagc13xd","port":"3"},"b":{"part":"pmy3kagc141","port":"T"},"points":[{"x":135,"y":145},{"x":85,"y":145}],"auto":true,"pilot":false},
+    {"id":"lmy3kagc8aj0","medium":"oil","a":{"part":"pmy3kagc13xd","port":"4"},"b":{"part":"pmy3kagc12wd","port":"2"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy3kagc8bs6","medium":"oil","a":{"part":"pmy3kagc12wd","port":"1"},"b":{"part":"pmy3kagc017j","port":"cap"},"points":[{"x":130,"y":52.5}],"auto":true,"pilot":false},
+    {"id":"lmy3kagcaceb","medium":"oil","a":{"part":"pmy3kagc13xd","port":"2"},"b":{"node":"nmy3kagcbddd"},"points":[{"x":135,"y":90},{"x":125,"y":90}],"auto":true,"pilot":false},
+    {"id":"lmy3kagcbech","medium":"oil","a":{"node":"nmy3kagcbddd"},"b":{"part":"pmy3kagc017j","port":"rod"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy3kagclfr3","medium":"oil","a":{"part":"pmy3kagc12wd","port":"3"},"b":{"node":"nmy3kagcbddd"},"points":[{"x":142.5,"y":87.5},{"x":142.5,"y":35}],"auto":true,"pilot":false},
+    {"id":"lmy3kagcmhoy","medium":"oil","a":{"node":"nmy3kagcmg9p"},"b":{"part":"pmy3kagc13xd","port":"1"},"points":[{"x":77.5,"y":147.5},{"x":130,"y":147.5}],"auto":true,"pilot":false},
+    {"id":"lmy3kagcqii4","medium":"oil","a":{"part":"pmy3kagc1554","port":"P"},"b":{"node":"nmy3kagcmg9p"},"points":[{"x":150,"y":145},{"x":140,"y":145},{"x":140,"y":162.5}],"auto":true,"pilot":false},
+    {"id":"lmy3kagcqjdh","medium":"oil","a":{"part":"pmy3kagc1554","port":"T"},"b":{"part":"pmy3kagc16yf","port":"1"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy3kagcql9n","medium":"oil","a":{"node":"nmy3kagcqkde"},"b":{"node":"nmy3kagcmg9p"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy3kagcumy0","medium":"oil","a":{"part":"pmy3kagc173z","port":"1"},"b":{"node":"nmy3kagcqkde"},"points":[{"x":50,"y":163.75}],"auto":true,"pilot":false}
+  ],
+  "figures": [],
+  "stamp": {"visible":true,"rows":[{"id":"r1","cells":[{"id":"title","label":"Title","value":"","auto":"title"}]},{"id":"r2","cells":[{"id":"designer","label":"Designed by","value":""},{"id":"group","label":"Group","value":""}]},{"id":"r3","cells":[{"id":"teacher","label":"Teacher","value":""},{"id":"school","label":"School","value":""}]},{"id":"r4","cells":[{"id":"date","label":"Date","value":"","auto":"date"},{"id":"scale","label":"Scale","value":"","auto":"scale"},{"id":"sheet","label":"Sheet","value":"","auto":"sheet"}]}]}
+}

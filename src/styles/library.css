@@ -1,0 +1,589 @@
+/* library */
+.library {
+  flex: 0 0 min(var(--library, 328px), 50vw);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--edge);
+}
+.turned .library {
+  border-left: 0;
+  border-right: 1px solid var(--edge);
+}
+.library-top {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 20px 12px;
+  border-bottom: 1px solid var(--edge);
+}
+.switch {
+  display: flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--quiet);
+}
+.switch button {
+  flex: 1;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.switch [aria-pressed="true"] {
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(23 36 43 / 0.15);
+}
+.search {
+  display: flex;
+  gap: 6px;
+}
+.search input {
+  flex: 1;
+  height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--field);
+  border-radius: 10px;
+}
+.search .move-side {
+  display: grid;
+  place-items: center;
+}
+.search button {
+  width: 40px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--quiet);
+  font-size: 20px;
+  font-weight: 600;
+}
+.groups {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 20px 16px;
+}
+.groups > p {
+  margin: 20px 0;
+}
+.group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  /* names in two lines stay apart from their neighbours when the groups are closed */
+  padding: 9px 0;
+  text-align: left;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.group svg {
+  flex: none;
+}
+.cells {
+  display: grid;
+  gap: 6px;
+}
+.cells button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 4px;
+  border: 1.5px solid #d5dde0;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: grab;
+  touch-action: pan-y;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+  user-select: none;
+}
+.cells button:hover {
+  border-color: var(--accent);
+}
+.cells button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.cells svg {
+  width: 100%;
+  max-width: 110px;
+  height: auto;
+  pointer-events: none;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 45%;
+  overflow-y: auto;
+  padding: 14px 20px 16px;
+  border-top: 1px solid var(--edge);
+  background: #f7f9fa;
+}
+.chooser {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.chooser .choice {
+  flex: 1;
+}
+.what {
+  color: var(--faint);
+  font-size: 14px;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--faint);
+}
+.wide {
+  grid-column: 1 / -1;
+}
+.text-buttons {
+  display: flex;
+  gap: 8px;
+}
+.text-buttons .switch {
+  flex: 4;
+}
+.text-buttons .switch + .switch {
+  flex: 3;
+}
+.text-buttons button {
+  display: grid;
+  place-items: center;
+  min-height: 34px;
+  padding: 0;
+  font-size: 16px;
+}
+.text-buttons b {
+  font-weight: 800;
+}
+.numbers {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.switches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.switches > p,
+.switches > button {
+  grid-column: 1 / -1;
+}
+.switches legend,
+.numbers legend {
+  padding: 0 0 6px;
+  font-size: 14px;
+}
+.numbers label {
+  position: relative;
+  display: block;
+  width: 84px;
+  cursor: text;
+}
+.numbers label svg {
+  position: absolute;
+  top: 13px;
+  right: 9px;
+  color: var(--accent);
+  pointer-events: none;
+}
+.numbers input {
+  width: 100%;
+  height: 40px;
+  padding: 0 26px 0 12px;
+  border: 1.5px solid var(--field);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.numbers input::placeholder {
+  color: var(--faint);
+  font-weight: 500;
+}
+.numbers p {
+  flex: 1 0 100%;
+}
+.stroke {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.stroke input[type="range"] {
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: ew-resize;
+}
+.stroke p {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.field input,
+.field select,
+.text {
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  border: 1.5px solid var(--field);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+input[aria-invalid="true"] {
+  border-color: var(--warn);
+}
+.colour-choice {
+  position: relative;
+}
+/* only its window is used: it opens from the last line of the list */
+.colour-choice input {
+  position: absolute;
+  bottom: 0;
+  left: 12px;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.row .colour-choice {
+  min-width: 150px;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.check.big {
+  align-items: flex-start;
+  font-weight: 600;
+}
+.check small {
+  display: block;
+}
+.plain,
+.main {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+.plain {
+  background: var(--quiet);
+}
+.panel .plain {
+  min-height: 40px;
+  background: #fff;
+  border: 1.5px solid var(--field);
+}
+.main {
+  background: var(--accent);
+  color: #fff;
+}
+.main.danger {
+  background: #b3261e;
+}
+
+/* parts found on the sheet, own parts, things in line */
+h2.group {
+  font-size: 16px;
+}
+.found button {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  text-align: left;
+}
+.found button:hover {
+  background: var(--quiet);
+}
+.own-cell {
+  position: relative;
+  display: grid;
+}
+.own-cell .remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  opacity: 0;
+}
+.own-cell:hover .remove,
+.own-cell .remove:focus-visible {
+  opacity: 1;
+}
+.arrange {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0;
+  padding: 0;
+  border: 0;
+}
+.arrange legend {
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.arrange button {
+  display: grid;
+  place-items: center;
+  height: 42px;
+  border: 1.5px solid var(--field);
+  border-radius: 8px;
+  background: #fff;
+}
+.arrange button:hover {
+  background: var(--quiet);
+}
+.taken {
+  color: #a8430b;
+  font-size: 14px;
+}
+.fields .wide {
+  grid-column: 1 / -1;
+}
+
+.found {
+  margin-bottom: 14px;
+}
+.own {
+  margin-bottom: 14px;
+}
+
+/* a part and its star */
+.part-cell {
+  position: relative;
+  display: grid;
+}
+.part-cell .star {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--faint);
+  cursor: pointer;
+  opacity: 0;
+}
+.part-cell > :first-child {
+  /* room for the star */
+  padding-top: 19px;
+}
+.part-cell .star.on {
+  color: var(--accent);
+}
+.part-cell .star:hover {
+  background: var(--quiet);
+  color: var(--accent);
+}
+.part-cell:hover .star,
+.part-cell .star:focus-visible,
+.part-cell .star.on {
+  opacity: 1;
+}
+@media (hover: none) {
+  .part-cell .star {
+    opacity: 1;
+  }
+}
+
+/* favourite parts above the sheet */
+.favourites {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 58px;
+  overflow: hidden;
+}
+.favourites > p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 330px;
+  margin: 0 auto;
+  color: var(--faint);
+  font-size: 13px;
+  line-height: 1.3;
+}
+.favourites > p svg {
+  flex: none;
+}
+.favourites > button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 62px;
+  height: 54px;
+  border: 1.5px solid #d5dde0;
+  border-radius: 8px;
+  cursor: grab;
+  touch-action: none;
+}
+.favourites > button:hover {
+  border-color: var(--accent);
+}
+.favourites > button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.favourites > button svg {
+  width: 56px;
+  height: 40px;
+  pointer-events: none;
+}
+.favourites > .more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 46px;
+  border-color: transparent;
+  background: var(--quiet);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.favourites > .more svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+.favourites-list {
+  inset: auto;
+  max-height: 60vh;
+  margin: 8px 0;
+  padding: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgb(23 36 43 / 0.18);
+  position-anchor: auto;
+  position-area: bottom span-left;
+}
+.favourites-list .cells {
+  grid-template-columns: repeat(3, 96px);
+}
+
+/* edges that are dragged: of the library and of the diagram */
+.edge {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  outline: 0;
+  touch-action: none;
+}
+.edge::after {
+  content: "";
+  position: absolute;
+}
+.edge.x {
+  width: 12px;
+  margin: 0 -6px;
+  cursor: col-resize;
+}
+.edge.x::after {
+  inset: 0 4px;
+}
+.edge.y {
+  height: 12px;
+  margin: -6px 0;
+  cursor: row-resize;
+}
+.edge.y::after {
+  inset: 4px 0;
+}
+.edge:hover::after,
+.edge:active::after,
+.edge:focus-visible::after {
+  background: var(--accent);
+}
+.label-size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
+}
+.label-size .field {
+  flex: 1 1 110px;
+}
+.label-size .plain {
+  flex: 1 0 100%;
+}
+/* a grip shows that the edge can be taken */
+.edge.y::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  width: 40px;
+  height: 4px;
+  margin-left: -20px;
+  border-radius: 2px;
+  background: var(--field);
+}

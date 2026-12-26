@@ -1,0 +1,68 @@
+import { findPart } from '../catalog/index.ts';
+import { valveBody } from '../catalog/make.ts';
+import type { Medium, PartDef, PortDef, ValveSpec } from '../catalog/types.ts';
+import { type Box, moveBox, type Point, transformBox, transformDir, transformPoint } from '../geometry.ts';
+import type { LineEnd, PlacedPart, PortEnd, Scheme } from './types.ts';
+
+export type PartBody = Pick<PartDef, 'shape' | 'ports' | 'flows' | 'box'>;
+
+const built = new WeakMap<ValveSpec, PartBody>();
+
+const isOil = (type: string): boolean => type.startsWith('oil.');
+
+/** Drawing, ports and size of a part, with the changes the user made to a valve */
+export const bodyOf = (part: Pick<PlacedPart, 'type' | 'valve'>): PartBody | undefined => {
+  if (!part.valve) return findPart(part.type);
+  const known = built.get(part.valve);
+  if (known) return known;
+  const body = valveBody(part.valve, isOil(part.type) ? 'oil' : 'air');
+  built.set(part.valve, body);
+  return body;
+};
+
+export const valveOf = (part: Pick<PlacedPart, 'type' | 'valve'>): ValveSpec | undefined =>
+  part.valve ?? findPart(part.type)?.valve;
+
+export interface PlacedPort extends PortDef {
+  readonly part: string;
+}
+
+/** Ports in sheet coordinates */
+export const portsOf = (part: PlacedPart): readonly PlacedPort[] =>
+  (bodyOf(part)?.ports ?? []).map((port) => {
+    const p = transformPoint(port, part.rotation, part.mirrored);
+    return {
+      ...port,
+      part: part.id,
+      x: part.x + p.x,
+      y: part.y + p.y,
+      dir: transformDir(port.dir, part.rotation, part.mirrored),
+    };
+  });
+
+/** The place a part takes on the sheet */
+export const partBox = (part: PlacedPart): Box => {
+  const box = bodyOf(part)?.box ?? { x0: -5, y0: -5, x1: 5, y1: 5 };
+  return moveBox(transformBox(box, part.rotation, part.mirrored), part);
+};
+
+export const isPortEnd = (end: LineEnd): end is PortEnd => 'part' in end;
+
+export interface EndPlace {
+  readonly at: Point;
+  readonly dir?: PortDef['dir'];
+  readonly medium: Medium;
+}
+
+export const endPlace = (scheme: Pick<Scheme, 'parts' | 'nodes'>, end: LineEnd): EndPlace | undefined => {
+  if (isPortEnd(end)) {
+    const part = scheme.parts.find((p) => p.id === end.part);
+    const port = part && portsOf(part).find((p) => p.id === end.port);
+    return port && { at: { x: port.x, y: port.y }, dir: port.dir, medium: port.medium };
+  }
+  const node = scheme.nodes.find((n) => n.id === end.node);
+  return node && { at: { x: node.x, y: node.y }, medium: node.medium };
+};
+
+export const sameEnd = (a: LineEnd, b: LineEnd): boolean =>
+  isPortEnd(a) ? isPortEnd(b) && a.part === b.part && a.port === b.port : !isPortEnd(b) && a.node === b.node;

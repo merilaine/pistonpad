@@ -1,0 +1,232 @@
+import { titleOf } from '../../circuit/defaults.ts';
+import type { DrawOptions } from '../../circuit/draw.ts';
+import { newId } from '../../circuit/edit.ts';
+import { FONT_FAMILIES, weightOf } from '../../circuit/textFigure.ts';
+import type { Circuit } from '../../circuit/types.ts';
+import { keepCircuit, listCircuits } from '../../files/browser.ts';
+import { download } from '../../files/download.ts';
+import { FONT_FILES, fontsOf } from '../../files/fonts.ts';
+import type { PdfInput } from '../../files/pdf.ts';
+import { EXTENSION, fileName, type ReadResult, readText, writeCircuit, writeCollection } from '../../files/pstn.ts';
+import { circuitSvg } from '../../files/svg.ts';
+import type { MessageKey } from '../../i18n/index.ts';
+import { change, currentSheet, openCircuit, saveNow, say, select, useEditor } from './editor.ts';
+import { insertCircuit } from './ownParts.ts';
+import { usePrefs } from './prefs.ts';
+import { diagramOf, shownTracks, useRun } from './run.ts';
+
+const ERRORS: Readonly<Record<Extract<ReadResult, { ok: false }>['error'], MessageKey>> = {
+  notJson: 'errNotJson',
+  notPistonpad: 'errNotJson',
+  newer: 'errNewer',
+  broken: 'errBroken',
+  noCircuit: 'errNoCircuit',
+};
+
+/** A circuit without a name is called "New circuit" in the language of the program */
+const nameOf = (circuit: Circuit): string => titleOf(circuit, usePrefs.getState().lang);
+
+const drawOptions = (): DrawOptions => {
+  const p = usePrefs.getState();
+  return {
+    lang: p.lang,
+    unit: p.pressureUnit,
+    names: p.partNames,
+    portLabels: p.portNumbers,
+    paths: p.pathNumbers,
+    tables: p.contactTables,
+    frame: useEditor.getState().circuit.stamp.visible,
+    today: new Date(),
+  };
+};
+
+export const saveFile = (): void => {
+  const { circuit } = useEditor.getState();
+  download(writeCircuit(circuit), fileName(nameOf(circuit), EXTENSION), 'application/json');
+  void saveNow();
+  say('saved');
+};
+
+/** The copy opens at once, so further changes do not touch the first circuit */
+export const saveCopy = async (suffix: string): Promise<void> => {
+  await saveNow();
+  const { circuit } = useEditor.getState();
+  const copy: Circuit = { ...circuit, name: `${nameOf(circuit)} ${suffix}`.trim() };
+  openCircuit(copy);
+  change((s) => {
+    s.name = copy.name;
+  });
+  await keepCircuit({ id: useEditor.getState().fileId, updatedAt: Date.now(), circuit: copy }).catch(() => undefined);
+  saveFile();
+};
+
+export const saveAllCircuits = async (): Promise<void> => {
+  const all = await listCircuits();
+  download(writeCollection(all.map((s) => s.circuit)), `PistonPad${EXTENSION}`, 'application/json');
+};
+
+const readFile = async (file: File): Promise<ReadResult> => {
+  const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+  return isPdf
+    ? await (await import('../../files/pdf.ts')).readPdf(await file.arrayBuffer())
+    : readText(await file.text());
+};
+
+/** Puts the circuit of a file onto the sheet on the screen */
+export const insertFile = async (files: FileList | readonly File[]): Promise<void> => {
+  const [file] = [...files];
+  if (!file) return;
+  const result = await readFile(file);
+  if (!result.ok) return say(ERRORS[result.error]);
+  const [first] = result.circuits;
+  if (first) insertCircuit(first);
+};
+
+export const openFiles = async (files: FileList | readonly File[]): Promise<void> => {
+  const [file] = [...files];
+  if (!file) return;
+  const result = await readFile(file);
+  if (!result.ok) return say(ERRORS[result.error]);
+  const [first, ...more] = result.circuits;
+  if (!first) return say('errBroken');
+  await saveNow();
+  if (more.length > 0) {
+    for (const circuit of result.circuits)
+      await keepCircuit({ id: crypto.randomUUID(), updatedAt: Date.now(), circuit }).catch(() => undefined);
+    useEditor.setState({ screen: 'start' });
+    say('openedMany', result.circuits.length);
+    return;
+  }
+  openCircuit(first);
+  await keepCircuit({ id: useEditor.getState().fileId, updatedAt: Date.now(), circuit: first }).catch(() => undefined);
+  if (result.unknownParts.length > 0) say('unknownParts', [...new Set(result.unknownParts)].join(', '));
+};
+
+const base64 = async (url: string): Promise<string> => {
+  const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(s);
+};
+
+/** The fonts go inside, so the picture looks the same on every computer */
+const svgText = async (): Promise<string> => {
+  const { circuit } = useEditor.getState();
+  const faces = fontsOf(circuit).flatMap((font) =>
+    FONT_FILES[font].map(async (url, i) => {
+      const family = FONT_FAMILIES[font].split(',')[0];
+      const weight = weightOf(font, i === 1);
+      return `@font-face{font-family:${family};font-weight:${weight};src:url(data:font/ttf;base64,${await base64(url)})}`;
+    }),
+  );
+  return circuitSvg(circuit, drawOptions(), `<style>${(await Promise.all(faces)).join('')}</style>`, currentSheet());
+};
+
+export const saveSvg = async (): Promise<void> => {
+  download(await svgText(), fileName(nameOf(useEditor.getState().circuit), '.svg'), 'image/svg+xml');
+};
+
+const loadImage = (src: string): Promise<HTMLImageElement> =>
+  new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('image'));
+    image.src = src;
+  });
+
+export const savePng = async (): Promise<void> => {
+  const { circuit } = useEditor.getState();
+  const { widthMm, heightMm } = currentSheet();
+  // 200 dots per inch, less for very large sheets
+  const k = Math.min(200 / 25.4, 8000 / Math.max(widthMm, heightMm));
+  try {
+    const svg = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(await svgText())}`;
+    const image = await loadImage(svg);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(widthMm * k);
+    canvas.height = Math.round(heightMm * k);
+    canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
+    if (!blob) throw new Error('png');
+    download(blob, fileName(nameOf(circuit), '.png'), 'image/png');
+  } catch {
+    say('errSave');
+  }
+};
+
+export const pdfInput = (): PdfInput => {
+  const p = usePrefs.getState();
+  const { recording, hiddenTracks } = useRun.getState();
+  return {
+    ...p.pdf,
+    lang: p.lang,
+    unit: p.pressureUnit,
+    names: p.partNames,
+    portLabels: p.portNumbers,
+    paths: p.pathNumbers,
+    tables: p.contactTables,
+    today: new Date(),
+    drawing: recording && shownTracks(recording, hiddenTracks).length > 0 ? diagramOf : undefined,
+  };
+};
+
+export const makePdf = async (): Promise<Uint8Array> =>
+  (await import('../../files/pdf.ts')).writePdf(useEditor.getState().circuit, pdfInput());
+
+export const savePdf = async (): Promise<boolean> => {
+  try {
+    const bytes = await makePdf();
+    download(
+      bytes as Uint8Array<ArrayBuffer>,
+      fileName(nameOf(useEditor.getState().circuit), '.pdf'),
+      'application/pdf',
+    );
+    return true;
+  } catch (error) {
+    console.error(error);
+    say('errSave');
+    return false;
+  }
+};
+
+/** Puts a picture on the sheet. Everything but JPEG becomes PNG, because PDF knows only these two */
+export const addPicture = async (file: Blob, at?: { x: number; y: number }): Promise<void> => {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = await loadImage(url);
+    const k = Math.min(1, 1600 / Math.max(image.naturalWidth || 800, image.naturalHeight || 600));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round((image.naturalWidth || 800) * k));
+    canvas.height = Math.max(1, Math.round((image.naturalHeight || 600) * k));
+    canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const src = file.type === 'image/jpeg' ? canvas.toDataURL('image/jpeg', 0.9) : canvas.toDataURL('image/png');
+    const sheet = currentSheet();
+    const w = Math.min(60, sheet.widthMm / 3);
+    const h = (w * canvas.height) / canvas.width;
+    const place = at ?? { x: sheet.x + sheet.widthMm / 2, y: sheet.heightMm / 2 };
+    const id = newId('f');
+    change((s) => {
+      s.figures.push({
+        id,
+        kind: 'image',
+        x: place.x - w / 2,
+        y: place.y - h / 2,
+        w,
+        h,
+        stroke: '#17242B',
+        lineMm: 0.35,
+        fill: '',
+        below: true,
+        text: '',
+        sizeMm: 4,
+        src,
+      });
+    });
+    select([id]);
+    useEditor.setState({ tool: 'select' });
+  } catch {
+    say('errPicture');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+};

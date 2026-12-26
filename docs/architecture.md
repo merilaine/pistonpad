@@ -1,0 +1,133 @@
+# Where things are
+
+```
+src/
+  geometry.ts       points, boxes, turning and mirroring
+  catalog/          the symbols: how a part looks, what ports and values it has
+  circuit/          a circuit on a sheet: data, commands, drawing
+  simulation/       a circuit at work: air, oil, current, valves, cylinders
+  study/            examples, tasks that are checked, faults, hints about parts
+  files/            .pstn, PDF, SVG, storage in the browser
+  i18n/             texts in English, Russian and Estonian
+  ui/               the screen
+  styles/           CSS, one file for each area of the screen
+tests/unit/         tests without a browser
+tests/browser/      tests with a real browser
+examples/           ready circuits, open them with "Open file"
+```
+
+Folders look only down this list of layers. The linter checks the most important rule: nothing but `ui` knows about the screen.
+
+```
+ui  →  study  →  simulation  →  circuit  →  catalog  →  geometry, i18n
+ └──→  files  ────────↗
+```
+
+## catalog
+
+| File | What is in it |
+| --- | --- |
+| `air.ts`, `oil.ts`, `electric.ts` | one entry for every part |
+| `power.ts` | parts for 230/400 V: mains, breakers, residual current devices, contactors, motors |
+| `links.ts` | the mark where a line goes on elsewhere, and the mark of a wire |
+| `choices.ts` | values that are chosen from a list: curves of breakers, rated currents |
+| `groups.ts` | groups of the library |
+| `make.ts` | turns an entry into a part; draws cylinders |
+| `valve.ts` | draws a directional valve from its description |
+| `moves.ts` | which strokes of a symbol move in the simulation |
+| `types.ts` | types |
+
+## circuit
+
+| File | What is in it |
+| --- | --- |
+| `types.ts` | what is saved in a `.pstn` file |
+| `edit.ts` | commands: add, connect, move, turn, delete, copy, paste |
+| `route.ts` | finds the way of a line around the parts |
+| `parts.ts` | ports and size of a placed part |
+| `nets.ts` | which ports are joined by lines, also through marks with the same name |
+| `arrange.ts` | lining up, equal gaps, groups, a free place for a piece that is put in |
+| `wires.ts` | colour, cross-section and allowed current of a wire, and the text of its mark |
+| `marks.ts` | marks on wires: puts them in a row and keeps them on a wire that moves |
+| `protection.ts` | which breaker stands before which: selectivity |
+| `diagram.ts` | the displacement-step diagram as shapes |
+| `units.ts` | bar, MPa and psi |
+| `links.ts` | links without lines: coil and valve, limit switch and cylinder |
+| `linked.ts` | the other places of a device, on every sheet: contacts of a relay, switches of a cylinder |
+| `drive.ts` | draws the coil and the contact a solenoid needs |
+| `colours.ts` | colours that are offered by name |
+| `names.ts` | automatic names: 1A1, 1V1, K1 |
+| `labels.ts` | names, port numbers, values, marks of limit switches |
+| `paths.ts` | current path numbers and tables of contacts |
+| `sheet.ts` | sizes of paper, several sheets, title block |
+| `defaults.ts` | texts that follow the language |
+| `textFigure.ts` | texts on the sheet: fonts, rows, turning |
+| `shapes.ts`, `draw.ts` | the circuit as a list of simple shapes: screen, PDF, SVG and PNG use the same list |
+
+Several sheets lie side by side on one large table, 6000 mm apart. So a circuit is always one list of parts, and names, links and the simulation do not have to know about sheets. `onSheet()` gives what lies on one of them.
+
+## simulation
+
+| File | What is in it |
+| --- | --- |
+| `simulation.ts` | joins everything: `advance()`, `press()`, `frame()` |
+| `fluidSystem.ts` | all the air or all the oil of a circuit: parts, tubes, open ports |
+| `fluidNetwork.ts` | what the networks of air and oil have in common |
+| `airNetwork.ts` | pressures of air, ISO 6358 |
+| `oilNetwork.ts` | pressures of oil: almost stiff, so all of them are found together |
+| `fluidParts.ts` | parts that work the same way with air and oil: valves, cylinders, gauges |
+| `air.ts` | what every pneumatic part does |
+| `oil.ts` | what every hydraulic part does: pumps, relief valves, check valves, accumulators |
+| `fluidMore.ts` | less common parts of air and oil: semi-rotary actuator, compensators, analog sensors |
+| `airLogic.ts` | step modules, sequencer, vacuum valve, ring sensor |
+| `valve.ts` | which position a directional valve takes, how far a proportional one opens |
+| `cylinder.ts` | piston, load, friction, spring, cushioning |
+| `electricNetwork.ts` | voltages and currents |
+| `electric.ts` | what every electrical part of the control circuit does |
+| `power.ts` | mains, breakers, residual current devices, contactors |
+| `motor.ts` | three-phase and single-phase motors |
+| `analog.ts` | signals of 0…10 V: sensors, generator, setpoint card, amplifier |
+| `electricPart.ts` | what electrical parts have in common |
+| `wire.ts` | a wire with a cross-section: resistance and heat |
+| `record.ts` | what the parts did, for the diagram and for "Step" |
+| `fault.ts` | something broken that the drawing does not show |
+| `lineFlows.ts` | which way air and current go in every line |
+| `press.ts` | what a click does to a part |
+| `problems.ts` | what is forgotten in the circuit |
+| `types.ts` | what the screen gets |
+
+One step is one millisecond: contacts and coils, valves and pumps, pressures, pistons. The screen asks for a `frame()` 60 times a second and draws it, it calculates nothing itself.
+
+Simplifications: air keeps its temperature, all valves of one size let the same amount of air through, a tube has a volume but no resistance, oil has one thickness at any temperature. A cylinder that is drawn upright carries its load, one that lies only drags it. A tank holds 5 litres of oil, the work of the pump warms it. Direct and alternating current are calculated apart; alternating current as effective values with a phase, 50 Hz. The numbers are good for learning and not for choosing real parts.
+
+## study
+
+| File | What is in it |
+| --- | --- |
+| `bench.ts` | a circuit on the test bench: presses buttons, watches the rods |
+| `tasks.ts` | the tasks: what must be built and how it is tried out |
+| `faults.ts` | breaks something that can be noticed, and says whether a guess is right |
+| `hints.ts` | what every part is for |
+| `examples.ts` | the circuits of `examples/` inside the program |
+
+## ui
+
+| Folder | What is in it |
+| --- | --- |
+| `state/` | `editor.ts` the open circuit, selection, undo; `run.ts` the simulation; `prefs.ts` settings; `ownParts.ts` my parts and inserting a file; `project.ts` what a new circuit begins with; `study.ts` the open task or fault; `files.ts` open and save; `hotkeys.ts`; `clipboard.ts`; `texts.ts` look of texts |
+| `common/` | small pieces used in many places: lists, windows, icons |
+| `start/` | start screen |
+| `editor/` | header, tools, favourites, library, panel of the selected part, bottom bar |
+| `sheet/` | the sheet while drawing: mouse, menus, handles, links to other sheets |
+| `simulation/` | the sheet while the circuit works: animation, readings, side panel, row of buttons |
+| `windows/` | valve, cylinder, part, title block, PDF, settings of the circuit and of the program |
+| `study/` | page with examples and tasks, the bar above the sheet |
+| `help/` | guide and list of all parts |
+
+## How to add…
+
+- **a task:** an entry in `TASKS` of `study/tasks.ts` and a right answer in `tests/unit/study.test.ts`
+- **an example:** a `.pstn` file in `examples/` and its name in `study/examples.ts`
+- **a symbol:** [CONTRIBUTING.md](../CONTRIBUTING.md)
+- **its work in the simulation:** a row in `MAKERS` of `simulation/air.ts`, `oil.ts` or `electric.ts`. Every part of the catalog must have one: a test checks it
+- **a text:** `i18n/en.ts`, then `ru.ts` and `et.ts`. The build stops when one is missing

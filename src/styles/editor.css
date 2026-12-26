@@ -1,0 +1,93 @@
+/* editor */
+.editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 73px;
+  padding: 7px 20px;
+  border-bottom: 1px solid var(--edge);
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+.tools button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 66px;
+  height: 58px;
+  padding: 0 4px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.tools button:hover:enabled {
+  background: var(--quiet);
+}
+.tools button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+.tools.wide button {
+  flex-direction: row;
+  gap: 10px;
+  height: 54px;
+  padding: 0 18px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.tools hr {
+  width: 1px;
+  height: 36px;
+  margin: 0 6px;
+  border: 0;
+  background: var(--edge);
+}
+.run {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex: none;
+  width: 288px;
+  height: 54px;
+  border-radius: 10px;
+  background: var(--go);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+.work {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.work.turned {
+  flex-direction: row-reverse;
+}
+.work > main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+/* the names of buttons under the sheet give way when the library is wide */
+.work > main {
+  container: sheet / inline-size;
+  min-width: 0;
+}
+@container sheet (max-width: 860px) {
+  .bottom .gear span {
+    display: none;
+  }
+}

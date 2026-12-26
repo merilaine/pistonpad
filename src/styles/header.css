@@ -1,0 +1,106 @@
+/* header */
+.top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 6px 20px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.top :focus-visible {
+  outline-color: #fff;
+}
+.logo {
+  height: 44px;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.top .logo {
+  color: #fff;
+}
+.menus {
+  display: flex;
+}
+.menu {
+  position: relative;
+}
+.menu > button {
+  height: 44px;
+  padding: 0 13px;
+  border-radius: 8px;
+}
+.menu > button:hover {
+  background: rgb(255 255 255 / 0.15);
+}
+.menu > button[aria-expanded="true"] {
+  background: #fff;
+  color: var(--ink);
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 200px;
+}
+.title input {
+  flex: 1;
+  max-width: 340px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1.5px solid rgb(255 255 255 / 0.85);
+  border-radius: 8px;
+  background: transparent;
+}
+.title input:focus {
+  border-color: #fff;
+  outline: 0;
+  background: #fff;
+  color: var(--ink);
+}
+.title input:focus::placeholder {
+  color: var(--faint);
+}
+.title input::placeholder {
+  color: #fff;
+  opacity: 0.85;
+}
+/* only says which section it is, so it does not look like a command */
+.section {
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.8;
+  white-space: nowrap;
+}
+.page .section {
+  font-size: 15px;
+  opacity: 1;
+}
+.modes {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: rgb(255 255 255 / 0.2);
+}
+.modes button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 13px;
+  border-radius: 8px;
+}
+.modes [aria-pressed="true"] {
+  background: #fff;
+  color: var(--ink);
+}
+.return {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+}

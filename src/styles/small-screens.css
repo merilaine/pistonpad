@@ -1,0 +1,298 @@
+@media (max-width: 1700px) {
+  .run {
+    width: 214px;
+  }
+}
+@media (max-width: 1340px) {
+  .cells button {
+    padding-inline: 2px;
+    font-size: 11.5px;
+  }
+  .run {
+    width: 190px;
+    font-size: 16px;
+  }
+  .tools button {
+    min-width: 54px;
+    font-size: 12px;
+  }
+  .library {
+    flex-basis: min(var(--library, 290px), 50vw);
+  }
+  .library-top,
+  .groups,
+  .panel {
+    padding-inline: 14px;
+  }
+}
+/* not enough room for the names of tools: the hints on hover still show them */
+@media (max-width: 1120px), (max-height: 760px) {
+  .toolbar {
+    min-height: 55px;
+    padding-block: 5px;
+  }
+  .tools:not(.wide) button {
+    min-width: 44px;
+    height: 44px;
+  }
+  .tools:not(.wide) button span {
+    display: none;
+  }
+  .tools hr {
+    height: 28px;
+  }
+  .run,
+  .tools.wide button {
+    height: 44px;
+  }
+  .bottom {
+    padding-block: 5px;
+  }
+  .library-top {
+    padding-block: 10px 8px;
+    gap: 8px;
+  }
+}
+@media (max-width: 1120px) {
+  .title {
+    flex-basis: 110px;
+  }
+  .top {
+    gap: 4px 8px;
+    padding-inline: 12px;
+  }
+  .menu > button {
+    padding: 0 9px;
+  }
+  .modes span {
+    display: none;
+  }
+  .library {
+    flex-basis: min(var(--library, 250px), 50vw);
+  }
+  .cells button {
+    font-size: 11.5px;
+  }
+}
+@media (max-width: 820px) {
+  .page .guide {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .guide nav {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  .guide nav button {
+    flex: none;
+  }
+  .toolbar {
+    padding-inline: 10px;
+  }
+  .tools:not(.wide) button {
+    min-width: 36px;
+    padding: 0;
+  }
+  .tools hr {
+    margin: 0 3px;
+  }
+  .run {
+    width: 132px;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .library {
+    flex-basis: min(var(--library, 214px), 50vw);
+  }
+  .library-top,
+  .groups,
+  .panel {
+    padding-inline: 8px;
+  }
+  .switch button {
+    font-size: 13px;
+  }
+  .search button {
+    width: 34px;
+  }
+  .bottom {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .title .section {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .top {
+    padding: 6px 12px;
+    gap: 4px 8px;
+  }
+  .menu > button {
+    padding: 0 9px;
+  }
+  .menu > .menu-list {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    top: 56px;
+    width: auto;
+  }
+  .modes span {
+    display: none;
+  }
+  .title {
+    order: 5;
+    flex-basis: 100%;
+  }
+  .title input {
+    max-width: none;
+  }
+  .toolbar {
+    padding: 6px 12px;
+  }
+  .tools {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .tools button {
+    flex: none;
+  }
+  .tools button span {
+    display: none;
+  }
+  .tools button {
+    min-width: 44px;
+    height: 48px;
+  }
+  .run {
+    width: auto;
+    height: 48px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+  .work,
+  .work.turned {
+    flex-direction: column;
+  }
+  .search .move-side {
+    display: none;
+  }
+  .edge.x,
+  .favourites {
+    display: none;
+  }
+  .library,
+  .turned .library {
+    flex: 0 0 42%;
+    border-inline: 0;
+    border-top: 1px solid var(--edge);
+  }
+  .library-top {
+    padding: 8px 12px;
+  }
+  .groups {
+    padding: 0 12px 12px;
+  }
+  .panel {
+    max-height: 50%;
+    padding: 10px 12px;
+  }
+  .bottom {
+    padding: 6px 12px;
+  }
+  .zoom .fit {
+    display: none;
+  }
+  .domains {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .domains .picture {
+    height: 150px;
+  }
+  .cards,
+  .pdf,
+  .valve {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .controls,
+  .controls tbody,
+  .controls tr,
+  .controls td,
+  .controls tbody th {
+    display: block;
+    width: 100%;
+    margin: 0 0 8px;
+  }
+  .controls thead {
+    display: none;
+  }
+  .coils {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .stamp-row {
+    flex-wrap: wrap;
+  }
+  .stamp-cell {
+    flex-basis: 40%;
+  }
+  .dialog-body {
+    padding: 16px;
+  }
+  .start h1 {
+    font-size: 30px;
+  }
+  .start .link {
+    padding: 0 6px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .domains button {
+    transition: box-shadow 0.15s;
+  }
+}
+@media (max-width: 900px) {
+  .project main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .project-view {
+    position: static;
+  }
+}
+@media (max-width: 1240px) {
+  .run-tools .clock {
+    display: none;
+  }
+}
+@media (max-width: 820px) {
+  .run-tools .speed {
+    font-size: 0;
+    gap: 0;
+  }
+  .run-tools .speed button {
+    min-width: 44px;
+    padding: 0 6px;
+  }
+  .run-panel {
+    padding: 12px;
+  }
+}
+@media (max-width: 1340px) {
+  .live li {
+    grid-template-columns: minmax(0, 1fr) 104px;
+  }
+}
+@media (max-width: 1120px) {
+  .live li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .project .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

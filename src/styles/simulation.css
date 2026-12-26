@@ -1,0 +1,301 @@
+/* the sheet while the simulation runs */
+.press {
+  fill: transparent;
+  cursor: pointer;
+  outline: 0;
+}
+.press:hover {
+  stroke: var(--accent);
+  stroke-width: 0.3px;
+  stroke-dasharray: 1 0.8;
+}
+.press:focus-visible {
+  stroke: var(--accent);
+  stroke-width: 0.4px;
+}
+.line-area {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 2.6px;
+  pointer-events: stroke;
+}
+.pressed {
+  transition: transform 0.08s;
+}
+.value {
+  fill: var(--accent);
+}
+.jet path {
+  fill: none;
+  stroke: #3f7fd6;
+  stroke-width: 0.9px;
+  stroke-linecap: round;
+  stroke-dasharray: 2.6 3.4;
+  animation: jet 0.32s linear infinite;
+}
+.drops path {
+  fill: #3f7fd6;
+  animation: drop 0.9s ease-in infinite;
+}
+.drops path + path {
+  animation-delay: -0.45s;
+}
+@keyframes drop {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(0.6);
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+@keyframes jet {
+  to {
+    stroke-dashoffset: -6px;
+  }
+}
+.reading {
+  position: absolute;
+  z-index: 5;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.run.on {
+  background: #b3261e;
+}
+.run-tools {
+  gap: 6px 20px;
+}
+.speed,
+.clock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.run-tools .speed button {
+  flex: none;
+  height: 40px;
+  min-width: 58px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+.run-tools .switch [aria-pressed="true"] {
+  background: #fff;
+  color: var(--ink);
+}
+.clock b {
+  min-width: 4.4em;
+  font-variant-numeric: tabular-nums;
+}
+.run-panel {
+  gap: 18px;
+  overflow-y: auto;
+  padding: 18px 20px;
+}
+.run-panel h2 {
+  margin-bottom: 8px;
+  font-size: 16px;
+}
+.problems {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #fdf0e9;
+}
+.problems h2 {
+  color: #8a2f08;
+}
+.problems li {
+  font-size: 14px;
+}
+.problems li button {
+  width: 100%;
+  text-align: left;
+  font-size: inherit;
+  line-height: 1.4;
+}
+.problems li button:hover {
+  text-decoration: underline;
+}
+.problems.events {
+  background: #eef4fb;
+}
+.problems.events h2 {
+  color: #17242b;
+}
+.problems li + li {
+  margin-top: 6px;
+}
+.live li {
+  display: grid;
+  grid-template-columns: 1fr 132px;
+  align-items: end;
+  gap: 4px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--edge);
+}
+.live-name {
+  align-self: center;
+  font-weight: 600;
+}
+.live input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .jet path,
+  .drops path {
+    animation: none;
+  }
+}
+
+/* displacement-step diagram under the sheet */
+.diagram {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  border-top: 1px solid var(--edge);
+  background: #fff;
+}
+.diagram-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 20px 6px;
+}
+.diagram-top h2 {
+  font-size: 16px;
+}
+.diagram-top .switch button {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.diagram-top .plain {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.diagram-close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  border-radius: 8px;
+}
+.diagram-close:hover {
+  background: var(--quiet);
+}
+.diagram-top .switch button {
+  white-space: nowrap;
+}
+.diagram-body {
+  display: flex;
+  overflow-y: auto;
+  padding: 0 20px 12px;
+}
+.diagram-lines {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.diagram-body svg {
+  display: block;
+  flex: none;
+}
+.diagram-tracks {
+  inset: auto;
+  max-height: 50vh;
+  padding: 12px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgb(23 36 43 / 0.18);
+  position-anchor: auto;
+  position-area: top span-right;
+}
+
+/* what is forgotten in the circuit, on the sheet itself */
+.fault circle {
+  fill: var(--warn);
+}
+.fault path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.6px;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.found-part {
+  fill: none;
+  stroke: var(--warn);
+  stroke-width: 0.6px;
+}
+
+/* buttons of the circuit under the running sheet */
+.buttons {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--edge);
+  background: #fff;
+}
+.buttons .switch {
+  flex: none;
+}
+.buttons .switch button {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.buttons-list {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  max-height: 100px;
+  overflow-y: auto;
+}
+.buttons-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 64px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--field);
+  border-radius: 10px;
+  font-weight: 600;
+  touch-action: none;
+  user-select: none;
+}
+.buttons-list button:hover {
+  background: var(--quiet);
+}
+.buttons-list button[aria-pressed="true"] {
+  border-color: var(--go);
+  background: var(--go);
+  color: #fff;
+}
+.buttons-list button[aria-pressed="true"] kbd {
+  color: inherit;
+}

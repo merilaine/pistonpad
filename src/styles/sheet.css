@@ -1,0 +1,351 @@
+/* sheet */
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #dce5e6;
+}
+.sheet {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sheet text {
+  pointer-events: none;
+}
+.paper {
+  fill: #fff;
+  filter: drop-shadow(0 0.6px 1.4px rgb(23 36 43 / 0.25));
+}
+.dots {
+  color: #b7c4ca;
+  pointer-events: none;
+}
+#grid circle {
+  fill: #b7c4ca;
+}
+.port {
+  fill: #fff;
+  stroke: var(--field);
+  stroke-width: 0.22px;
+}
+.port.open {
+  stroke: var(--accent);
+  stroke-width: 0.35px;
+}
+/* a part that a list points to: a wide soft line under its own lines */
+.lit path {
+  stroke: #7fb0f5;
+  /* symbols are drawn in units of 2.5 / 6 mm */
+  stroke-width: 6px;
+  animation: lit 0.4s ease-in-out 4 alternate;
+}
+@keyframes lit {
+  from {
+    stroke-width: 2px;
+  }
+}
+.wire {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.6px;
+}
+.glow {
+  fill: #fff;
+  stroke: var(--accent);
+  stroke-width: 0.6px;
+}
+.glow.bad {
+  stroke: var(--warn);
+}
+.spot {
+  fill: var(--accent);
+}
+.flow {
+  fill: none;
+  stroke: var(--accent);
+}
+.around {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.25px;
+}
+.handle {
+  fill: #fff;
+  stroke: var(--accent);
+  stroke-width: 0.4px;
+  cursor: nwse-resize;
+}
+.marquee {
+  fill: var(--accent);
+  fill-opacity: 0.08;
+  stroke: var(--accent);
+  stroke-width: 0.25px;
+}
+.drawing {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.35px;
+}
+.plus {
+  cursor: pointer;
+  outline: 0;
+}
+.plus path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.8px;
+}
+.plus circle {
+  fill: var(--accent);
+}
+.plus .cross {
+  stroke: #fff;
+  stroke-width: 0.45px;
+}
+.plus .area {
+  fill: transparent;
+}
+.tune {
+  cursor: pointer;
+  outline: 0;
+}
+.tune rect {
+  fill: #fff;
+  stroke: var(--edge);
+  stroke-width: 0.25px;
+}
+.tune:hover rect {
+  stroke: var(--accent);
+}
+.tune path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.35px;
+}
+.writer {
+  position: absolute;
+  min-width: 6em;
+  padding: 0;
+  border: 0;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  background: #fff;
+  line-height: 1.3;
+  resize: none;
+  field-sizing: content;
+  overflow: hidden;
+  font-weight: 400;
+}
+.name-writer {
+  width: 7em;
+  font-weight: 600;
+}
+.popup,
+.context {
+  position: absolute;
+  z-index: 10;
+}
+.context .menu-list {
+  width: 264px;
+}
+.popup {
+  display: flex;
+  flex-direction: column;
+  width: 336px;
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 36px rgb(23 36 43 / 0.28);
+}
+.popup h3 {
+  margin: 8px 10px 2px;
+  color: var(--faint);
+  font-size: 13px;
+  font-weight: 600;
+}
+.popup button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+  text-align: left;
+  font-weight: 500;
+}
+.popup button:hover,
+.popup button:focus-visible {
+  background: #e9f0f8;
+  outline: 0;
+}
+.outside {
+  position: absolute;
+  left: 16px;
+  top: 12px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--warn);
+  font-weight: 600;
+  font-size: 14px;
+}
+.warning {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  background: #fdf0e9;
+  color: #8a2f08;
+  font-weight: 500;
+}
+.bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 20px;
+  border-top: 1px solid var(--edge);
+  font-weight: 600;
+  font-size: 14px;
+}
+.bottom label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.bottom input,
+.bottom > button {
+  height: 40px;
+  padding: 0 12px;
+  border: 1.5px solid var(--field);
+  border-radius: 8px;
+  background: #fff;
+  font-weight: 600;
+}
+.bottom .field {
+  color: inherit;
+  font-size: 14px;
+}
+.bottom .field input {
+  width: 80px;
+}
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.tab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border: 1.5px solid transparent;
+  border-radius: 8px;
+}
+.tab > button:first-child {
+  height: 37px;
+  padding: 0 12px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.tab > button:first-child:hover,
+.tab-add:hover {
+  background: var(--quiet);
+}
+.tab.on {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.tab-close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: 0 4px 0 -6px;
+  border-radius: 6px;
+}
+.tab-close:hover {
+  background: rgb(23 36 43 / 0.1);
+}
+.tab-add {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  color: var(--accent);
+  font-size: 20px;
+}
+.tabs input.text {
+  width: 130px;
+  height: 38px;
+}
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.zoom button {
+  height: 40px;
+  min-width: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+}
+.zoom button:hover {
+  background: var(--quiet);
+}
+.zoom .fit {
+  background: var(--quiet);
+  padding: 0 14px;
+}
+
+/* a limit switch that can be moved along the stroke */
+.mark-handle {
+  pointer-events: none;
+}
+.mark-handle path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.45px;
+}
+.mark-handle .way {
+  stroke-width: 0.3px;
+  stroke-dasharray: 1 1;
+}
+.mark-handle text {
+  fill: var(--accent);
+  font-weight: 600;
+}
+.bottom .gear {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* links to the other places of a device */
+.jump {
+  cursor: pointer;
+  outline: 0;
+}
+.jump rect {
+  fill: transparent;
+}
+.jump text {
+  fill: var(--accent);
+  font-weight: 600;
+}
+.jump:hover text,
+.jump:focus-visible text {
+  text-decoration: underline;
+}

@@ -1,0 +1,34 @@
+{
+  "format": "pistonpad",
+  "version": 2,
+  "name": "To and fro",
+  "domain": "pneumatic",
+  "sheet": {"format":"A4","widthMm":297,"heightMm":210},
+  "settings": {"pressureBar":6,"voltageV":24},
+  "parts": [
+    {"id":"pmy3je6h81bew","type":"air.double-acting-cylinder","x":90,"y":40,"rotation":0,"mirrored":false,"name":"1A1","fields":{"strokeMm":100,"pistonMm":20,"rodMm":8,"loadKg":0}},
+    {"id":"pmy3je6h81c8y","type":"air.5-2-way-impulse-valve-pneumatic","x":92.5,"y":85,"rotation":0,"mirrored":false,"name":"1V1","fields":{}},
+    {"id":"pmy3je6h81dol","type":"air.3-2-way-roller-lever-valve-normally-closed","x":170,"y":115,"rotation":0,"mirrored":false,"name":"1V2","fields":{"positionPct":100}},
+    {"id":"pmy3je6h81e75","type":"air.3-2-way-roller-lever-valve-normally-closed","x":45,"y":115,"rotation":0,"mirrored":false,"name":"1V3","fields":{"positionPct":0}},
+    {"id":"pmy3je6h81fu9","type":"air.3-2-way-valve-selector-or-mushroom-button","x":45,"y":142.5,"rotation":0,"mirrored":false,"name":"1V4","fields":{}},
+    {"id":"pmy3je6h81glz","type":"air.compressed-air-supply","x":92.5,"y":175,"rotation":0,"mirrored":false,"name":"","fields":{"pressureBar":6}}
+  ],
+  "nodes": [
+    {"id":"nmy3je6hb1ng2","medium":"air","x":97.5,"y":132.5},
+    {"id":"nmy3je6hg1q1i","medium":"air","x":97.5,"y":125}
+  ],
+  "lines": [
+    {"id":"lmy3je6h91hc9","medium":"air","a":{"part":"pmy3je6h81glz","port":"1"},"b":{"node":"nmy3je6hb1ng2"},"points":[{"x":92.5,"y":132.5}],"auto":true,"pilot":false},
+    {"id":"lmy3je6h91ihf","medium":"air","a":{"part":"pmy3je6h81c8y","port":"4"},"b":{"part":"pmy3je6h81bew","port":"cap"},"points":[{"x":95,"y":62.5},{"x":82.5,"y":62.5}],"auto":true,"pilot":false},
+    {"id":"lmy3je6h91j42","medium":"air","a":{"part":"pmy3je6h81c8y","port":"2"},"b":{"part":"pmy3je6h81bew","port":"rod"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy3je6ha1k6x","medium":"air","a":{"part":"pmy3je6h81dol","port":"2"},"b":{"part":"pmy3je6h81c8y","port":"R"},"points":[{"x":172.5,"y":85}],"auto":true,"pilot":false},
+    {"id":"lmy3je6ha1lpt","medium":"air","a":{"part":"pmy3je6h81e75","port":"2"},"b":{"part":"pmy3je6h81c8y","port":"L"},"points":[{"x":47.5,"y":85}],"auto":true,"pilot":false},
+    {"id":"lmy3je6hb1mnm","medium":"air","a":{"part":"pmy3je6h81fu9","port":"2"},"b":{"part":"pmy3je6h81e75","port":"1"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy3je6hb1oxq","medium":"air","a":{"node":"nmy3je6hb1ng2"},"b":{"node":"nmy3je6hg1q1i"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy3je6hg1pfb","medium":"air","a":{"part":"pmy3je6h81fu9","port":"1"},"b":{"node":"nmy3je6hb1ng2"},"points":[{"x":47.5,"y":152.5},{"x":97.5,"y":152.5}],"auto":true,"pilot":false},
+    {"id":"lmy3je6hg1r5u","medium":"air","a":{"node":"nmy3je6hg1q1i"},"b":{"part":"pmy3je6h81c8y","port":"1"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy3je6hk1syw","medium":"air","a":{"part":"pmy3je6h81dol","port":"1"},"b":{"node":"nmy3je6hg1q1i"},"points":[{"x":172.5,"y":125}],"auto":true,"pilot":false}
+  ],
+  "figures": [],
+  "stamp": {"visible":true,"rows":[{"id":"r1","cells":[{"id":"title","label":"Title","value":"","auto":"title"}]},{"id":"r2","cells":[{"id":"designer","label":"Designed by","value":""},{"id":"group","label":"Group","value":""}]},{"id":"r3","cells":[{"id":"teacher","label":"Teacher","value":""},{"id":"school","label":"School","value":""}]},{"id":"r4","cells":[{"id":"date","label":"Date","value":"","auto":"date"},{"id":"scale","label":"Scale","value":"","auto":"scale"},{"id":"sheet","label":"Sheet","value":"","auto":"sheet"}]}]}
+}

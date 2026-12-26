@@ -1,0 +1,66 @@
+# The .pstn format, version 2
+
+A `.pstn` file is JSON in UTF-8. Lengths are millimetres, `x` goes right and `y` goes down from the top left corner of the sheet.
+
+| Field | Meaning |
+| --- | --- |
+| `format` | always `"pistonpad"` |
+| `version` | `2` |
+| `name` | name of the circuit |
+| `domain` | `"pneumatic"`, `"hydraulic"` or `"electric"` |
+| `sheet` | `format` (`A4`…`A0`, `Letter`, `custom`), `widthMm`, `heightMm` |
+| `sheetName` | name of the first sheet, when it has one |
+| `moreSheets` | other sheets: `id`, `name`, the size, and `x`, the left edge. The sheets lie side by side 6000 mm apart, so a part on the second one has an `x` above 6000 |
+| `settings` | `pressureBar`, `voltageV` |
+| `parts` | placed parts |
+| `nodes` | points where three or more lines meet |
+| `lines` | tubes and wires |
+| `figures` | texts, shapes and pictures |
+| `stamp` | the title block; `lang` keeps the standard labels in one language |
+
+## Part
+
+```json
+{"id":"p1","type":"air.double-acting-cylinder","x":70,"y":35,"rotation":0,"mirrored":false,"name":"1A1","fields":{"strokeMm":100,"pistonMm":20}}
+```
+
+- `type` is the id of the part in the catalog.
+- `x`, `y` is the centre. The part is mirrored first and then turned clockwise by `rotation`: 0, 90, 180 or 270.
+- `fields` are the settings; the unit is in the name.
+- `valve` appears when a directional valve was changed by hand. `cells` has one text per position, two to four: `1>2` is an arrow from port 1 to port 2, `1<>2` points both ways, `3x` is a closed port, `1=3` and `1~2~3` are ports joined inside.
+- `coils` are the names of the solenoids of a valve: `{"left":"1M1"}`. The coil in the electrical circuit has the same `name`.
+- `labels` are port numbers the user has written instead of the automatic ones, by the id of the port: `{"3":"23","4":"24"}`.
+- `group` is the same text in all parts that are moved together.
+- `fields.startPct` of a cylinder is where its rod stands when the simulation starts, percent of the stroke.
+- `fields.lampColour` of a lamp: 0 white, 1 yellow, 2 red, 3 green, 4 blue, 5 orange.
+- `textPct` is the size of the name and the numbers of this part, percent of the usual one, 50 to 500. The same value beside `settings` is for the whole circuit.
+- `target` is the `id` of the cylinder whose rod a limit switch, a sensor or a roller valve watches. Without it the first cylinder is taken. `fields.positionPct` is the place on the stroke.
+
+## Line
+
+```json
+{"id":"l1","medium":"air","a":{"part":"p2","port":"4"},"b":{"node":"n1"},"points":[{"x":70,"y":60}],"auto":true,"pilot":false}
+```
+
+- `medium` is `air`, `oil` or `electric`. Both ends must have the same medium.
+- An end is a port of a part or a node.
+- `points` are the bends between the ends.
+- `auto` is `false` when the user shaped the line. `pilot` lines are drawn dashed.
+- A wire can have a `colour` such as `"#123A8C"`, `areaMm2` and `lengthM`. Without `areaMm2` it has no resistance.
+- Lines also go on without being drawn: two parts `air.line-continuation`, `oil.line-continuation` or `el.line-continuation` with the same `name` are one point.
+
+## Several circuits in one file
+
+```json
+{"format":"pistonpad-collection","version":2,"schemes":[ … ]}
+```
+
+## Inside a PDF
+
+A PDF made by PistonPad holds the same text as an attachment named `circuit.pstn`.
+
+## Reading old and new files
+
+- Version 1 drew the positions of valves with five and more ports wider than high. When such a file is opened, the valves get square positions, move a little so that the ports above stay in line, and the lines follow their ports.
+- A file with a larger `version` is not opened: the program says that it is newer.
+- Parts that the program does not know are left out, and the user sees which ones.

@@ -1,0 +1,41 @@
+{
+  "format": "pistonpad",
+  "version": 2,
+  "name": "Two buttons",
+  "domain": "pneumatic",
+  "sheet": {"format":"A4","widthMm":297,"heightMm":210},
+  "settings": {"pressureBar":6,"voltageV":24},
+  "parts": [
+    {"id":"pmy3jda8s1tv6","type":"air.double-acting-cylinder-adjustable-cushioning","x":70,"y":40,"rotation":0,"mirrored":false,"name":"1A1","fields":{"strokeMm":100,"pistonMm":20,"rodMm":8,"loadKg":0}},
+    {"id":"pmy3jda8s1uod","type":"air.3-2-way-valve-pushbutton-normally-closed","x":45,"y":90,"rotation":0,"mirrored":false,"name":"1V1","fields":{}},
+    {"id":"pmy3jda8s1v72","type":"air.3-2-way-valve-pushbutton-normally-closed","x":85,"y":90,"rotation":0,"mirrored":false,"name":"1V2","fields":{}},
+    {"id":"pmy3jda8s1w6e","type":"air.compressed-air-supply","x":47.5,"y":115,"rotation":0,"mirrored":false,"name":"","fields":{"pressureBar":6}},
+    {"id":"pmy3jda8s1xtv","type":"air.compressed-air-supply","x":87.5,"y":115,"rotation":0,"mirrored":false,"name":"","fields":{"pressureBar":6}},
+    {"id":"pmy3jda8u22l6","type":"el.electrical-connection-plus24-v","x":145,"y":40,"rotation":0,"mirrored":false,"name":"","fields":{}},
+    {"id":"pmy3jda8v23lc","type":"el.electrical-connection-0-v","x":145,"y":120,"rotation":0,"mirrored":false,"name":"","fields":{}},
+    {"id":"pmy3jda8v243r","type":"el.pushbutton-make","x":180,"y":62.5,"rotation":0,"mirrored":false,"name":"S1","fields":{}},
+    {"id":"pmy3jda8v25y9","type":"el.relay","x":180,"y":95,"rotation":0,"mirrored":false,"name":"K1","fields":{"coilV":0}},
+    {"id":"pmy3jda8v26ak","type":"el.relay","x":215,"y":95,"rotation":0,"mirrored":false,"name":"K2","fields":{"coilV":0}},
+    {"id":"pmy3jda8v27yw","type":"el.make-contact","x":215,"y":62.5,"rotation":0,"mirrored":false,"name":"K1","fields":{}}
+  ],
+  "nodes": [
+    {"id":"nmy3jda8w2ctg","medium":"electric","x":180,"y":40},
+    {"id":"nmy3jda8y2fxm","medium":"electric","x":180,"y":120}
+  ],
+  "lines": [
+    {"id":"lmy3jda8t1y1h","medium":"air","a":{"part":"pmy3jda8s1uod","port":"2"},"b":{"part":"pmy3jda8s1tv6","port":"cap"},"points":[{"x":47.5,"y":65},{"x":62.5,"y":65}],"auto":true,"pilot":false},
+    {"id":"lmy3jda8u1z8b","medium":"air","a":{"part":"pmy3jda8s1v72","port":"2"},"b":{"part":"pmy3jda8s1tv6","port":"rod"},"points":[{"x":87.5,"y":65},{"x":80,"y":65}],"auto":true,"pilot":false},
+    {"id":"lmy3jda8u20nx","medium":"air","a":{"part":"pmy3jda8s1w6e","port":"1"},"b":{"part":"pmy3jda8s1uod","port":"1"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy3jda8u214z","medium":"air","a":{"part":"pmy3jda8s1xtv","port":"1"},"b":{"part":"pmy3jda8s1v72","port":"1"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy3jda8v28q8","medium":"electric","a":{"part":"pmy3jda8u22l6","port":"1"},"b":{"node":"nmy3jda8w2ctg"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy3jda8v29xw","medium":"electric","a":{"part":"pmy3jda8v243r","port":"4"},"b":{"part":"pmy3jda8v25y9","port":"A1"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy3jda8w2ach","medium":"electric","a":{"part":"pmy3jda8v25y9","port":"A2"},"b":{"node":"nmy3jda8y2fxm"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy3jda8w2bzn","medium":"electric","a":{"part":"pmy3jda8v27yw","port":"4"},"b":{"part":"pmy3jda8v26ak","port":"A1"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy3jda8w2dud","medium":"electric","a":{"node":"nmy3jda8w2ctg"},"b":{"part":"pmy3jda8v243r","port":"3"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy3jda8y2e2k","medium":"electric","a":{"part":"pmy3jda8v27yw","port":"3"},"b":{"node":"nmy3jda8w2ctg"},"points":[{"x":215,"y":40}],"auto":true,"pilot":false},
+    {"id":"lmy3jda8y2ggu","medium":"electric","a":{"node":"nmy3jda8y2fxm"},"b":{"part":"pmy3jda8v23lc","port":"1"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy3jda8z2h2e","medium":"electric","a":{"part":"pmy3jda8v26ak","port":"A2"},"b":{"node":"nmy3jda8y2fxm"},"points":[{"x":215,"y":120}],"auto":true,"pilot":false}
+  ],
+  "figures": [],
+  "stamp": {"visible":true,"rows":[{"id":"r1","cells":[{"id":"title","label":"Title","value":"","auto":"title"}]},{"id":"r2","cells":[{"id":"designer","label":"Designed by","value":""},{"id":"group","label":"Group","value":""}]},{"id":"r3","cells":[{"id":"teacher","label":"Teacher","value":""},{"id":"school","label":"School","value":""}]},{"id":"r4","cells":[{"id":"date","label":"Date","value":"","auto":"date"},{"id":"scale","label":"Scale","value":"","auto":"scale"},{"id":"sheet","label":"Sheet","value":"","auto":"sheet"}]}]}
+}

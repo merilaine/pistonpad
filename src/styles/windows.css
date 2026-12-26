@@ -1,0 +1,506 @@
+/* windows */
+dialog {
+  width: 620px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  color: inherit;
+}
+dialog.wide {
+  width: 1040px;
+}
+dialog::backdrop {
+  background: rgb(23 36 43 / 0.55);
+}
+.dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 26px 24px;
+}
+.dialog-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.dialog-top h2 {
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--quiet);
+}
+dialog h3 {
+  margin-top: 6px;
+  font-size: 16px;
+}
+.dialog-end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+.dialog-end.between {
+  justify-content: space-between;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1.5px solid var(--edge);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.card svg {
+  color: var(--accent);
+}
+.card span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.card input {
+  accent-color: var(--accent);
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+}
+.card:has(:checked) {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.keys {
+  width: 100%;
+  border-collapse: collapse;
+}
+.keys th,
+.keys td {
+  padding: 9px 0;
+  border-bottom: 1px solid #e3e9eb;
+  text-align: left;
+  vertical-align: top;
+}
+.keys th {
+  width: 46%;
+  padding-right: 16px;
+  font-weight: 600;
+}
+.stamp {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.stamp-row {
+  display: flex;
+  gap: 8px;
+}
+.stamp-cell {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 34px;
+  gap: 2px 4px;
+  padding: 6px 6px 6px 10px;
+  border: 1.5px solid var(--edge);
+  border-radius: 10px;
+}
+.stamp-cell input {
+  width: 100%;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.stamp-cell input:focus-visible {
+  outline: 0;
+}
+.stamp-cell:focus-within {
+  border-color: var(--accent);
+}
+.stamp-label {
+  font-size: 13px;
+  color: var(--faint);
+}
+.stamp-value {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+.stamp-cell button {
+  height: 34px;
+  border-radius: 8px;
+  background: var(--quiet);
+  font-weight: 700;
+}
+.add {
+  flex: none;
+  width: 44px;
+  border: 1.5px dashed var(--field);
+  border-radius: 10px;
+  color: var(--accent);
+  font-weight: 700;
+}
+.row-add {
+  width: 100%;
+  height: 44px;
+}
+.pdf {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr);
+  gap: 24px;
+}
+.pdf-page {
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  border-radius: 12px;
+  background: #dce5e6;
+}
+.pdf-page svg {
+  width: 100%;
+  max-height: 62dvh;
+  box-shadow: 0 2px 10px rgb(23 36 43 / 0.2);
+}
+.pdf-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pdf-side .dialog-end {
+  margin-top: auto;
+}
+.printer {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  border: 0;
+  opacity: 0;
+}
+.valve {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: 24px;
+}
+.valve > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.valve-view {
+  display: grid;
+  place-items: center;
+  height: 280px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #f1f6f7;
+}
+.valve-view svg {
+  width: 100%;
+  height: 100%;
+}
+.tag circle {
+  fill: #fff;
+  stroke: #9fb0b8;
+  stroke-width: 0.5px;
+}
+.tag text {
+  fill: var(--ink);
+  stroke: none;
+  font-weight: 600;
+}
+.tag.on circle {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.tag.on text {
+  fill: #fff;
+}
+.pictures {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  align-items: start;
+  gap: 6px;
+}
+.pictures > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pictures > span {
+  font-size: 14px;
+  /* as high as the pictures it stands beside */
+  line-height: 44px;
+}
+.pictures button {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 44px;
+  border: 1.5px solid #d5dde0;
+  border-radius: 8px;
+}
+.pictures [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.pictures .arrows {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 4px;
+}
+.pictures .arrows button {
+  width: auto;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pictures .arrows button:hover {
+  border-color: var(--accent);
+}
+.pictures .drop {
+  width: 36px;
+  border-color: transparent;
+  color: var(--faint);
+}
+.pictures .drop:hover {
+  background: var(--quiet);
+  color: var(--ink);
+}
+.spaced {
+  margin-top: 6px;
+}
+.name {
+  width: 120px;
+}
+.notice {
+  position: fixed;
+  inset: auto 0 76px;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: calc(100vw - 32px);
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+.notice span {
+  display: block;
+  padding: 12px 20px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+}
+.controls {
+  /* the outer gaps of the table lie outside, so its fields end where the window ends */
+  width: calc(100% + 16px);
+  table-layout: fixed;
+  border-spacing: 8px 6px;
+  margin: 0 -8px;
+}
+.controls th {
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  vertical-align: middle;
+}
+.controls tbody th {
+  vertical-align: top;
+  padding-top: 13px;
+}
+.controls td {
+  padding: 0;
+  vertical-align: top;
+}
+.controls thead td {
+  width: 92px;
+}
+.controls .choice-button {
+  gap: 4px;
+  min-height: 46px;
+  padding: 0 8px 0 10px;
+  font-size: 14px;
+}
+.controls .choice-button span {
+  line-height: 1.15;
+  white-space: normal;
+}
+/* names of the coils under the controls, one half of the window for each side */
+.coils {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--edge);
+}
+.coil {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px;
+}
+.valve .fields {
+  align-items: start;
+}
+.valve .field {
+  justify-content: flex-start;
+}
+.narrow {
+  max-width: 280px;
+}
+
+/* window of a cylinder */
+.cylinder-view {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #f1f6f7;
+}
+.cylinder-view svg {
+  display: block;
+  width: 100%;
+  height: 270px;
+  touch-action: none;
+  user-select: none;
+}
+.cylinder-view label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.cylinder-view input {
+  flex: 1;
+  height: 24px;
+  accent-color: var(--accent);
+}
+.cylinder-view output {
+  width: 52px;
+  text-align: right;
+  font-weight: 600;
+}
+.cylinder-view text {
+  fill: var(--ink);
+  stroke: none;
+  font-weight: 600;
+}
+.stroke-scale path {
+  stroke-width: 0.35px;
+}
+.stroke-scale text {
+  font-weight: 500;
+}
+.add-here,
+.grip {
+  fill: transparent;
+  stroke: none;
+}
+.add-here {
+  cursor: copy;
+}
+.sensor {
+  cursor: ew-resize;
+}
+.sensor path {
+  stroke: var(--faint);
+  stroke-width: 0.35px;
+}
+.sensor rect:not(.grip) {
+  fill: #fff;
+  stroke-width: 0.6px;
+}
+.sensor.on rect:not(.grip) {
+  fill: var(--go);
+  stroke: var(--go);
+}
+.sensor.on path {
+  stroke: var(--go);
+}
+.sensor:hover rect:not(.grip) {
+  stroke: var(--accent);
+}
+.fields.many {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+.sensors {
+  width: 100%;
+  margin: -8px 0;
+  border-spacing: 0 8px;
+}
+.sensors th,
+.sensors td {
+  padding: 0 10px 0 0;
+  text-align: left;
+}
+.sensors thead {
+  color: var(--faint);
+  font-size: 13px;
+}
+.sensors thead th {
+  font-weight: 500;
+}
+.sensors tbody th {
+  white-space: nowrap;
+}
+.sensors tbody td:nth-child(2) {
+  width: 92px;
+}
+.sensors tbody td:last-child {
+  width: 46px;
+  padding: 0;
+}
+/* the head of the table names the fields */
+.sensors .field {
+  gap: 0;
+  font-size: 0;
+}
+.sensors .plain {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+.sensors .fixed {
+  color: var(--faint);
+}
+.dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+.dot.on {
+  border-color: var(--go);
+  background: var(--go);
+}
+
+.checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px 16px;
+}

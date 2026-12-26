@@ -1,0 +1,163 @@
+/* lists of commands: in the header and under the right mouse button */
+.menu-list {
+  width: 316px;
+  padding: 8px;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 12px 36px rgb(23 36 43 / 0.28);
+  font-weight: 500;
+}
+.menu > .menu-list {
+  position: absolute;
+  left: 0;
+  top: 48px;
+  z-index: 20;
+}
+.menu-list button {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  width: 100%;
+  height: 38px;
+  padding: 0 10px 0 6px;
+  border-radius: 8px;
+  text-align: left;
+}
+.menu-list button:hover:enabled,
+.menu-list button:focus-visible {
+  background: #e9f0f8;
+  outline: 0;
+}
+.menu-list .line {
+  margin-top: 13px;
+  position: relative;
+}
+.menu-list .line::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -7px;
+  border-top: 1px solid #d5dde0;
+}
+.tick {
+  color: var(--accent);
+  display: flex;
+}
+kbd {
+  font: inherit;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+/* a list to choose from */
+.choice {
+  position: relative;
+}
+.choice-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px 0 12px;
+  border: 1.5px solid var(--field);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+}
+.choice-button span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.choice-button .actuator {
+  margin: 2px 0 2px -6px;
+}
+.choice-list {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 12px 36px rgb(23 36 43 / 0.28);
+  overflow-y: auto;
+}
+.choice-list:focus-visible {
+  outline: 0;
+}
+.choice-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.choice-list button span {
+  flex: 1;
+}
+.choice-list button:hover,
+.choice-list button:focus-visible {
+  background: #e9f0f8;
+  outline: 0;
+}
+.choice-list [aria-selected="true"] {
+  font-weight: 700;
+}
+.choice-list button > svg:last-child {
+  color: var(--accent);
+}
+.choice-list button small {
+  margin-left: 10px;
+  color: var(--faint);
+  font-size: 14px;
+  font-weight: 500;
+}
+.choice-empty {
+  padding: 8px 12px;
+  color: var(--faint);
+  font-size: 14px;
+}
+.name-input {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.name-input .text {
+  padding-right: 40px;
+}
+.name-input > button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 40px;
+  border-radius: 8px;
+}
+.top .choice-button {
+  border-color: rgb(255 255 255 / 0.85);
+  background: transparent;
+  color: #fff;
+}
+.start .choice-button {
+  background: transparent;
+}
+.lang {
+  min-width: 118px;
+}

@@ -1,0 +1,176 @@
+/* examples, tasks and the search for a fault */
+.study main > h1:not(:first-child) {
+  margin-top: 44px;
+}
+.study .saved .study-card {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  padding: 0 0 6px;
+  font-weight: 600;
+  text-align: left;
+}
+.study .saved .study-card:hover {
+  color: #1259c3;
+}
+.tasks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+.tasks button {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 14px;
+  align-items: start;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(23 36 43 / 0.07);
+  text-align: left;
+}
+.tasks button:hover {
+  box-shadow: 0 6px 20px rgb(23 36 43 / 0.16);
+}
+.tasks b,
+.tasks small,
+.tasks .about {
+  display: block;
+}
+.tasks b {
+  font-size: 17px;
+}
+.tasks small {
+  margin: 2px 0 6px;
+  color: #4a5f69;
+  font-size: 14px;
+}
+.tasks .about {
+  color: #33464f;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.tasks .number {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #eaf1fc;
+  color: #1259c3;
+  font-weight: 600;
+}
+.tasks .number.done {
+  background: #0f6e4f;
+  color: #fff;
+}
+.broken {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.broken .plain {
+  background: #fff;
+}
+
+.study-bar {
+  position: relative;
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  padding: 14px 56px 14px 20px;
+  border-bottom: 1px solid var(--line, #c9d3d8);
+  background: #fff;
+}
+.study-bar > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.study-bar h2 {
+  font-size: 17px;
+}
+.study-bar p {
+  max-width: 90ch;
+  margin-top: 3px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.study-bar .actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  min-width: 190px;
+}
+.study-bar .close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+.study-bar .close:hover {
+  background: var(--quiet);
+}
+.goals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin-top: 8px;
+  font-size: 15px;
+}
+.goals li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.goals .mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--field);
+  border-radius: 50%;
+}
+.goals .yes .mark {
+  border-color: #0f6e4f;
+  background: #0f6e4f;
+  color: #fff;
+}
+.goals .no .mark {
+  border-color: #b3261e;
+  background: #b3261e;
+  color: #fff;
+}
+.passed {
+  color: #0f6e4f;
+}
+.missed {
+  color: #b3261e;
+}
+.hint {
+  margin: 4px 0 10px;
+  color: #33464f;
+  font-size: 14px;
+  line-height: 1.45;
+}
+@media (max-width: 760px) {
+  .study-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 52px 12px 14px;
+  }
+  .study-bar .actions {
+    flex-direction: row;
+    min-width: 0;
+  }
+}

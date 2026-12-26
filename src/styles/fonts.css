@@ -1,0 +1,41 @@
+/* fonts for texts on the sheet: the browser takes a file only when it is needed */
+@font-face {
+  font-family: "PistonPad Condensed";
+  font-weight: 400;
+  src: url("../assets/fonts/condensed-400.ttf");
+}
+@font-face {
+  font-family: "PistonPad Condensed";
+  font-weight: 700;
+  src: url("../assets/fonts/condensed-700.ttf");
+}
+@font-face {
+  font-family: "PistonPad Serif";
+  font-weight: 400;
+  src: url("../assets/fonts/serif-400.ttf");
+}
+@font-face {
+  font-family: "PistonPad Serif";
+  font-weight: 700;
+  src: url("../assets/fonts/serif-700.ttf");
+}
+@font-face {
+  font-family: "PistonPad Mono";
+  font-weight: 400;
+  src: url("../assets/fonts/mono-400.ttf");
+}
+@font-face {
+  font-family: "PistonPad Mono";
+  font-weight: 700;
+  src: url("../assets/fonts/mono-700.ttf");
+}
+@font-face {
+  font-family: "PistonPad Hand";
+  font-weight: 400;
+  src: url("../assets/fonts/hand-400.ttf");
+}
+@font-face {
+  font-family: "PistonPad Hand";
+  font-weight: 700;
+  src: url("../assets/fonts/hand-700.ttf");
+}

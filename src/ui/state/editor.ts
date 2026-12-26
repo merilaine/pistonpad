@@ -1,0 +1,379 @@
+import { type Draft, produce } from 'immer';
+import { create } from 'zustand';
+import { group, ungroup, withGroups } from '../../circuit/arrange.ts';
+import {
+  type Clip,
+  copyItems,
+  deleteItems,
+  mirrorItems,
+  moveItems,
+  newId,
+  pasteItems,
+  rotateItems,
+} from '../../circuit/edit.ts';
+import { completeLinks } from '../../circuit/links.ts';
+import { keepMarks } from '../../circuit/marks.ts';
+import { fitsDomain, partBox } from '../../circuit/parts.ts';
+import {
+  addSheet,
+  emptyCircuit,
+  onSheet,
+  type PlacedSheet,
+  removeSheet,
+  sheetAt,
+  sheetOfId,
+  sheetsOf,
+} from '../../circuit/sheet.ts';
+import type { Circuit } from '../../circuit/types.ts';
+import { keepCircuit, type SavedCircuit } from '../../files/browser.ts';
+import { GRID_MM, joinBoxes, type Point, snap } from '../../geometry.ts';
+import type { MessageKey } from '../../i18n/index.ts';
+import { usePrefs } from './prefs.ts';
+
+export type Screen = 'start' | 'project' | 'editor' | 'guide' | 'parts' | 'study';
+export type Tool = 'select' | 'tube' | 'wire' | 'text' | 'rect' | 'ellipse';
+export type Dialog = 'settings' | 'stamp' | 'pdf' | 'hotkeys' | 'about' | 'part' | 'own' | null;
+
+export interface Notice {
+  readonly key: MessageKey;
+  readonly values: readonly (string | number)[];
+  readonly at: number;
+}
+
+export interface View {
+  /** Pixels in one millimetre */
+  readonly scale: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** 100 % shows the sheet in its real size on an ordinary screen */
+export const REAL_SCALE = 96 / 25.4;
+export const MIN_ZOOM = 0.25;
+export const MAX_ZOOM = 4;
+const HISTORY = 200;
+
+interface EditorState {
+  readonly screen: Screen;
+  readonly back: Screen;
+  /** Section of the circuit whose settings are being chosen */
+  readonly fileId: string;
+  readonly circuit: Circuit;
+  /** Id of the sheet on the screen, see sheet.ts */
+  readonly page: string;
+  readonly past: readonly Circuit[];
+  readonly future: readonly Circuit[];
+  /** Changes with the same tag one after another are one step of undo */
+  readonly tag: string;
+  readonly selection: readonly string[];
+  readonly tool: Tool;
+  readonly editing: boolean;
+  readonly dialog: Dialog;
+  /** Part whose valve window is open */
+  readonly valveOf: string | null;
+  /** Part whose name is being written on the sheet */
+  readonly renaming: string | null;
+  /** A part that a list points to: it lights up on the sheet */
+  readonly shown: string | null;
+  /** Part from the library that follows the mouse */
+  readonly placing: string | null;
+  /** Cylinder the new limit switch belongs to */
+  readonly placingFor: string | null;
+  /** Name the new part gets instead of the next free one */
+  readonly placingName: string | null;
+  readonly view: View;
+  /** The view has to be fitted to the sheet when the size of the screen is known */
+  readonly fit: number;
+  readonly notice: Notice | null;
+  readonly clip: Clip | null;
+  readonly storage: boolean;
+}
+
+export const useEditor = create<EditorState>()(() => ({
+  screen: 'start',
+  back: 'start',
+  fileId: '',
+  circuit: emptyCircuit('pneumatic', '', 'en'),
+  page: 'first',
+  past: [],
+  future: [],
+  tag: '',
+  selection: [],
+  tool: 'select',
+  editing: true,
+  dialog: null,
+  valveOf: null,
+  renaming: null,
+  shown: null,
+  placing: null,
+  placingFor: null,
+  placingName: null,
+  view: { scale: REAL_SCALE, x: 0, y: 0 },
+  fit: 0,
+  notice: null,
+  clip: null,
+  storage: true,
+}));
+
+const set = useEditor.setState;
+const get = useEditor.getState;
+
+export const say = (key: MessageKey, ...values: readonly (string | number)[]): void =>
+  set({ notice: { key, values, at: Date.now() } });
+
+/** Runs a change of the circuit and puts the old circuit into the history. A recipe that returns false changes nothing */
+// biome-ignore lint/suspicious/noConfusingVoidType: most recipes return nothing
+export const change = (recipe: (circuit: Draft<Circuit>) => boolean | void, tag = ''): void => {
+  const { circuit, past, tag: lastTag } = get();
+  let ok = true;
+  const next = produce(circuit, (d) => {
+    ok = recipe(d) !== false;
+    if (ok) keepMarks(circuit, d);
+  });
+  if (next === circuit || !ok) return;
+  const joined = tag !== '' && tag === lastTag;
+  set({ circuit: next, past: joined ? past : [...past, circuit].slice(-HISTORY), future: [], tag });
+};
+
+/** Shows a change while the mouse is still down, without a step in the history */
+export const preview = (from: Circuit, recipe: (circuit: Draft<Circuit>) => void): void =>
+  set({
+    circuit: produce(from, (d) => {
+      recipe(d);
+      keepMarks(from, d);
+    }),
+  });
+
+/** Finishes a series of previews as one step of undo */
+export const settle = (from: Circuit): void => {
+  const { circuit, past } = get();
+  if (circuit !== from) set({ past: [...past, from].slice(-HISTORY), future: [], tag: '' });
+};
+
+const keepSelection = (circuit: Circuit, selection: readonly string[]): string[] => {
+  const ids = new Set([...circuit.parts, ...circuit.lines, ...circuit.figures, ...circuit.nodes].map((i) => i.id));
+  return selection.filter((id) => ids.has(id));
+};
+
+export const undo = (): void => {
+  const { past, future, circuit, selection } = get();
+  const last = past[past.length - 1];
+  if (!last) return say('nothingToUndo');
+  set({
+    circuit: last,
+    past: past.slice(0, -1),
+    future: [circuit, ...future],
+    tag: '',
+    selection: keepSelection(last, selection),
+  });
+};
+
+export const redo = (): void => {
+  const { past, future, circuit, selection } = get();
+  const [next, ...rest] = future;
+  if (!next) return say('nothingToRedo');
+  set({ circuit: next, past: [...past, circuit], future: rest, tag: '', selection: keepSelection(next, selection) });
+};
+
+/** Things of one group are selected together. "alone" takes only what was pointed at */
+export const select = (ids: readonly string[], alone = false): void =>
+  set({ selection: alone ? ids : withGroups(get().circuit, ids) });
+/** Lights a part up for a moment, so that the eye finds it on the sheet */
+export const flash = (id: string): void => {
+  set({ shown: id });
+  setTimeout(() => set((s) => (s.shown === id ? { shown: null } : {})), 1600);
+};
+export const setTool = (tool: Tool): void =>
+  set({ tool, placing: null, ...(tool === 'select' ? {} : { selection: [] }) });
+export const setDialog = (dialog: Dialog): void => set({ dialog });
+export const setView = (view: View): void => set({ view });
+export const requestFit = (): void => set((s) => ({ fit: s.fit + 1 }));
+
+// ---- sheets ----------------------------------------------------------------
+export const currentSheet = (): PlacedSheet => sheetOfId(get().circuit, get().page);
+
+export const showSheet = (page: string): void => {
+  if (page === currentSheet().id) return;
+  set((s) => ({ page, selection: [], placing: null, renaming: null, tool: 'select', fit: s.fit + 1 }));
+};
+
+export const newSheet = (): void => {
+  const id = newId('s');
+  change((s) => addSheet(s, id, currentSheet()));
+  showSheet(id);
+};
+
+export const dropSheet = (id: string): void => {
+  const all = sheetsOf(get().circuit);
+  const at = all.findIndex((s) => s.id === id);
+  const neighbour = all[at - 1] ?? all[at + 1];
+  if (!neighbour) return;
+  change((s) => removeSheet(s, id));
+  set((s) => ({ page: at === 0 ? 'first' : neighbour.id, selection: [], fit: s.fit + 1 }));
+  say('sheetRemoved');
+};
+
+/** Next or previous sheet */
+export const turnSheet = (by: number): void => {
+  const all = sheetsOf(get().circuit);
+  const next = all[all.findIndex((s) => s.id === currentSheet().id) + by];
+  if (next) showSheet(next.id);
+};
+
+export const setEditing = (editing: boolean): void =>
+  set((s) => ({ editing, placing: null, tool: 'select', fit: s.fit + 1, ...(editing ? {} : { selection: [] }) }));
+
+const chosen = (): ReadonlySet<string> | null => {
+  const { selection } = get();
+  if (selection.length === 0) {
+    say('selectFirst');
+    return null;
+  }
+  return new Set(selection);
+};
+
+export const rotateSelection = (): void => {
+  const ids = chosen();
+  if (ids) change((s) => rotateItems(s, ids));
+};
+
+export const mirrorSelection = (): void => {
+  const ids = chosen();
+  if (ids) change((s) => mirrorItems(s, ids));
+};
+
+export const removeSelection = (): void => {
+  const ids = chosen();
+  if (!ids) return;
+  change((s) => deleteItems(s, ids));
+  set({ selection: [] });
+};
+
+export const nudge = (dx: number, dy: number): void => {
+  const ids = chosen();
+  if (ids) change((s) => moveItems(s, ids, dx * gridStep(), dy * gridStep()), `nudge${[...ids].join()}`);
+};
+
+const gridStep = (): number => usePrefs.getState().gridMm;
+
+export const groupSelection = (): void => {
+  const ids = chosen();
+  if (ids) change((s) => group(s, ids));
+};
+export const ungroupSelection = (): void => {
+  const ids = chosen();
+  if (ids) change((s) => ungroup(s, ids));
+};
+
+export const copySelection = (): boolean => {
+  const ids = chosen();
+  if (!ids) return false;
+  const clip = copyItems(get().circuit, ids);
+  set({ clip });
+  say('copied', clip.parts.length + clip.figures.length);
+  return true;
+};
+
+/** Shift that brings the middle of the copied things to a place on the sheet */
+const stepTo = (clip: Clip, at: Point | undefined): Point => {
+  const beside = { x: 2 * GRID_MM, y: 2 * GRID_MM };
+  const box = joinBoxes([
+    ...clip.parts.map(partBox),
+    ...clip.figures.map((f) => ({ x0: f.x, y0: f.y, x1: f.x + f.w, y1: f.y + f.h })),
+  ]);
+  if (!box) return beside;
+  const from = sheetOfId(get().circuit, sheetAt(get().circuit, box.x0));
+  const sheet = currentSheet();
+  // copied on another sheet: the same place on this one
+  if (!at) return from.id === sheet.id ? beside : { x: sheet.x - from.x, y: 0 };
+  const step = { x: snap(at.x - (box.x0 + box.x1) / 2, GRID_MM), y: snap(at.y - (box.y0 + box.y1) / 2, GRID_MM) };
+  // the mouse still stands on what was copied: the copy must not hide it
+  return Math.hypot(step.x, step.y) < 4 * GRID_MM ? beside : step;
+};
+
+const put = (clip: Clip, step: Point): void => {
+  let ids: string[] = [];
+  change((s) => {
+    ids = pasteItems(s, clip, step.x, step.y);
+  });
+  set({ selection: ids, tool: 'select' });
+};
+
+export const pasteClip = (at?: Point): void => {
+  const { clip, circuit } = get();
+  if (!clip) return say('clipboardEmpty');
+  // air parts do not go to a hydraulic circuit and the other way round
+  if (!clip.parts.every((p) => fitsDomain(p.type, circuit.domain))) return say('cannotMix');
+  put(clip, stepTo(clip, at));
+  const { selection } = get();
+  set({ clip: copyItems(get().circuit, new Set(selection)) });
+};
+
+export const duplicateSelection = (): void => {
+  const ids = chosen();
+  if (ids) put(copyItems(get().circuit, ids), { x: 2 * GRID_MM, y: 2 * GRID_MM });
+};
+
+export const selectAll = (): void => {
+  const { parts, figures } = onSheet(get().circuit, currentSheet().id);
+  set({ tool: 'select', selection: [...parts, ...figures].map((i) => i.id) });
+};
+
+export const isEmpty = (s: Circuit): boolean => s.parts.length + s.lines.length + s.figures.length === 0;
+
+const freshId = (): string => crypto.randomUUID();
+
+export const openCircuit = (opened: Circuit, fileId = freshId()): void => {
+  const circuit = produce(opened, completeLinks);
+  set({
+    screen: 'editor',
+    fileId,
+    circuit,
+    page: 'first',
+    past: [],
+    future: [],
+    tag: '',
+    selection: [],
+    tool: 'select',
+    placing: null,
+    dialog: null,
+    valveOf: null,
+    renaming: null,
+    // a phone opens a ready circuit for looking, a computer for work
+    editing: isEmpty(circuit) || !window.matchMedia('(pointer: coarse) and (max-width: 760px)').matches,
+    fit: get().fit + 1,
+  });
+};
+
+export const goTo = (screen: Screen): void =>
+  set((s) => ({ screen, back: s.screen === 'guide' || s.screen === 'parts' ? s.back : s.screen, dialog: null }));
+
+/** Keeps the open circuit in the browser a moment after every change */
+let timer: ReturnType<typeof setTimeout> | undefined;
+let stored: Circuit | undefined;
+
+/** Opens a ready circuit. It comes to "My circuits" only after the first change */
+export const openToLook = (circuit: Circuit): void => {
+  openCircuit(circuit);
+  stored = get().circuit;
+};
+
+export const saveNow = async (): Promise<void> => {
+  clearTimeout(timer);
+  const { fileId, circuit, past } = get();
+  if (!fileId || circuit === stored || (isEmpty(circuit) && past.length === 0)) return;
+  const saved: SavedCircuit = { id: fileId, updatedAt: Date.now(), circuit };
+  try {
+    await keepCircuit(saved);
+    stored = circuit;
+    if (!get().storage) set({ storage: true });
+  } catch {
+    if (get().storage) set({ storage: false });
+  }
+};
+
+useEditor.subscribe((now, before) => {
+  if (now.circuit === before.circuit || now.screen !== 'editor') return;
+  clearTimeout(timer);
+  timer = setTimeout(() => void saveNow(), 500);
+});
