@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="public/icon.svg" width="96" height="96" alt="">
+
 # PistonPad
 
 **Draw pneumatic, hydraulic and electrical circuits. Press “Simulation”. Watch them work.**
@@ -113,6 +115,7 @@ src/i18n/         texts in three languages
 src/ui/           the screen (React)
 tests/            tests without and with a browser
 examples/         ready circuits
+public/           the icon of the site
 ```
 
 Every folder and file is described in [docs/architecture.md](docs/architecture.md).
