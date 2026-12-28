@@ -6,82 +6,93 @@ import { useEditor } from '../state/editor.ts';
 import { usePrefs } from '../state/prefs.ts';
 import { useLang, useT } from '../state/text.ts';
 import { PartButton } from './PartCell.tsx';
+import { useSorting } from './useSorting.ts';
 
 const PREFIX: Readonly<Record<Domain, string>> = { pneumatic: 'air.', hydraulic: 'oil.', electric: 'el.' };
+const isElectric = (part: PartDef): boolean => part.id.startsWith('el.');
 
 /** Favourite parts that can be used in the open circuit */
 export const useFavourites = (): readonly PartDef[] => {
   const domain = useEditor((s) => s.circuit.domain);
   const ids = usePrefs((s) => s.favourites);
   return useMemo(
-    () =>
-      ids.flatMap((id) => findPart(id) ?? []).filter((p) => p.id.startsWith('el.') || p.id.startsWith(PREFIX[domain])),
+    () => ids.flatMap((id) => findPart(id) ?? []).filter((p) => isElectric(p) || p.id.startsWith(PREFIX[domain])),
     [ids, domain],
   );
 };
 
-/** Pixels one favourite takes above the sheet, with its gap */
-const CELL = 68;
-const MORE = 52;
+/** Pixels one favourite takes in the row, and the button behind the last one, with their gaps */
+const CELL = 72;
+const MORE = 98;
 
-/** Favourite parts between the tools and "Simulation". Those that have no room are under the last button */
+/** Row of favourite parts under the tools. Those that have no room are in a list that opens over the sheet */
 export const Favourites = () => {
   const t = useT();
   const lang = useLang();
   const all = useFavourites();
+  const domain = useEditor((s) => s.circuit.domain);
   const list = useId();
-  const box = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLDivElement>(null);
   const popup = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  const [isOpen, setOpen] = useState(false);
+  const close = (): void => popup.current?.hidePopover();
+  const inRow = useSorting(row, close);
+  const inList = useSorting(popup, close);
+  const isEmpty = all.length === 0;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the row comes and goes with the first and the last favourite
   useEffect(() => {
-    const el = box.current;
+    const el = row.current;
     if (!el) return;
     const watch = new ResizeObserver(() => setWidth(el.clientWidth));
     watch.observe(el);
     return () => watch.disconnect();
-  }, []);
+  }, [isEmpty]);
 
+  if (isEmpty) return null;
   const fits = all.length * CELL <= width ? all.length : Math.max(0, Math.floor((width - MORE) / CELL));
-  const rest = all.length - fits;
+  const groups = [
+    { title: t(domain === 'hydraulic' ? 'hydraulics' : 'pneumatics'), parts: all.filter((p) => !isElectric(p)) },
+    { title: t('electrics'), parts: all.filter(isElectric) },
+  ].filter((g) => g.parts.length > 0);
   return (
     // biome-ignore lint/a11y/useSemanticElements: a row of buttons, not a form
-    <div ref={box} className="favourites" role="group" aria-label={t('favourites')}>
-      {all.length === 0 && width > 210 && (
-        <p>
-          <Icon name="star" size={18} />
-          {t('favouritesEmpty')}
-        </p>
-      )}
-      {all.slice(0, fits).map((p) => (
-        <PartButton key={p.id} part={p} />
-      ))}
-      {rest > 0 && width >= MORE && (
-        <>
-          <button
-            type="button"
-            className="more"
-            popoverTarget={list}
-            title={t('favourites')}
-            aria-label={`${t('favourites')}: ${all.length}`}
-          >
-            <Icon name="star" size={18} solid />
-            {fits > 0 ? `+${rest}` : rest}
+    <div className="favourites" role="group" aria-label={t('favourites')}>
+      <strong>
+        <Icon name="star" size={16} solid />
+        <span>{t('favourites')}</span>
+      </strong>
+      <div ref={row} className="favourites-row">
+        {all.slice(0, fits).map((p) => (
+          <PartButton key={p.id} part={p} sorting={inRow} />
+        ))}
+        {fits < all.length && width > 0 && (
+          <button type="button" className="more" popoverTarget={list} aria-expanded={isOpen}>
+            {t('more', all.length - fits)}
+            <Icon name="down" size={16} />
           </button>
-          <div ref={popup} id={list} popover="auto" className="favourites-list">
-            <div className="cells">
-              {all.slice(fits).map((p) => (
-                <PartButton
-                  key={p.id}
-                  part={p}
-                  text={shortName(p, lang)}
-                  onStart={() => popup.current?.hidePopover()}
-                />
-              ))}
-            </div>
-          </div>
-        </>
-      )}
+        )}
+      </div>
+      <div
+        ref={popup}
+        id={list}
+        popover="auto"
+        className="favourites-list"
+        onToggle={(e) => setOpen(e.newState === 'open')}
+      >
+        {isOpen &&
+          groups.map((g) => (
+            <section key={g.title} aria-label={g.title}>
+              {groups.length > 1 && <h3>{g.title}</h3>}
+              <div className="cells">
+                {g.parts.map((p) => (
+                  <PartButton key={p.id} part={p} text={shortName(p, lang)} sorting={inList} />
+                ))}
+              </div>
+            </section>
+          ))}
+      </div>
     </div>
   );
 };

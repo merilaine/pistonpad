@@ -4,7 +4,8 @@ import { Choice } from '../common/Choice.tsx';
 import { Icon } from '../common/Icon.tsx';
 import { NumberInput } from '../common/NumberInput.tsx';
 import { zoomBy } from '../sheet/view.ts';
-import { change, goTo, REAL_SCALE, requestFit, useEditor } from '../state/editor.ts';
+import { change, GRAFCET_PAGE, goTo, REAL_SCALE, requestFit, useEditor } from '../state/editor.ts';
+import { chartPct, resetChart, useGrafcet, zoomChart } from '../state/grafcet.ts';
 import { useRun } from '../state/run.ts';
 import { useT } from '../state/text.ts';
 import { SheetTabs } from './SheetTabs.tsx';
@@ -18,6 +19,9 @@ export const BottomBar = () => {
   const running = useRun((s) => s.simulation !== null);
   const view = useEditor((s) => s.view);
   const landscape = isLandscape(sheet);
+  const chart = useEditor((s) => s.page === GRAFCET_PAGE && s.circuit.grafcet !== undefined) && !running;
+  const scale = useGrafcet((s) => s.scale);
+  const zoom = chart ? zoomChart : zoomBy;
   const size = (format: SheetFormat): string => {
     if (format === 'custom') return t('customSize');
     const s = sheetOf(format, false);
@@ -30,7 +34,7 @@ export const BottomBar = () => {
   return (
     <div className="bottom">
       <SheetTabs />
-      {editing && !running && (
+      {editing && !running && !chart && (
         <>
           <div className="chooser">
             <Choice
@@ -82,16 +86,16 @@ export const BottomBar = () => {
         </>
       )}
       <div className="zoom">
-        <button type="button" aria-label={t('zoomOut')} title={t('zoomOut')} onClick={() => zoomBy(0.8)}>
+        <button type="button" aria-label={t('zoomOut')} title={t('zoomOut')} onClick={() => zoom(0.8)}>
           −
         </button>
-        <button type="button" title="100 %" onClick={() => zoomBy(REAL_SCALE / view.scale)}>
-          {Math.round((view.scale / REAL_SCALE) * 100)} %
+        <button type="button" title="100 %" onClick={() => (chart ? resetChart() : zoomBy(REAL_SCALE / view.scale))}>
+          {chart ? chartPct(scale) : Math.round((view.scale / REAL_SCALE) * 100)} %
         </button>
-        <button type="button" aria-label={t('zoomIn')} title={t('zoomIn')} onClick={() => zoomBy(1.25)}>
+        <button type="button" aria-label={t('zoomIn')} title={t('zoomIn')} onClick={() => zoom(1.25)}>
           +
         </button>
-        <button type="button" className="fit" onClick={requestFit}>
+        <button type="button" className="fit" onClick={chart ? resetChart : requestFit}>
           {t('fitSheet')}
         </button>
       </div>

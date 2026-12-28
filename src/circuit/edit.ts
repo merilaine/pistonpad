@@ -1,6 +1,6 @@
 import { type Draft, produce } from 'immer';
 import { findPart } from '../catalog/index.ts';
-import type { Medium, ValveSpec } from '../catalog/types.ts';
+import type { FieldId, Medium, ValveSpec } from '../catalog/types.ts';
 import {
   type Box,
   dirVector,
@@ -505,6 +505,17 @@ export const changeValve = (s: D, id: string, valve: ValveSpec): void => {
     [l.a, l.b].some((e) => isPortEnd(e as LineEnd) && 'part' in e && e.part === id && !ports.has(e.port)),
   );
   if (lost.length > 0) deleteItems(s, new Set(lost.map((l) => l.id)));
+};
+
+/** Changes one value of a part. The lines go with the ports when N moves to the other side */
+export const changeField = (s: D, id: string, field: FieldId, value: number): void => {
+  const part = s.parts.find((p) => p.id === id);
+  if (!part) return;
+  const write = (): void => {
+    part.fields[field] = value;
+  };
+  if (field === 'neutralSide') withFollowingLines(s, write, new Set([id]));
+  else write();
 };
 
 /**

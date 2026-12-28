@@ -1,11 +1,12 @@
 import { endKey, type Net, netsOf, portKey } from '../circuit/nets.ts';
 import type { Circuit, Line, PlacedPart } from '../circuit/types.ts';
 import { AIR } from './air.ts';
-import { makeElectricPart } from './electric.ts';
+import { isOperated, makeElectricPart } from './electric.ts';
 import { amps, ElectricNetwork } from './electricNetwork.ts';
 import type { ElectricPart } from './electricPart.ts';
 import type { Fault } from './fault.ts';
 import { FluidSystem } from './fluidSystem.ts';
+import { GrafcetRunner } from './grafcet.ts';
 import { lineFlows } from './lineFlows.ts';
 import { OIL } from './oil.ts';
 import { PROTECTS } from './power.ts';
@@ -59,6 +60,7 @@ export class Simulation {
   readonly #wires: { readonly net: Net; readonly index: number; readonly flows: ReturnType<typeof lineFlows> }[];
   readonly #cables: readonly Wire[];
   readonly #broken: { readonly line: Line; readonly net: number } | undefined;
+  readonly #grafcet: GrafcetRunner | undefined;
   #circuit: Circuit;
 
   /** "fault" is something broken that the drawing does not show */
@@ -99,6 +101,8 @@ export class Simulation {
     this.#broken = line?.medium === 'electric' ? { line, net: byKey.get(endKey(line.a)) ?? 0 } : undefined;
     this.#patienceS = circuit.parts.some((p) => PROTECTS.test(p.type)) ? PATIENCE_S : 0;
     this.#running = circuit.parts.map((part) => ({ part, electric: makeElectricPart(part, at) }));
+    this.#grafcet =
+      circuit.grafcet && new GrafcetRunner(circuit.grafcet, this.#signals, (part) => isOperated(part, at));
     this.#solveCurrent(0);
   }
 
@@ -141,6 +145,7 @@ export class Simulation {
       this.#late -= STEP_S;
       this.#time += STEP_S;
       this.#solveCurrent(STEP_S);
+      this.#grafcet?.step(STEP_S, this.#circuit.parts);
       for (const f of this.#fluids) f.step(STEP_S);
     }
   }
@@ -224,6 +229,14 @@ export class Simulation {
     // a broken wire still has a voltage at its first end
     const gone = this.#broken;
     if (gone) lines.set(gone.line.id, this.#lineState(gone.net, 0, 0, 0));
-    return { time: this.#time, parts, lines, short: this.#short, events: this.#events };
+    const chart = this.#grafcet;
+    return {
+      time: this.#time,
+      parts,
+      lines,
+      short: this.#short,
+      events: this.#events,
+      ...(chart ? { grafcet: { active: chart.active, seconds: chart.seconds } } : {}),
+    };
   }
 }

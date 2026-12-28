@@ -1,18 +1,21 @@
 import type { CSSProperties } from 'react';
 import { StorageWarning } from '../common/Notice.tsx';
 import { SizeEdge } from '../common/SizeEdge.tsx';
+import { Chart, RunningChart } from '../grafcet/Chart.tsx';
+import { StepPanel } from '../grafcet/StepPanel.tsx';
 import { Sheet } from '../sheet/Sheet.tsx';
 import { ButtonsPanel } from '../simulation/ButtonsPanel.tsx';
 import { DiagramPanel } from '../simulation/DiagramPanel.tsx';
 import { RunningSheet } from '../simulation/RunningSheet.tsx';
 import { RunPanel } from '../simulation/RunPanel.tsx';
-import { useEditor } from '../state/editor.ts';
+import { GRAFCET_PAGE, useEditor } from '../state/editor.ts';
 import { LIBRARY_LEAST, LIBRARY_MOST, LIBRARY_WIDTH, setPrefs, usePrefs } from '../state/prefs.ts';
 import { useRun } from '../state/run.ts';
 import { useT } from '../state/text.ts';
 import { StudyBar } from '../study/StudyBar.tsx';
 import { ValveWindow } from '../windows/ValveWindow.tsx';
 import { BottomBar } from './BottomBar.tsx';
+import { Favourites } from './Favourites.tsx';
 import { Header } from './Header.tsx';
 import { Library } from './Library.tsx';
 import { Toolbar } from './Toolbar.tsx';
@@ -23,14 +26,17 @@ export const Editor = () => {
   const library = usePrefs((s) => s.library);
   const diagram = usePrefs((s) => s.diagram);
   const side = usePrefs((s) => s.librarySide);
+  const favourites = usePrefs((s) => s.favouritesRow);
   const buttons = usePrefs((s) => s.buttonsPanel);
   const width = usePrefs((s) => s.libraryWidth);
+  const chart = useEditor((s) => s.page === GRAFCET_PAGE && s.circuit.grafcet !== undefined);
   const t = useT();
   const running = useRun((s) => s.simulation !== null);
   return (
     <div className="editor">
       <Header />
       <Toolbar />
+      {editing && !running && !chart && favourites && <Favourites />}
       <StudyBar />
       <div
         className={side === 'left' ? 'work turned' : 'work'}
@@ -38,12 +44,21 @@ export const Editor = () => {
       >
         <main>
           <StorageWarning />
-          {running ? <RunningSheet /> : <Sheet />}
+          {running ? (
+            <div className="run-area">
+              <RunningChart />
+              <RunningSheet />
+            </div>
+          ) : chart ? (
+            <Chart />
+          ) : (
+            <Sheet />
+          )}
           {diagram && <DiagramPanel />}
           {running && buttons && <ButtonsPanel />}
           <BottomBar />
         </main>
-        {(running || (editing && library)) && (
+        {(running || (editing && (library || chart))) && (
           <SizeEdge
             label={t('dragLibrary')}
             axis="x"
@@ -59,7 +74,7 @@ export const Editor = () => {
             onReset={() => setPrefs({ libraryWidth: undefined })}
           />
         )}
-        {running ? <RunPanel /> : editing && library && <Library />}
+        {running ? <RunPanel /> : editing && (chart ? <StepPanel /> : library && <Library />)}
       </div>
       <ValveWindow />
     </div>

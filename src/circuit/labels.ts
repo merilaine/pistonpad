@@ -21,6 +21,8 @@ export interface LabelOptions {
   readonly names: boolean;
   readonly portLabels: boolean;
   readonly unit?: PressureUnit;
+  /** The program shows "→ Sheet 2" itself, as a link that can be clicked */
+  readonly links?: boolean;
 }
 
 const DECIMAL: Readonly<Record<Lang, string>> = { en: '.', ru: ',', et: ',' };
@@ -45,6 +47,7 @@ const UNITS: Readonly<Record<FieldId, Readonly<Record<Lang, string>>>> = {
   breakerA: { en: 'A', ru: 'А', et: 'A' },
   curve: { en: '', ru: '', et: '' },
   leakDelay: { en: '', ru: '', et: '' },
+  neutralSide: { en: '', ru: '', et: '' },
   leakMA: { en: 'mA', ru: 'мА', et: 'mA' },
   setA: { en: 'A', ru: 'А', et: 'A' },
   coilV: { en: 'V', ru: 'В', et: 'V' },
@@ -226,7 +229,11 @@ export const partTexts = (circuit: Circuit, part: PlacedPart, o: LabelOptions): 
     );
   }
   const at = namePlace(circuit, part);
-  const value = isContinuation(part.type) ? otherSheet(circuit, part, o.lang) : valueText(part, o.lang, o.unit);
+  const value = isContinuation(part.type)
+    ? o.links
+      ? ''
+      : otherSheet(circuit, part, o.lang)
+    : valueText(part, o.lang, o.unit);
   if (part.name) out.push(text(at.x, at.y, part.name, NAME_MM * k, true, at.anchor));
   if (value && part.name) {
     // the value stands after the name, or under it when the name is beside the symbol

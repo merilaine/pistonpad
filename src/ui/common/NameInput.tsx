@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useT } from '../state/text.ts';
 import { Icon } from './Icon.tsx';
 import { type Option, OptionList } from './OptionList.tsx';
@@ -10,6 +10,7 @@ export const NameInput = ({
   options,
   empty,
   placeholder,
+  isWhole = false,
   onChange,
 }: {
   readonly label: string;
@@ -18,11 +19,18 @@ export const NameInput = ({
   /** Said in the list when there is nothing on the sheet yet */
   readonly empty: string;
   readonly placeholder?: string;
+  /** The name counts when it is written to the end, not letter by letter */
+  readonly isWhole?: boolean;
   readonly onChange: (value: string) => void;
 }) => {
   const t = useT();
   const id = useId();
   const field = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState<string | null>(null);
+  const finish = (): void => {
+    if (draft !== null && draft !== value) onChange(draft);
+    setDraft(null);
+  };
   const list = (): HTMLElement | null => document.getElementById(id);
   return (
     <div className="name-input">
@@ -33,14 +41,16 @@ export const NameInput = ({
         aria-label={label}
         aria-expanded="false"
         aria-controls={id}
-        value={value}
+        value={draft ?? value}
         placeholder={placeholder}
         maxLength={60}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => (isWhole ? setDraft(e.target.value) : onChange(e.target.value))}
+        onBlur={finish}
         onClick={() => {
           if (options.length > 0) list()?.showPopover();
         }}
         onKeyDown={(e) => {
+          if (e.key === 'Enter') finish();
           if (e.key !== 'ArrowDown' || options.length === 0) return;
           e.preventDefault();
           list()?.showPopover();

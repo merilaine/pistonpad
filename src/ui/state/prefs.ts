@@ -73,6 +73,8 @@ const schema = z.object({
   panelPct: z.number().min(PANEL_LEAST).max(PANEL_MOST).optional(),
   /** Parts with a star, in the order they were chosen */
   favourites: z.array(z.string()).default([]),
+  /** They stand in a row under the tools */
+  favouritesRow: z.boolean().default(true),
   /** Buttons of the circuit under the running sheet, and whether they are held or go in with a click */
   buttonsPanel: z.boolean().default(true),
   buttonsMode: z.enum(['hold', 'press']).default('hold'),

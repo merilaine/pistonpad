@@ -158,6 +158,37 @@ export interface CircuitSettings {
   readonly voltageV: number;
 }
 
+/** What a step switches: only while it works, or on and off until another step says so */
+export const GRAFCET_MODES = ['while', 'set', 'reset'] as const;
+export interface GrafcetAction {
+  /** Name of a solenoid: 1M1 */
+  readonly coil: string;
+  readonly mode: (typeof GRAFCET_MODES)[number];
+}
+
+/** One thing a condition asks for */
+export type GrafcetTerm =
+  /** A button, a limit switch or another sensor with this name is operated */
+  | { readonly kind: 'input'; readonly name: string; readonly not?: boolean | undefined }
+  /** The rod of this cylinder stands at one of its ends */
+  | { readonly kind: 'rod'; readonly cylinder: string; readonly out: boolean; readonly not?: boolean | undefined }
+  /** The step has worked for so long */
+  | { readonly kind: 'time'; readonly seconds: number };
+
+export interface GrafcetStep {
+  readonly id: string;
+  readonly actions: readonly GrafcetAction[];
+  /** Leads to the next step. Without anything in it the step stays for ever */
+  readonly when: { readonly join: 'and' | 'or'; readonly terms: readonly GrafcetTerm[] };
+}
+
+/** Steps one after another. The first one works at the start */
+export interface Grafcet {
+  readonly steps: readonly GrafcetStep[];
+  /** Id of the step the last condition leads to */
+  readonly back: string;
+}
+
 /** Everything that is saved in a .pstn file */
 export interface Circuit {
   readonly format: 'pistonpad';
@@ -171,6 +202,8 @@ export interface Circuit {
   readonly settings: CircuitSettings;
   /** Size of names, values and numbers of all parts, percent. A part can have its own */
   readonly textPct?: number | undefined;
+  /** The machine step by step, see grafcet.ts */
+  readonly grafcet?: Grafcet | undefined;
   readonly parts: readonly PlacedPart[];
   readonly nodes: readonly Node[];
   readonly lines: readonly Line[];

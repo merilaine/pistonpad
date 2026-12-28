@@ -26,6 +26,7 @@ export const FIELD_IDS = [
   'curve',
   'leakMA',
   'leakDelay',
+  'neutralSide',
   'setA',
   'coilV',
   'powerKw',
@@ -213,6 +214,8 @@ export interface PartDef {
   readonly box: Box;
   readonly valve?: ValveSpec;
   readonly moves?: Moves;
+  /** The same device with its N terminals on the left, for the field "neutralSide" */
+  readonly neutralLeft?: Pick<PartDef, 'shape' | 'ports' | 'flows' | 'box' | 'moves'>;
 }
 
 export interface PartGroup {

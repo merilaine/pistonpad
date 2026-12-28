@@ -14,6 +14,7 @@ import type { FieldId } from '../catalog/types.ts';
 import { titleOf } from '../circuit/defaults.ts';
 import { type DiagramDrawing, NAMES_MM } from '../circuit/diagram.ts';
 import { drawCircuit } from '../circuit/draw.ts';
+import { grafcetItems, layoutGrafcet } from '../circuit/grafcet.ts';
 import { formatNumber } from '../circuit/labels.ts';
 import { blackAndWhite, type DrawItem, moveItem, text } from '../circuit/shapes.ts';
 import { sheetsOf } from '../circuit/sheet.ts';
@@ -258,6 +259,13 @@ export const writePdf = async (circuit: Circuit, input: PdfInput): Promise<Uint8
     const page = doc.addPage([sheet.widthMm * PT, sheet.heightMm * PT]);
     for (const item of drawCircuit(circuit, options, sheet))
       await drawItem(doc, page, input.colour ? item : blackAndWhite(item), fonts, sheet.x);
+  }
+  if (circuit.grafcet) {
+    const { widthMm, heightMm } = layoutGrafcet(circuit.grafcet);
+    const page = doc.addPage([widthMm * PT, heightMm * PT]);
+    const title = text(15, 13, `GRAFCET: ${titleOf(circuit, input.lang)}`, 4.4, true);
+    for (const item of [title, ...grafcetItems(circuit, { lang: input.lang })])
+      await drawItem(doc, page, item, fonts, 0);
   }
   if (input.diagram && input.drawing) {
     const [w, h, margin] = [297, 210, 15];

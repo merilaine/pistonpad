@@ -1,3 +1,4 @@
+import { isContinuation } from '../catalog/links.ts';
 import { cylinderOf, isCoilOfValve, isCylinder, isSensor, sensorsOf, solenoidSides } from './links.ts';
 import { sheetAt } from './sheet.ts';
 import type { Circuit, PlacedPart } from './types.ts';
@@ -15,7 +16,9 @@ export const linkedParts = (parts: readonly PlacedPart[], part: PlacedPart): Pla
     if (cylinder) found.add(cylinder);
   }
   for (const other of parts) {
-    if (part.name && other.name === part.name) found.add(other);
+    // an arrow of a line leads to its other end only, not to something that happens to have its name
+    const isArrow = isContinuation(part.type) || isContinuation(other.type);
+    if (part.name && other.name === part.name && (!isArrow || other.type === part.type)) found.add(other);
     if (isCoilOfValve(other.type) && other.name && coils.includes(other.name)) found.add(other);
     if (isCoilOfValve(part.type) && part.name && solenoidSides(other).some((s) => other.coils?.[s] === part.name))
       found.add(other);

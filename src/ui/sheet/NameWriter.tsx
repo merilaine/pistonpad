@@ -1,3 +1,5 @@
+import { isContinuation } from '../../catalog/links.ts';
+import { renameArrow } from '../../circuit/continue.ts';
 import { NAME_MM, namePlace, textScale } from '../../circuit/labels.ts';
 import type { PlacedPart } from '../../circuit/types.ts';
 import { change, useEditor } from '../state/editor.ts';
@@ -35,6 +37,7 @@ export const NameWriter = ({ part }: { readonly part: PlacedPart }) => {
         useEditor.setState({ renaming: null });
         if (name === part.name) return;
         change((s) => {
+          if (isContinuation(part.type)) return renameArrow(s, part.id, name);
           const p = s.parts.find((q) => q.id === part.id);
           if (p) p.name = name;
         });

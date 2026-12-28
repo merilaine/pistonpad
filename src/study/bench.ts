@@ -1,4 +1,5 @@
 import { type Actuator, DETENTS, MANUAL } from '../catalog/types.ts';
+import { buttonPart, ownButtons } from '../circuit/grafcet.ts';
 import { isCylinder, type Side } from '../circuit/links.ts';
 import { valveOf } from '../circuit/parts.ts';
 import type { Circuit, PlacedPart } from '../circuit/types.ts';
@@ -23,7 +24,7 @@ const isManual = (k: Actuator): boolean => (MANUAL as readonly Actuator[]).inclu
 /** All buttons of a circuit from left to right */
 export const buttonsOf = (circuit: Circuit): Button[] => {
   const seen = new Set<string>();
-  return circuit.parts
+  const drawn = circuit.parts
     .toSorted((a, b) => a.x - b.x || a.y - b.y)
     .flatMap((part): Button[] => {
       const spec = valveOf(part);
@@ -50,6 +51,11 @@ export const buttonsOf = (circuit: Circuit): Button[] => {
         /break|emergency/.test(part.type) && !circuit.parts.some((p) => p.name === part.name && /make/.test(p.type));
       return [{ part, side: 'main', stays: isDetent(part.type), breaks, electric: true }];
     });
+  // buttons that only the GRAFCET knows
+  const own = ownButtons(circuit).map((name): Button => {
+    return { part: buttonPart(name), side: 'main', stays: false, breaks: false, electric: true };
+  });
+  return [...drawn, ...own];
 };
 
 /** A circuit on the test bench: buttons are pressed and the rods are watched */
@@ -80,12 +86,14 @@ export class Bench {
 
   #all(buttons: readonly Button[], down: boolean): void {
     // every contact of the button moves
-    for (const b of buttons)
+    for (const b of buttons) {
+      if (!this.#circuit.parts.includes(b.part)) this.#sim.press(b.part.id, b.side, down);
       for (const p of this.#circuit.parts) {
         if (p.id !== b.part.id && !(b.electric && isButton(p.type) && p.name && p.name === b.part.name)) continue;
         if (b.stays) this.#sim.toggle(p.id, b.side);
         else this.#sim.press(p.id, b.side, down);
       }
+    }
   }
 
   wait(seconds: number): void {

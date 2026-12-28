@@ -251,7 +251,12 @@ interface Along {
   readonly lever?: string | undefined;
 }
 
-const drawPoles = (count: number, p: PoleParts, more = '', neutral = false, along: Along = {}): Drawing => {
+/** The pole of the neutral: the last one, or the first one of a device that has it on the left */
+type Neutral = 'left' | 'right' | undefined;
+const neutralOf = (count: number, side: Neutral): number | undefined =>
+  side && (side === 'left' ? firstOf(count) : lastOf(count));
+
+const drawPoles = (count: number, p: PoleParts, more = '', neutral?: Neutral, along: Along = {}): Drawing => {
   const { from, aux, to, lever = '' } = along;
   const xs = places(count);
   let still = more;
@@ -259,7 +264,7 @@ const drawPoles = (count: number, p: PoleParts, more = '', neutral = false, alon
   for (const x of xs) {
     still += `M${n(x)} ${p.top}V${n(p.touch)}${SIGN[p.sign](x, p.touch)}M${n(x)} ${p.pivot}${p.gap ? `V${p.gap[0]}M${n(x)} ${p.gap[1]}` : ''}V${p.bottom}`;
     // the neutral only opens, nothing measures its current
-    const own = neutral && x === lastOf(count) ? { ...p, releases: 0 } : p;
+    const own = x === neutralOf(count, neutral) ? { ...p, releases: 0 } : p;
     levers.push({ d: leverPath(x, own), pivot: { x, y: p.pivot } });
   }
   if (aux !== undefined) levers.push({ d: leverPath(aux, { ...p, releases: 0 }), pivot: { x: aux, y: p.pivot } });
@@ -286,21 +291,24 @@ const drawPoles = (count: number, p: PoleParts, more = '', neutral = false, alon
 };
 
 const NUMBERS = '12345678';
-/** 1 3 5 above, 2 4 6 below. The neutral pole is the last one and is called N */
-const polePorts = (count: number, top: number, bottom: number, neutral = false): PortRow[] =>
-  places(count).flatMap((x, i): PortRow[] => {
+/** 1 3 5 above, 2 4 6 below. The neutral pole is called N, it has the last ids on whichever side it stands */
+const polePorts = (count: number, top: number, bottom: number, neutral?: Neutral): PortRow[] => {
+  const xs = places(count);
+  const order = neutral === 'left' ? [...xs.slice(1), ...xs.slice(0, 1)] : xs;
+  return order.flatMap((x, i): PortRow[] => {
     const [a = '', b = ''] = [NUMBERS[2 * i], NUMBERS[2 * i + 1]];
-    const isN = neutral && i === count - 1;
+    const isN = neutral !== undefined && i === count - 1;
     return [
       [a, isN ? 'N' : a, x, top, 'u', 'electric'],
       [b, isN ? 'N' : b, x, bottom, 'd', 'electric'],
     ];
   });
+};
 
 const pole = (
   head: Head & {
     readonly count: number;
-    readonly neutral?: boolean;
+    readonly neutral?: Neutral;
     readonly parts: PoleParts;
     /** Fixed strokes beside the poles and how far they reach */
     readonly more?: string;
@@ -320,6 +328,12 @@ const pole = (
   });
 };
 
+/** The same device with N on the right and on the left: makers build both */
+const withSides = (draw: (neutral: 'left' | 'right') => PartDef): PartDef => {
+  const { shape, ports, flows, box, moves } = draw('left');
+  return { ...draw('right'), neutralLeft: { shape, ports, flows, box, ...(moves ? { moves } : {}) } };
+};
+
 const BREAKER: PoleParts = { top: -24, touch: -13, pivot: 6, bottom: 24, sign: 'none', releases: 15 };
 const RESIDUAL: PoleParts = { top: -24, touch: -13, pivot: 1, bottom: 30, sign: 'switch' };
 /** Breaker and residual current device in one */
@@ -332,9 +346,17 @@ const SWITCH: PoleParts = { top: -18, touch: -7, pivot: 7, bottom: 18, sign: 'sw
  * current from the phase in front of the transformer to N behind it. Right: the winding of the transformer, the amplifier,
  * the latch that holds the contacts and its lever. "y" is the height of the transformer, "wide" the place of the auxiliary contact
  */
-const residual = (count: number, y: number, linkY: number, wide: number, { touch, pivot }: PoleParts) => {
+const residual = (
+  count: number,
+  y: number,
+  linkY: number,
+  wide: number,
+  { touch, pivot }: PoleParts,
+  neutral: 'left' | 'right',
+) => {
   const [first, last] = [firstOf(count), lastOf(count)];
-  const phase = last - PITCH;
+  // the phase beside the neutral
+  const [phase, zero] = neutral === 'left' ? [first + PITCH, first] : [last - PITCH, last];
   const aux = first - wide;
   const button = aux - 11;
   const [bridge, joint, below] = [touch - 6, pivot + 3, y + 9];
@@ -351,7 +373,7 @@ const residual = (count: number, y: number, linkY: number, wide: number, { touch
   const test =
     `M${n(aux)} ${touch}V${bridge}H${n(button)}V${touch}M${n(aux)} ${pivot}V${joint}H${n(phase)}${circle(phase, joint, 0.6)}` +
     `M${n(button)} ${pivot}l-7 ${touch + 1 - pivot}M${n(button)} ${pivot}V${n(y - 5)}${box(button - 2, y - 5, button + 2, y + 4)}` +
-    `M${n(button)} ${n(y + 4)}V${below}H${n(last)}${circle(last, below, 0.6)}`;
+    `M${n(button)} ${n(y + 4)}V${below}H${n(zero)}${circle(zero, below, 0.6)}`;
   // the push button in the middle of its lever, the letter above it
   const at = (touch + 1 + pivot) / 2;
   const push = `M${n(button - 3.5)} ${n(at)}h-4.5M${n(button - 6)} ${n(at - 2.4)}h-2v4.8h2${write('T', button - 9.5, bridge)}`;
@@ -498,7 +520,7 @@ export const powerParts: readonly PartDef[] = [
     short: 'Автомат, 1P+N',
     fields: RATED,
     count: 2,
-    neutral: true,
+    neutral: 'right',
     parts: BREAKER,
   }),
   pole({
@@ -519,7 +541,7 @@ export const powerParts: readonly PartDef[] = [
     short: 'Автомат, 3P+N',
     fields: RATED,
     count: 4,
-    neutral: true,
+    neutral: 'right',
     parts: BREAKER,
   }),
   pole({
@@ -558,35 +580,39 @@ export const powerParts: readonly PartDef[] = [
       ],
     ] as const
   ).map(([count, id, en, ru, et, short, breakerA]) => {
-    return pole({
-      id,
+    return withSides((neutral) =>
+      pole({
+        id,
+        group: 'el.protection',
+        code: 'FI#',
+        names: { en, ru, et },
+        short,
+        fields: { breakerA, leakMA: 30, leakDelay: 0, neutralSide: 0 },
+        count,
+        neutral,
+        parts: RESIDUAL,
+        ...residual(count, 14, -5.5, 11, RESIDUAL, neutral),
+      }),
+    );
+  }),
+  withSides((neutral) =>
+    pole({
+      id: 'el.rcbo',
       group: 'el.protection',
       code: 'FI#',
-      names: { en, ru, et },
-      short,
-      fields: { breakerA, leakMA: 30, leakDelay: 0 },
-      count,
-      neutral: true,
-      parts: RESIDUAL,
-      ...residual(count, 14, -5.5, 11, RESIDUAL),
-    });
-  }),
-  pole({
-    id: 'el.rcbo',
-    group: 'el.protection',
-    code: 'FI#',
-    names: {
-      en: 'RCBO: breaker with residual current protection',
-      ru: 'Дифавтомат: автомат и УЗО вместе',
-      et: 'Liigvoolukaitsega rikkevoolukaitse',
-    },
-    short: 'Диф­автомат, 1P+N',
-    fields: { ...RATED, leakMA: 30, leakDelay: 0 },
-    count: 2,
-    neutral: true,
-    parts: BOTH,
-    ...residual(2, 19, -2.9, 22, BOTH),
-  }),
+      names: {
+        en: 'RCBO: breaker with residual current protection',
+        ru: 'Дифавтомат: автомат и УЗО вместе',
+        et: 'Liigvoolukaitsega rikkevoolukaitse',
+      },
+      short: 'Диф­автомат, 1P+N',
+      fields: { ...RATED, leakMA: 30, leakDelay: 0, neutralSide: 0 },
+      count: 2,
+      neutral,
+      parts: BOTH,
+      ...residual(2, 19, -2.9, 22, BOTH, neutral),
+    }),
+  ),
   ...([1, 3] as const).map((count) => {
     const xs = places(count);
     const frames = xs.map((x) => box(x - 2.8, -8, x + 2.8, 8)).join('');

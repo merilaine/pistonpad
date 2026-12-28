@@ -1,6 +1,9 @@
 import { CHOICES } from '../../catalog/choices.ts';
-import { isWireMark } from '../../catalog/links.ts';
-import type { FieldId } from '../../catalog/types.ts';
+import { findPart } from '../../catalog/index.ts';
+import { isContinuation, isWireMark } from '../../catalog/links.ts';
+import type { FieldId, Fields } from '../../catalog/types.ts';
+import { renameArrow } from '../../circuit/continue.ts';
+import { changeField } from '../../circuit/edit.ts';
 import { formatNumber, valueText } from '../../circuit/labels.ts';
 import {
   coilTypeFor,
@@ -119,12 +122,12 @@ export const FieldInput = ({
   );
 };
 
+/** Circuits from older versions do not say where N is: it was always on the right */
+const sideOfN = (part: PlacedPart): Fields => (findPart(part.type)?.neutralLeft ? { neutralSide: 0 } : {});
+
 /** Changes one value of a part. Typing a number is one step of undo */
 export const setField = (part: string, field: FieldId, value: number): void =>
-  change((s) => {
-    const p = s.parts.find((q) => q.id === part);
-    if (p) p.fields[field] = value;
-  }, field + part);
+  change((s) => changeField(s, part, field, value), field + part);
 
 /** An empty field brings the automatic number back */
 const setLabel = (part: string, port: string, value: string): void =>
@@ -198,8 +201,10 @@ export const PartFields = ({ part }: { readonly part: PlacedPart }) => {
   // solenoids of a valve that have no coil in the electrical circuit yet
   const drawn = new Set(parts.filter((p) => isCoilOfValve(p.type)).map((p) => p.name));
   const missing = Object.values(part.coils ?? {}).filter((n) => n && !drawn.has(n));
+  const isArrow = isContinuation(part.type);
   const rename = (value: string): void =>
     change((s) => {
+      if (isArrow) return renameArrow(s, part.id, value.trim());
       const p = s.parts.find((q) => q.id === part.id);
       if (p) p.name = value;
     }, `name${part.id}`);
@@ -218,6 +223,7 @@ export const PartFields = ({ part }: { readonly part: PlacedPart }) => {
               note: valveOf(n.part) ? n.part.name : partTitle(n.part, lang),
             }))}
             empty={t('nothingToJoin')}
+            isWhole={isArrow}
             onChange={rename}
           />
         </div>
@@ -227,7 +233,7 @@ export const PartFields = ({ part }: { readonly part: PlacedPart }) => {
           <input value={part.name} maxLength={60} onChange={(e) => rename(e.target.value)} />
         </label>
       )}
-      {(Object.entries(part.fields) as [FieldId, number][]).map(([id, value]) => (
+      {(Object.entries({ ...sideOfN(part), ...part.fields }) as [FieldId, number][]).map(([id, value]) => (
         <FieldInput key={id} field={id} value={value} onChange={(v) => setField(part.id, id, v)} />
       ))}
       {taken.length > 0 && (

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { renameSheet, sheetsOf } from '../../circuit/sheet.ts';
 import { Icon } from '../common/Icon.tsx';
-import { change, dropSheet, newSheet, showSheet, useEditor } from '../state/editor.ts';
+import { change, dropSheet, GRAFCET_PAGE, newSheet, showSheet, useEditor } from '../state/editor.ts';
+import { dropGrafcet, newGrafcet } from '../state/grafcet.ts';
 import { useRun } from '../state/run.ts';
 import { useT } from '../state/text.ts';
 
@@ -14,7 +15,8 @@ export const SheetTabs = () => {
   const running = useRun((s) => s.simulation !== null);
   const [writing, setWriting] = useState<string | null>(null);
   const sheets = sheetsOf(circuit);
-  const current = sheets.find((s) => s.id === page) ?? sheets[0];
+  const isChart = page === GRAFCET_PAGE && circuit.grafcet !== undefined && !running;
+  const current = isChart ? undefined : (sheets.find((s) => s.id === page) ?? sheets[0]);
   const canChange = editing && !running;
   return (
     <div className="tabs" role="tablist" aria-label={t('sheets')}>
@@ -71,8 +73,33 @@ export const SheetTabs = () => {
         );
       })}
       {canChange && (
-        <button type="button" className="tab-add" aria-label={t('addSheet')} title={t('addSheet')} onClick={newSheet}>
-          +
+        <button type="button" className="tab-add" title={t('addSheet')} onClick={newSheet}>
+          + {t('sheet')}
+        </button>
+      )}
+      {(canChange || (circuit.grafcet && !running)) && <span className="tabs-line" aria-hidden="true" />}
+      {circuit.grafcet && !running && (
+        <span className={isChart ? 'tab on' : 'tab'}>
+          <button type="button" role="tab" aria-selected={isChart} onClick={() => showSheet(GRAFCET_PAGE)}>
+            <Icon name="chart" size={17} />
+            {t('grafcet')}
+          </button>
+          {isChart && canChange && (
+            <button
+              type="button"
+              className="tab-close"
+              aria-label={t('grafcetRemove')}
+              title={t('grafcetRemove')}
+              onClick={dropGrafcet}
+            >
+              <Icon name="close" size={13} />
+            </button>
+          )}
+        </span>
+      )}
+      {!circuit.grafcet && canChange && (
+        <button type="button" className="tab-add" title={t('grafcetAdd')} onClick={newGrafcet}>
+          + {t('grafcet')}
         </button>
       )}
     </div>

@@ -12,6 +12,7 @@ A `.pstn` file is JSON in UTF-8. Lengths are millimetres, `x` goes right and `y`
 | `sheetName` | name of the first sheet, when it has one |
 | `moreSheets` | other sheets: `id`, `name`, the size, and `x`, the left edge. The sheets lie side by side 6000 mm apart, so a part on the second one has an `x` above 6000 |
 | `settings` | `pressureBar`, `voltageV` |
+| `grafcet` | steps of the machine, when there is a GRAFCET, see below |
 | `parts` | placed parts |
 | `nodes` | points where three or more lines meet |
 | `lines` | tubes and wires |
@@ -48,6 +49,21 @@ A `.pstn` file is JSON in UTF-8. Lengths are millimetres, `x` goes right and `y`
 - `auto` is `false` when the user shaped the line. `pilot` lines are drawn dashed.
 - A wire can have a `colour` such as `"#123A8C"`, `areaMm2` and `lengthM`. Without `areaMm2` it has no resistance.
 - Lines also go on without being drawn: two parts `air.line-continuation`, `oil.line-continuation` or `el.line-continuation` with the same `name` are one point.
+
+## GRAFCET
+
+```json
+{"back":"g1","steps":[
+  {"id":"g1","actions":[],"when":{"join":"and","terms":[{"kind":"input","name":"S1"}]}},
+  {"id":"g2","actions":[{"coil":"1M1","mode":"while"}],"when":{"join":"and","terms":[{"kind":"rod","cylinder":"p1","out":true}]}}
+]}
+```
+
+- The first step works at the start. When the condition `when` of a step is true, the next one takes over; after the last one comes the step with the id `back`.
+- `actions`: `coil` is the name of a solenoid of a valve. `mode` is `while` (only while the step works), `set` (on and stays on) or `reset` (off).
+- `when.join` is `and` or `or`. A step without `terms` stays for ever.
+- `terms`: `input` is a button, limit switch or sensor by its name; a name that is not drawn becomes a button in the row under the sheet. `rod` is the end of a stroke: `cylinder` is the `id` of the part, `out` says which end. `time` has `seconds` since the step has begun. `"not": true` turns an `input` or a `rod` round.
+- Versions before 1.0 leave the GRAFCET out when they open the file.
 
 ## Several circuits in one file
 

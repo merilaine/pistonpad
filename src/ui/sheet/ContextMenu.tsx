@@ -1,7 +1,10 @@
+import type { Start } from '../../circuit/continue.ts';
 import { valveOf } from '../../circuit/parts.ts';
+import { sheetsOf } from '../../circuit/sheet.ts';
 import { type MenuItem, MenuList } from '../common/MenuList.tsx';
 import {
   copySelection,
+  currentSheet,
   duplicateSelection,
   groupSelection,
   mirrorSelection,
@@ -14,21 +17,25 @@ import {
 } from '../state/editor.ts';
 import { useT } from '../state/text.ts';
 import { turnSelection } from '../state/texts.ts';
+import { continueLine } from './continueLine.ts';
 import { useInside } from './useInside.ts';
 
-export type ContextTarget = 'part' | 'line' | 'figure' | 'sheet';
+export type ContextTarget = 'part' | 'line' | 'figure' | 'sheet' | 'continue';
 
 /** Commands under the right mouse button */
 export const ContextMenu = ({
   x,
   y,
   on,
+  from,
   onClose,
   onWrite,
 }: {
   readonly x: number;
   readonly y: number;
   readonly on: ContextTarget;
+  /** The line or port under the mouse that can go on at another sheet */
+  readonly from?: Start | undefined;
   readonly onClose: () => void;
   readonly onWrite: (figure: string) => void;
 }) => {
@@ -42,6 +49,17 @@ export const ContextMenu = ({
   const part = circuit.parts.find((p) => p.id === id);
   const figure = circuit.figures.find((f) => f.id === id);
 
+  const further: MenuItem[] = from
+    ? [
+        ...sheetsOf(circuit)
+          .filter((s) => s.id !== currentSheet().id)
+          .map((s): MenuItem => {
+            const name = s.name || t('sheetNumber', s.number);
+            return { key: 'continueOn', of: name, run: () => continueLine(from, s.id) };
+          }),
+        { key: 'continueNew', run: () => continueLine(from) },
+      ]
+    : [];
   const paste: MenuItem = { key: 'paste', hotkey: 'Ctrl+V', run: pasteClip, off: !canPaste };
   const remove: MenuItem = { key: 'delete', hotkey: 'Delete', run: removeSelection, line: true };
   const copies: readonly MenuItem[] = [
@@ -60,6 +78,7 @@ export const ContextMenu = ({
             },
           ] as const)
         : []),
+      ...further,
       ...copies,
       { key: 'rotate', hotkey: 'R', run: turnSelection, line: true },
       { key: 'mirror', hotkey: 'F', run: mirrorSelection },
@@ -78,9 +97,11 @@ export const ContextMenu = ({
       ...(figure?.kind === 'text' ? ([{ key: 'rotate', hotkey: 'R', run: turnSelection, line: true }] as const) : []),
       remove,
     ],
-    line: [{ ...remove, line: false }],
+    line: [...further, { ...remove, line: further.length > 0 }],
+    continue: further,
     sheet: [
-      paste,
+      ...further,
+      { ...paste, line: further.length > 0 },
       { key: 'selectAll', hotkey: 'Ctrl+A', run: selectAll },
       { key: 'titleBlock', run: () => setDialog('stamp'), line: true },
       { key: 'settings', run: () => setDialog('settings') },

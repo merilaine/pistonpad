@@ -8,6 +8,7 @@ import type { Circuit, PlacedPart } from '../circuit/types.ts';
 import { thinWires } from '../circuit/wires.ts';
 import { isUnknownToAir, openPort } from './air.ts';
 import { isRelay, isRelayContact, isUnknownToElectric } from './electric.ts';
+import { switchedCoils } from './grafcet.ts';
 import { isOilLeaking, isUnknownToOil } from './oil.ts';
 import { HAS_CASE, MAINS } from './power.ts';
 import { lacksSpring } from './valve.ts';
@@ -30,7 +31,10 @@ export type ProblemKind =
   | 'solenoidWithoutCoil'
   | 'coilWithoutValve'
   | 'contactWithoutRelay'
-  | 'sensorWithoutCylinder';
+  | 'sensorWithoutCylinder'
+  | 'grafcetAndCoil'
+  | 'grafcetUnknown'
+  | 'grafcetStays';
 
 export interface Problem {
   readonly kind: ProblemKind;
@@ -139,7 +143,8 @@ export const findProblems = (circuit: Circuit, title: (part: PlacedPart) => stri
     // a pump can also be set by hand
     return valveOf(p) ? solenoidSides(p).map((side) => ({ part: p, name: p.coils?.[side] ?? '' })) : [];
   });
-  const alone = solenoids.filter((s) => !coilNames.has(s.name));
+  const switched = switchedCoils(circuit.grafcet);
+  const alone = solenoids.filter((s) => !coilNames.has(s.name) && !switched.has(s.name));
   report(
     'solenoidWithoutCoil',
     alone.map((s) => s.part),
@@ -151,6 +156,23 @@ export const findProblems = (circuit: Circuit, title: (part: PlacedPart) => stri
     'coilWithoutValve',
     coils.filter((p) => p.type !== 'el.solenoid' && !solenoidNames.has(p.name)),
   );
+
+  if (circuit.grafcet) {
+    const both = coils.filter((p) => switched.has(p.name));
+    report('grafcetAndCoil', both);
+    const cylinders = new Set(parts.map((p) => p.id));
+    const lost = [
+      ...[...switched].filter((name) => !solenoidNames.has(name)),
+      ...(circuit.grafcet.steps.some((s) =>
+        s.when.terms.some((term) => term.kind === 'rod' && !cylinders.has(term.cylinder)),
+      )
+        ? ['?']
+        : []),
+    ];
+    if (lost.length > 0) out.push({ kind: 'grafcetUnknown', parts: [], names: lost });
+    const stays = circuit.grafcet.steps.flatMap((s, i) => (s.when.terms.length === 0 ? [String(i + 1)] : []));
+    if (stays.length > 0) out.push({ kind: 'grafcetStays', parts: [], names: stays });
+  }
 
   const relays = new Set(parts.filter((p) => isRelay(p.type)).map((p) => p.name));
   report(

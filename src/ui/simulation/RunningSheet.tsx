@@ -86,7 +86,7 @@ export const RunningSheet = () => {
       ports: prefs.portNumbers ? here.parts.flatMap((p) => portTexts(circuit, p)) : [],
       names: prefs.partNames
         ? here.parts.flatMap((p) => [
-            ...partTexts(circuit, p, { lang, unit: prefs.pressureUnit, names: true, portLabels: false }),
+            ...partTexts(circuit, p, { lang, unit: prefs.pressureUnit, links: true, names: true, portLabels: false }),
             ...markItems(circuit, p),
           ])
         : [],

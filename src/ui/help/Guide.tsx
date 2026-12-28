@@ -1,6 +1,7 @@
 import { produce } from 'immer';
 import { type ReactNode, useMemo, useState } from 'react';
 import { drawActuator } from '../../catalog/valve.ts';
+import { RUNNING } from '../../circuit/colours.ts';
 import { drawCircuit, partPaths, pathOf } from '../../circuit/draw.ts';
 import { addPart, connect, linePoints } from '../../circuit/edit.ts';
 import { markItems, marksOf } from '../../circuit/labels.ts';
@@ -45,6 +46,20 @@ const SHOWN = {
   frame: false,
   today: new Date(0),
 } as const;
+
+/** A button whose signal goes on at another sheet, and a lamp there */
+const twoArrows = () => {
+  const c = produce(emptyCircuit('electric', '', 'en'), (s) => {
+    const button = addPart(s, 'el.pushbutton-make', { x: 15, y: 22 });
+    const [, end] = portsOf(s.parts[0] as PlacedPart);
+    const a = addPart(s, 'el.line-continuation', { x: 37, y: 31 });
+    const b = addPart(s, 'el.line-continuation', { x: 63, y: 31 }, 0, true);
+    const lamp = addPart(s, 'el.indicator-light', { x: 85, y: 40 });
+    if (end) connect(s, { part: button, port: end.id }, { part: a, port: '1' });
+    connect(s, { part: b, port: '1' }, { part: lamp, port: '1' });
+  });
+  return drawCircuit(c, { ...SHOWN, names: false });
+};
 
 /** Mains, breaker and two wires with their colour and cross-section */
 const wires = (): Circuit =>
@@ -104,6 +119,40 @@ const Mouse = ({ x, y }: { readonly x: number; readonly y: number }) => (
   <path className="mouse" d={`M${x} ${y}v7l1.7-1.6 1.2 2.8 1.3-.6-1.2-2.7h2.3z`} />
 );
 
+/** One step of a GRAFCET with what it switches */
+const Step = ({
+  n,
+  coil,
+  x,
+  y,
+  on = false,
+}: {
+  readonly n: number;
+  readonly coil?: string;
+  readonly x: number;
+  readonly y: number;
+  readonly on?: boolean;
+}) => {
+  const [ink, fill] = on ? ['#0F6E4F', '#DFF3E8'] : ['#17242B', '#fff'];
+  return (
+    <g stroke={ink} strokeWidth=".6" fill={fill}>
+      <path d={`M${x - 5.5} ${y - 5.5}h11v11h-11z`} />
+      {n === 1 && <path d={`M${x - 4.4} ${y - 4.4}h8.8v8.8h-8.8z`} />}
+      {coil && <path d={`M${x + 5.5} ${y}h5M${x + 10.5} ${y - 5.5}h15v11h-15z`} />}
+      <g stroke="none" fill={ink} fontWeight="600" textAnchor="middle">
+        <text x={x} y={y + 1.8} fontSize="5">
+          {n}
+        </text>
+        {coil && (
+          <text x={x + 18} y={y + 1.6} fontSize="4.4">
+            {coil}
+          </text>
+        )}
+      </g>
+    </g>
+  );
+};
+
 /** A small electrical circuit between 24 V and 0 V: the relay K1 holds the coil 1M1 */
 const control = (): Circuit =>
   produce(emptyCircuit('electric', '', 'en'), (s) => {
@@ -157,6 +206,7 @@ const pictures = (circuit: Circuit, t: ReturnType<typeof useT>): Readonly<Record
   const items = drawCircuit(circuit, SHOWN);
   const wired = drawCircuit(wires(), SHOWN);
   const marked = drawCircuit(phases(), SHOWN);
+  const continued = twoArrows();
   const switches = watchedCylinder();
   const watched = switches.parts[0] ?? place(CYLINDER, 32, 27);
   const out = marksOf(switches, watched).at(-1);
@@ -346,7 +396,7 @@ const pictures = (circuit: Circuit, t: ReturnType<typeof useT>): Readonly<Record
         {(
           [
             ['#0B3A96', 'colourPressure'],
-            ['#0F6E4F', 'colourCurrent'],
+            [RUNNING.current, 'colourCurrent'],
             ['#B9C3C8', 'colourNone'],
           ] as const
         ).map(([ink, key], i) => (
@@ -360,6 +410,88 @@ const pictures = (circuit: Circuit, t: ReturnType<typeof useT>): Readonly<Record
             </text>
           </g>
         ))}
+      </>
+    ),
+    l2t: (
+      <>
+        <rect x="3" y="8" width="74" height="15" fill="#f3f6f7" />
+        <path
+          d="M8 12.6l1 2.1 2.2.3-1.6 1.6.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.6 2.2-.3z"
+          fill="var(--accent)"
+          transform="translate(-.4 0)"
+        />
+        {([CYLINDER, 'el.relay', 'el.pushbutton-make'] as const).map((part, i) => (
+          <g key={part}>
+            <rect className="tile" x={14 + i * 15} y="10" width="14" height="11" rx="1.6" />
+            <g transform={`translate(${21 + i * 15} 15.5) scale(${i === 0 ? 0.42 : 0.5})`}>
+              <Items items={partPaths(centred(part))} />
+            </g>
+          </g>
+        ))}
+        <rect x="60" y="10" width="15" height="11" rx="1.6" fill="#e2e9eb" />
+        <text x="67.5" y="16.9" textAnchor="middle" fontSize="3.4" fontWeight="600">
+          {t('more', 4)}
+        </text>
+        <path className="path" d="M21 24q0 12 16 12" />
+        <g transform="translate(50 37) scale(.8)">
+          <Items items={partPaths(centred(CYLINDER))} />
+        </g>
+      </>
+    ),
+    r1t: (
+      <>
+        <rect className="tile" x="8" y="6" width="64" height="24" rx="2" />
+        <g transform="translate(30 18) scale(.6)">
+          <Items items={partPaths(centred(VALVE))} />
+        </g>
+        <rect className="tile" x="8" y="35" width="16" height="9" rx="1.8" />
+        <text x="16" y="41" textAnchor="middle" fontSize="3.8" fontWeight="600">
+          {t('sheetNumber', 1)}
+        </text>
+        <text x="28" y="41.4" fontSize="4.4" fontWeight="600" fill="var(--accent)">
+          + {t('grafcet')}
+        </text>
+        <Mouse x={54} y={38} />
+      </>
+    ),
+    r2t: (
+      <>
+        <rect x="17" y="8" width="46" height="24" rx="2" fill="var(--tint)" stroke="var(--accent)" strokeWidth=".6" />
+        <Step n={2} coil="1M1" x={27} y={20} />
+        <text x="40" y="40.5" textAnchor="middle" fontSize="4.2" fill="#45555e">
+          {t('extends', '1A1')}
+        </text>
+      </>
+    ),
+    r3t: (
+      <>
+        <Step n={2} coil="1M1" x={24} y={12} />
+        <Step n={3} coil="2M1" x={24} y={40} />
+        <path className="ink" d="M24 17.5V34.5M20 26h8" />
+        <text x="31" y="27.5" fontSize="4.4" fontWeight="600">
+          1A1+ · 3 {t('secondsShort')}
+        </text>
+      </>
+    ),
+    r4t: (
+      <>
+        <path className="ink" d="M36 17.5V34.5M36 4V6.5M36 45.5V48H18V4H36" />
+        <Step n={1} x={36} y={12} />
+        <Step n={2} coil="1M1" x={36} y={40} />
+        <circle cx="36" cy="26" r="3.6" fill="var(--accent)" />
+        <path d="M36 24v4M34 26h4" stroke="#fff" strokeWidth=".8" />
+        <Mouse x={37} y={27} />
+      </>
+    ),
+    r5t: (
+      <>
+        <Step n={1} x={12} y={12} />
+        <Step n={2} coil="1M1" x={12} y={36} on />
+        <path className="ink" d="M12 17.5V30.5" />
+        <g transform="translate(58 25) scale(.8)">
+          <Items items={partPaths(centred(CYLINDER))} />
+        </g>
+        <path className="path" d="M36 36q10 0 14-5" />
       </>
     ),
     f3t: (
@@ -542,9 +674,30 @@ const pictures = (circuit: Circuit, t: ReturnType<typeof useT>): Readonly<Record
       </>
     ),
     e5t: (
-      <g transform="translate(-20 -12.5) scale(1.5)">
-        <Items items={marked} />
-      </g>
+      <>
+        <g transform="translate(-20 -12.5) scale(1.5)">
+          <Items items={marked} />
+        </g>
+        {/* only the wires are shown, without a piece of the breakers at their ends */}
+        <path d="M0 0H80V9H0zM0 41H80V50H0z" fill="#fff" />
+      </>
+    ),
+    e6t: (
+      <>
+        {[2, 42].map((x) => (
+          <rect key={x} className="tile" x={x} y="6" width="36" height="38" rx="2" />
+        ))}
+        <g transform="scale(.8)">
+          <Items items={continued} />
+        </g>
+        <text x="29.6" y="18.6" textAnchor="middle" fontSize="3.6" fontWeight="600">
+          S1
+        </text>
+        <text x="50.4" y="18.6" textAnchor="middle" fontSize="3.6" fontWeight="600">
+          S1
+        </text>
+        <path className="path" d="M30 32q10 7 20 0" />
+      </>
     ),
     g11t: (
       <>
@@ -592,8 +745,10 @@ const TOPICS: readonly { readonly title: MessageKey; readonly lead: MessageKey; 
       ['g2t', 'g2'],
       ['g3t', 'g3'],
       ['g4t', 'g4'],
+      ['l2t', 'l2'],
       ['l1t', 'l1'],
       ['g7t', 'g7'],
+      ['e6t', 'e6'],
       ['g6t', 'g6'],
     ],
   },
@@ -626,7 +781,19 @@ const TOPICS: readonly { readonly title: MessageKey; readonly lead: MessageKey; 
       ['e4t', 'e4'],
       ['g10t', 'g10'],
       ['e5t', 'e5'],
+      ['e6t', 'e6'],
       ['g9t', 'g9'],
+    ],
+  },
+  {
+    title: 'grafcet',
+    lead: 'topicGrafcetLead',
+    steps: [
+      ['r1t', 'r1'],
+      ['r2t', 'r2'],
+      ['r3t', 'r3'],
+      ['r4t', 'r4'],
+      ['r5t', 'r5'],
     ],
   },
   {

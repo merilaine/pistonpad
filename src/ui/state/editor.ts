@@ -30,7 +30,7 @@ import type { MessageKey } from '../../i18n/index.ts';
 import { usePrefs } from './prefs.ts';
 
 export type Screen = 'start' | 'project' | 'editor' | 'guide' | 'parts' | 'study';
-export type Tool = 'select' | 'tube' | 'wire' | 'text' | 'rect' | 'ellipse';
+export type Tool = 'select' | 'tube' | 'wire' | 'link' | 'text' | 'rect' | 'ellipse';
 export type Dialog = 'settings' | 'stamp' | 'pdf' | 'hotkeys' | 'about' | 'part' | 'own' | null;
 
 export interface Notice {
@@ -182,8 +182,10 @@ export const flash = (id: string): void => {
   set({ shown: id });
   setTimeout(() => set((s) => (s.shown === id ? { shown: null } : {})), 1600);
 };
-export const setTool = (tool: Tool): void =>
+export const setTool = (tool: Tool): void => {
   set({ tool, placing: null, ...(tool === 'select' ? {} : { selection: [] }) });
+  if (tool === 'link') say('linkWhere');
+};
 export const setDialog = (dialog: Dialog): void => set({ dialog });
 export const setView = (view: View): void => set({ view });
 export const requestFit = (): void => set((s) => ({ fit: s.fit + 1 }));
@@ -191,8 +193,13 @@ export const requestFit = (): void => set((s) => ({ fit: s.fit + 1 }));
 // ---- sheets ----------------------------------------------------------------
 export const currentSheet = (): PlacedSheet => sheetOfId(get().circuit, get().page);
 
+/** The page of the GRAFCET stands behind the sheets */
+export const GRAFCET_PAGE = 'grafcet';
+/** true while the GRAFCET is on the screen: what is done to parts has no meaning there */
+export const isChart = (): boolean => get().page === GRAFCET_PAGE && get().circuit.grafcet !== undefined;
+
 export const showSheet = (page: string): void => {
-  if (page === currentSheet().id) return;
+  if (page === get().page) return;
   set((s) => ({ page, selection: [], placing: null, renaming: null, tool: 'select', fit: s.fit + 1 }));
 };
 
@@ -214,9 +221,10 @@ export const dropSheet = (id: string): void => {
 
 /** Next or previous sheet */
 export const turnSheet = (by: number): void => {
-  const all = sheetsOf(get().circuit);
-  const next = all[all.findIndex((s) => s.id === currentSheet().id) + by];
-  if (next) showSheet(next.id);
+  const { circuit, page } = get();
+  const all = [...sheetsOf(circuit).map((s) => s.id), ...(circuit.grafcet ? [GRAFCET_PAGE] : [])];
+  const next = all[Math.max(0, all.indexOf(page)) + by];
+  if (next) showSheet(next);
 };
 
 export const setEditing = (editing: boolean): void =>
@@ -302,7 +310,7 @@ export const selectAll = (): void => {
   set({ tool: 'select', selection: [...parts, ...figures].map((i) => i.id) });
 };
 
-export const isEmpty = (s: Circuit): boolean => s.parts.length + s.lines.length + s.figures.length === 0;
+export const isEmpty = (s: Circuit): boolean => s.parts.length + s.lines.length + s.figures.length === 0 && !s.grafcet;
 
 const freshId = (): string => crypto.randomUUID();
 

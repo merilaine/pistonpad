@@ -9,6 +9,7 @@ import {
   change,
   copySelection,
   duplicateSelection,
+  GRAFCET_PAGE,
   goTo,
   groupSelection,
   mirrorSelection,
@@ -17,6 +18,7 @@ import {
   removeSelection,
   requestFit,
   saveNow,
+  say,
   selectAll,
   setDialog,
   setEditing,
@@ -25,6 +27,7 @@ import {
   useEditor,
 } from '../state/editor.ts';
 import { saveCopy, saveFile, savePng, saveSvg } from '../state/files.ts';
+import { dropStep } from '../state/grafcet.ts';
 import { COPY_SUFFIX, chooseCircuit, chooseInsert } from '../state/hotkeys.ts';
 import { type Prefs, setPrefs, usePrefs } from '../state/prefs.ts';
 import { toggleDiagram, useRun } from '../state/run.ts';
@@ -38,7 +41,10 @@ const useMenus = (): readonly { readonly key: MessageKey; readonly items: readon
   const canRedo = useEditor((s) => s.future.length > 0);
   const prefs = usePrefs();
   const running = useRun((s) => s.simulation !== null);
+  const chart = useEditor((s) => s.page === GRAFCET_PAGE && s.circuit.grafcet !== undefined);
   const off = !editing || running;
+  /** Commands for parts of a sheet */
+  const offPart = off || chart;
   const flip =
     (
       key: keyof Pick<
@@ -76,24 +82,24 @@ const useMenus = (): readonly { readonly key: MessageKey; readonly items: readon
           run: () => {
             if (copySelection()) removeSelection();
           },
-          off,
+          off: offPart,
           line: true,
         },
-        { key: 'copy', hotkey: 'Ctrl+C', run: copySelection, off },
-        { key: 'paste', hotkey: 'Ctrl+V', run: pasteClip, off },
-        { key: 'duplicate', hotkey: 'Ctrl+D', run: duplicateSelection, off },
-        { key: 'delete', hotkey: 'Delete', run: removeSelection, off },
-        { key: 'rotate', hotkey: 'R', run: turnSelection, off, line: true },
-        { key: 'mirror', hotkey: 'F', run: mirrorSelection, off },
-        { key: 'group', hotkey: 'Ctrl+G', run: groupSelection, off, line: true },
-        { key: 'ungroup', hotkey: 'Ctrl+Shift+G', run: ungroupSelection, off },
-        { key: 'saveOwn', run: () => setDialog('own'), off: off || !some },
-        { key: 'selectAll', hotkey: 'Ctrl+A', run: selectAll, off, line: true },
+        { key: 'copy', hotkey: 'Ctrl+C', run: copySelection, off: offPart },
+        { key: 'paste', hotkey: 'Ctrl+V', run: pasteClip, off: offPart },
+        { key: 'duplicate', hotkey: 'Ctrl+D', run: duplicateSelection, off: offPart },
+        { key: 'delete', hotkey: 'Delete', run: chart ? dropStep : removeSelection, off },
+        { key: 'rotate', hotkey: 'R', run: turnSelection, off: offPart, line: true },
+        { key: 'mirror', hotkey: 'F', run: mirrorSelection, off: offPart },
+        { key: 'group', hotkey: 'Ctrl+G', run: groupSelection, off: offPart, line: true },
+        { key: 'ungroup', hotkey: 'Ctrl+Shift+G', run: ungroupSelection, off: offPart },
+        { key: 'saveOwn', run: () => setDialog('own'), off: offPart || !some },
+        { key: 'selectAll', hotkey: 'Ctrl+A', run: selectAll, off: offPart, line: true },
         {
           key: 'findPart',
           hotkey: 'Ctrl+F',
           run: () => document.querySelector<HTMLInputElement>('#find-part')?.focus(),
-          off,
+          off: offPart,
         },
       ],
     },
@@ -110,6 +116,15 @@ const useMenus = (): readonly { readonly key: MessageKey; readonly items: readon
           key: prefs.librarySide === 'left' ? 'libraryToRight' : 'libraryToLeft',
           run: () => setPrefs({ librarySide: prefs.librarySide === 'left' ? 'right' : 'left' }),
           off: !prefs.library && !running,
+        },
+        {
+          key: 'favourites',
+          run: () => {
+            setPrefs({ favouritesRow: !prefs.favouritesRow });
+            if (!prefs.favouritesRow && prefs.favourites.length === 0) say('favouritesEmpty');
+          },
+          checked: prefs.favouritesRow,
+          off,
         },
         { key: 'diagram', hotkey: 'D', run: toggleDiagram, checked: prefs.diagram },
         { key: 'buttonsPanel', run: flip('buttonsPanel'), checked: prefs.buttonsPanel },

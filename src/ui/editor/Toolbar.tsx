@@ -1,8 +1,10 @@
+import type { GrafcetStep } from '../../circuit/types.ts';
 import type { MessageKey } from '../../i18n/index.ts';
 import { Icon, type IconName } from '../common/Icon.tsx';
 import { RunTools } from '../simulation/RunTools.tsx';
 import {
   duplicateSelection,
+  GRAFCET_PAGE,
   mirrorSelection,
   redo,
   removeSelection,
@@ -13,20 +15,23 @@ import {
   useEditor,
 } from '../state/editor.ts';
 import { addPicture } from '../state/files.ts';
+import { dropStep, insertStep, shiftStep, useGrafcet } from '../state/grafcet.ts';
 import { chooseFile } from '../state/hotkeys.ts';
 import { toggleRun, useRun } from '../state/run.ts';
 import { useT } from '../state/text.ts';
 import { turnSelection } from '../state/texts.ts';
-import { Favourites } from './Favourites.tsx';
 
 const TOOLS: readonly (readonly [Tool, IconName, MessageKey, string])[] = [
   ['select', 'select', 'toolSelect', 'V'],
   ['tube', 'tube', 'toolLine', 'L'],
   ['wire', 'wire', 'toolWire', 'W'],
+  ['link', 'link', 'toolLink', 'A'],
   ['text', 'text', 'toolText', 'T'],
   ['rect', 'rect', 'toolRect', 'Q'],
   ['ellipse', 'ellipse', 'toolEllipse', 'O'],
 ];
+
+const NO_STEPS: readonly GrafcetStep[] = [];
 
 export const Toolbar = () => {
   const t = useT();
@@ -36,6 +41,10 @@ export const Toolbar = () => {
   const running = useRun((s) => s.simulation !== null);
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
+  const chart = useEditor((s) => s.page === GRAFCET_PAGE && s.circuit.grafcet !== undefined);
+  const steps = useEditor((s) => s.circuit.grafcet?.steps) ?? NO_STEPS;
+  const step = useGrafcet((s) => s.step);
+  const at = steps.findIndex((s) => s.id === step);
   const button = (icon: IconName, key: MessageKey, hotkey: string, run: () => void, off: boolean) => (
     <button key={key} type="button" title={`${t(key)}${hotkey ? ` (${hotkey})` : ''}`} disabled={off} onClick={run}>
       <Icon name={icon} />
@@ -46,6 +55,16 @@ export const Toolbar = () => {
     <div className="toolbar" role="toolbar" aria-label={t('tools')}>
       {running ? (
         <RunTools />
+      ) : editing && chart ? (
+        <div className="tools">
+          {button('stepAdd', 'stepAdd', '', () => insertStep(), false)}
+          {button('up', 'stepUp', '', () => shiftStep(-1), at <= 0)}
+          {button('downArrow', 'stepDown', '', () => shiftStep(1), at < 0 || at === steps.length - 1)}
+          {button('delete', 'delete', 'Delete', dropStep, at < 0 || steps.length < 2)}
+          <hr />
+          {button('undo', 'undo', 'Ctrl+Z', undo, !canUndo)}
+          {button('redo', 'redo', 'Ctrl+Y', redo, !canRedo)}
+        </div>
       ) : editing ? (
         <div className="tools">
           {TOOLS.map(([id, icon, key, hotkey]) => (
@@ -78,7 +97,6 @@ export const Toolbar = () => {
           </button>
         </div>
       )}
-      {editing && !running && <Favourites />}
       <button type="button" className={running ? 'run on' : 'run'} title="Ctrl+Enter" onClick={toggleRun}>
         <Icon name={running ? 'stop' : 'play'} size={18} solid />
         {t(running ? 'stop' : 'simulation')}

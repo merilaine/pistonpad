@@ -45,6 +45,11 @@ export const CHOICES: Readonly<Partial<Record<FieldId, readonly FieldChoice[]>>>
     { value: 0, names: { en: 'At once', ru: 'Сразу', et: 'Kohe' } },
     { value: 1, names: { en: 'S, selective', ru: 'S, селективное', et: 'S, selektiivne' } },
   ],
+  /** Side of the N terminals: it depends on the maker */
+  neutralSide: [
+    { value: 0, names: { en: 'Right', ru: 'Справа', et: 'Paremal' } },
+    { value: 1, names: { en: 'Left', ru: 'Слева', et: 'Vasakul' } },
+  ],
   coilV: [
     { value: 0, names: { en: 'Control voltage', ru: 'Как питание схемы', et: 'Juhtpinge' } },
     { value: 24, names: same('24 V') },

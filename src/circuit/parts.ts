@@ -14,9 +14,12 @@ const built = new WeakMap<ValveSpec, PartBody>();
 
 const isOil = (type: string): boolean => type.startsWith('oil.');
 
-/** Drawing, ports and size of a part, with the changes the user made to a valve */
-export const bodyOf = (part: Pick<PlacedPart, 'type' | 'valve'>): PartBody | undefined => {
-  if (!part.valve) return findPart(part.type);
+/** Drawing, ports and size of a part, with the changes the user made to a valve, or with N on the side he has chosen */
+export const bodyOf = (part: Pick<PlacedPart, 'type' | 'valve' | 'fields'>): PartBody | undefined => {
+  if (!part.valve) {
+    const def = findPart(part.type);
+    return part.fields.neutralSide === 1 && def?.neutralLeft ? def.neutralLeft : def;
+  }
   const known = built.get(part.valve);
   if (known) return known;
   const body = valveBody(part.valve, isOil(part.type) ? 'oil' : 'air');

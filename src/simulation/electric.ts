@@ -245,6 +245,10 @@ const closed: Maker = (part, at) => {
 const atPlace = (part: PlacedPart, at: ElectricContext): boolean => isPressed(part, at) || rodIsAt(part, at);
 const byPressure = (part: PlacedPart, at: ElectricContext): boolean => at.signals.pressures.get(part.name) ?? false;
 
+/** For a GRAFCET: a button is pressed, a rod stands at its sensor, a pressure is reached. No current is needed */
+export const isOperated = (part: PlacedPart, at: ElectricContext): boolean =>
+  isButton(part.type) ? isPressed(part, at) : atPlace(part, at) || byPressure(part, at);
+
 const MAKERS: Readonly<Record<string, Maker>> = {
   'el.electrical-connection-0-v': supply(ZERO),
   'el.electrical-connection-plus24-v': supply(PLUS),

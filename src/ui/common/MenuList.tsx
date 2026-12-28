@@ -4,6 +4,8 @@ import { Icon } from './Icon.tsx';
 
 export interface MenuItem {
   readonly key: MessageKey;
+  /** What stands in the text of the command, the name of a sheet */
+  readonly of?: string;
   readonly hotkey?: string;
   readonly run: () => void;
   readonly off?: boolean;
@@ -27,7 +29,7 @@ export const MenuList = ({
     <div className="menu-list" role="menu" aria-label={label}>
       {items.map((i) => (
         <button
-          key={i.key}
+          key={`${i.key}${i.of ?? ''}`}
           type="button"
           role="menuitem"
           className={i.line ? 'line' : undefined}
@@ -38,7 +40,7 @@ export const MenuList = ({
           }}
         >
           <span className="tick">{i.checked && <Icon name="check" size={16} />}</span>
-          <span>{t(i.key)}</span>
+          <span>{i.of === undefined ? t(i.key) : t(i.key, i.of)}</span>
           <kbd>{i.hotkey}</kbd>
         </button>
       ))}

@@ -29,7 +29,7 @@ ui  →  study  →  simulation  →  circuit  →  catalog  →  geometry, i18n
 | --- | --- |
 | `air.ts`, `oil.ts`, `electric.ts` | one entry for every part |
 | `power.ts` | parts for 230/400 V: mains, breakers, residual current devices, contactors, motors |
-| `links.ts` | the mark where a line goes on elsewhere, and the mark of a wire |
+| `links.ts` | the arrow where a line goes on elsewhere, and the mark of a wire |
 | `choices.ts` | values that are chosen from a list: curves of breakers, rated currents |
 | `groups.ts` | groups of the library |
 | `make.ts` | turns an entry into a part; draws cylinders |
@@ -54,6 +54,8 @@ ui  →  study  →  simulation  →  circuit  →  catalog  →  geometry, i18n
 | `units.ts` | bar, MPa and psi |
 | `links.ts` | links without lines: coil and valve, limit switch and cylinder |
 | `linked.ts` | the other places of a device, on every sheet: contacts of a relay, switches of a cylinder |
+| `continue.ts` | takes a line to another sheet: an arrow on both, one name for them |
+| `grafcet.ts` | the GRAFCET: commands for its steps, its words and its drawing |
 | `drive.ts` | draws the coil and the contact a solenoid needs |
 | `colours.ts` | colours that are offered by name |
 | `names.ts` | automatic names: 1A1, 1V1, K1 |
@@ -92,13 +94,16 @@ Several sheets lie side by side on one large table, 6000 mm apart. So a circuit 
 | `record.ts` | what the parts did, for the diagram and for "Step" |
 | `fault.ts` | something broken that the drawing does not show |
 | `lineFlows.ts` | which way air and current go in every line |
+| `grafcet.ts` | which step of a GRAFCET works, and what it switches |
 | `press.ts` | what a click does to a part |
 | `problems.ts` | what is forgotten in the circuit |
 | `types.ts` | what the screen gets |
 
-One step is one millisecond: contacts and coils, valves and pumps, pressures, pistons. The screen asks for a `frame()` 60 times a second and draws it, it calculates nothing itself.
+One step is one millisecond: contacts and coils, the GRAFCET, valves and pumps, pressures, pistons. The screen asks for a `frame()` 60 times a second and draws it, it calculates nothing itself.
 
 Simplifications: air keeps its temperature, all valves of one size let the same amount of air through, a tube has a volume but no resistance, oil has one thickness at any temperature. A cylinder that is drawn upright carries its load, one that lies only drags it. A tank holds 5 litres of oil, the work of the pump warms it. Direct and alternating current are calculated apart; alternating current as effective values with a phase, 50 Hz. The numbers are good for learning and not for choosing real parts.
+
+A GRAFCET is a list of steps, so its drawing follows from the list and nothing has to be placed by hand. It switches solenoids by name after the electrical circuit has been calculated: a solenoid that the chart uses obeys only the chart, and the program says so when a coil is drawn for it too. Its conditions ask whether a button or a sensor is operated, no current is needed for that.
 
 ## study
 
@@ -114,11 +119,12 @@ Simplifications: air keeps its temperature, all valves of one size let the same 
 
 | Folder | What is in it |
 | --- | --- |
-| `state/` | `editor.ts` the open circuit, selection, undo; `run.ts` the simulation; `prefs.ts` settings; `ownParts.ts` my parts and inserting a file; `project.ts` what a new circuit begins with; `study.ts` the open task or fault; `files.ts` open and save; `hotkeys.ts`; `clipboard.ts`; `texts.ts` look of texts |
+| `state/` | `editor.ts` the open circuit, selection, undo; `run.ts` the simulation; `grafcet.ts` the chosen step; `prefs.ts` settings; `ownParts.ts` my parts and inserting a file; `project.ts` what a new circuit begins with; `study.ts` the open task or fault; `files.ts` open and save; `hotkeys.ts`; `clipboard.ts`; `texts.ts` look of texts |
 | `common/` | small pieces used in many places: lists, windows, icons |
 | `start/` | start screen |
-| `editor/` | header, tools, favourites, library, panel of the selected part, bottom bar |
+| `editor/` | header, tools, the row of favourites, library, panel of the selected part, bottom bar |
 | `sheet/` | the sheet while drawing: mouse, menus, handles, links to other sheets |
+| `grafcet/` | the page of the GRAFCET, the panel of a step, the chart beside the running sheet |
 | `simulation/` | the sheet while the circuit works: animation, readings, side panel, row of buttons |
 | `windows/` | valve, cylinder, part, title block, PDF, settings of the circuit and of the program |
 | `study/` | page with examples and tasks, the bar above the sheet |

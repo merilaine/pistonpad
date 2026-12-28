@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import type { Medium } from '../../catalog/types.ts';
+import { RUNNING } from '../../circuit/colours.ts';
 import { pathOf } from '../../circuit/draw.ts';
 import { EARTH_COLOUR } from '../../circuit/wires.ts';
 import type { Point } from '../../geometry.ts';
@@ -7,9 +8,6 @@ import type { Point } from '../../geometry.ts';
 /** From pale to dark blue: the higher the pressure, the darker and thicker the line */
 const PALE = [143, 184, 232] as const;
 const DARK = [11, 58, 150] as const;
-const CURRENT = '#0B8A5A';
-const LIVE = '#5DBB95';
-const HOT = '#D0342C';
 const EMPTY = '#8A989F';
 
 const mix = (k: number): string => `rgb(${PALE.map((v, i) => Math.round(v + ((DARK[i] ?? 0) - v) * k)).join(' ')})`;
@@ -23,10 +21,12 @@ const look = (
 ): { stroke: string; width: number; dash: string } => {
   if (medium === 'electric') {
     // a wire with a colour keeps it: voltage makes it thicker, the current shows as dashes
-    if (hot) return { stroke: HOT, width: 1.05, dash: '#fff' };
+    if (hot) return { stroke: RUNNING.hot, width: 1.05, dash: '#fff' };
     if (colour) return { stroke: colour, width: flows ? 0.95 : share > 0.4 ? 0.65 : 0.45, dash: '#fff' };
-    if (flows) return { stroke: CURRENT, width: 0.95, dash: '#fff' };
-    return share > 0.4 ? { stroke: LIVE, width: 0.55, dash: '#fff' } : { stroke: '#17242B', width: 0.4, dash: '#fff' };
+    if (flows) return { stroke: RUNNING.current, width: 0.95, dash: '#fff' };
+    return share > 0.4
+      ? { stroke: RUNNING.live, width: 0.55, dash: '#fff' }
+      : { stroke: '#17242B', width: 0.4, dash: '#fff' };
   }
   if (share < 0.01) return { stroke: flows ? mix(0) : EMPTY, width: 0.45, dash: '#1259C3' };
   return { stroke: mix(share), width: 0.55 + 0.6 * share, dash: share > 0.35 ? '#fff' : '#1259C3' };

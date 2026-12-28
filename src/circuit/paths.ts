@@ -1,4 +1,5 @@
 import { findPart } from '../catalog/index.ts';
+import { isContinuation } from '../catalog/links.ts';
 import { RELAY } from './drive.ts';
 import { linePoints } from './edit.ts';
 import { type Net, netsOf, portKey } from './nets.ts';
@@ -47,6 +48,7 @@ const columnsOf = (circuit: Circuit, nets: readonly Net[]): Column[] => {
     const ends = new Set(net.ends);
     const own: Column[] = [];
     for (const part of circuit.parts) {
+      if (isContinuation(part.type)) continue;
       for (const port of portsOf(part)) {
         if (port.medium !== 'electric' || port.dir !== 'u' || !ends.has(portKey(part.id, port.id))) continue;
         if (own.some((c) => Math.abs(c.x - port.x) < 0.5)) continue;

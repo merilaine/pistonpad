@@ -1,6 +1,7 @@
 import { titleOf } from '../../circuit/defaults.ts';
 import type { DrawOptions } from '../../circuit/draw.ts';
 import { newId } from '../../circuit/edit.ts';
+import { layoutGrafcet } from '../../circuit/grafcet.ts';
 import { FONT_FAMILIES, weightOf } from '../../circuit/textFigure.ts';
 import type { Circuit } from '../../circuit/types.ts';
 import { keepCircuit, listCircuits } from '../../files/browser.ts';
@@ -8,9 +9,9 @@ import { download } from '../../files/download.ts';
 import { FONT_FILES, fontsOf } from '../../files/fonts.ts';
 import type { PdfInput } from '../../files/pdf.ts';
 import { EXTENSION, fileName, type ReadResult, readText, writeCircuit, writeCollection } from '../../files/pstn.ts';
-import { circuitSvg } from '../../files/svg.ts';
+import { circuitSvg, grafcetSvg } from '../../files/svg.ts';
 import type { MessageKey } from '../../i18n/index.ts';
-import { change, currentSheet, openCircuit, saveNow, say, select, useEditor } from './editor.ts';
+import { change, currentSheet, isChart, openCircuit, saveNow, say, select, useEditor } from './editor.ts';
 import { insertCircuit } from './ownParts.ts';
 import { usePrefs } from './prefs.ts';
 import { diagramOf, shownTracks, useRun } from './run.ts';
@@ -119,7 +120,9 @@ const svgText = async (): Promise<string> => {
       return `@font-face{font-family:${family};font-weight:${weight};src:url(data:font/ttf;base64,${await base64(url)})}`;
     }),
   );
-  return circuitSvg(circuit, drawOptions(), `<style>${(await Promise.all(faces)).join('')}</style>`, currentSheet());
+  const style = `<style>${(await Promise.all(faces)).join('')}</style>`;
+  if (isChart()) return grafcetSvg(circuit, usePrefs.getState().lang, style);
+  return circuitSvg(circuit, drawOptions(), style, currentSheet());
 };
 
 export const saveSvg = async (): Promise<void> => {
@@ -136,7 +139,8 @@ const loadImage = (src: string): Promise<HTMLImageElement> =>
 
 export const savePng = async (): Promise<void> => {
   const { circuit } = useEditor.getState();
-  const { widthMm, heightMm } = currentSheet();
+  const chart = isChart() && circuit.grafcet ? layoutGrafcet(circuit.grafcet) : undefined;
+  const { widthMm, heightMm } = chart ? { ...chart, heightMm: chart.contentMm } : currentSheet();
   // 200 dots per inch, less for very large sheets
   const k = Math.min(200 / 25.4, 8000 / Math.max(widthMm, heightMm));
   try {

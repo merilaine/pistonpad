@@ -13,6 +13,14 @@ const NAMES: readonly (readonly [file: string, name: Translated])[] = [
     'two-cylinders',
     { en: 'Two cylinders, A+ B+ B− A−', ru: 'Два цилиндра, A+ B+ B− A−', et: 'Kaks silindrit, A+ B+ B− A−' },
   ],
+  [
+    'two-cylinders-grafcet',
+    {
+      en: 'Two cylinders with a GRAFCET',
+      ru: 'Два цилиндра с GRAFCET',
+      et: 'Kaks silindrit ja GRAFCET',
+    },
+  ],
   ['hydraulic-lift', { en: 'Hydraulic lift', ru: 'Гидравлический подъёмник', et: 'Hüdrauliline tõstuk' }],
   ['motor-starter', { en: 'Motor starter', ru: 'Пускатель мотора', et: 'Mootori käiviti' }],
 ];

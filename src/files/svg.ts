@@ -1,8 +1,10 @@
 import { type DrawOptions, drawCircuit } from '../circuit/draw.ts';
+import { grafcetItems, layoutGrafcet } from '../circuit/grafcet.ts';
 import type { DrawItem } from '../circuit/shapes.ts';
 import { firstSheet } from '../circuit/sheet.ts';
 import { FONT_FAMILIES, weightOf } from '../circuit/textFigure.ts';
 import type { Circuit } from '../circuit/types.ts';
+import type { Lang } from '../i18n/lang.ts';
 
 const escapeXml = (s: string): string =>
   s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
@@ -33,13 +35,21 @@ export const itemSvg = (item: DrawItem): string => {
   }
 };
 
+/** The GRAFCET as an SVG file of real size */
+export const grafcetSvg = (circuit: Circuit, lang: Lang, style = ''): string => {
+  const { widthMm: w, contentMm: h } = layoutGrafcet(circuit.grafcet ?? { steps: [], back: '' });
+  return page(0, w, h, grafcetItems(circuit, { lang }), style);
+};
+
+const page = (x: number, w: number, h: number, items: readonly DrawItem[], style: string): string =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="${x} 0 ${w} ${h}" font-family="${FONT_FAMILIES.onest}" stroke-linejoin="round" stroke-linecap="round">${style}
+<rect x="${x}" width="${w}" height="${h}" fill="#ffffff"/>
+${items.map(itemSvg).join('\n')}
+</svg>
+`;
+
 /** One sheet as an SVG file of real size */
 export const circuitSvg = (circuit: Circuit, options: DrawOptions, style = '', sheet = firstSheet(circuit)): string => {
   const { x, widthMm: w, heightMm: h } = sheet;
-  const items = drawCircuit(circuit, options, sheet).map(itemSvg).join('\n');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="${x} 0 ${w} ${h}" font-family="${FONT_FAMILIES.onest}" stroke-linejoin="round" stroke-linecap="round">${style}
-<rect x="${x}" width="${w}" height="${h}" fill="#ffffff"/>
-${items}
-</svg>
-`;
+  return page(x, w, h, drawCircuit(circuit, options, sheet), style);
 };

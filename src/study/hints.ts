@@ -606,9 +606,9 @@ const ROWS: readonly Row[] = [
   ],
   [
     /rcd/,
-    'Compares the currents that go out and come back. When some of it goes to earth, it switches off. It does not protect from overload.',
-    'Сравнивает ток туда и обратно. Если часть ушла в землю, выключает. От перегрузки не защищает.',
-    'Võrdleb minevat ja tulevat voolu. Kui osa läheb maasse, lülitab välja. Ülekoormuse eest ei kaitse.',
+    'Compares the currents that go out and come back. When some of it goes to earth, it switches off. It does not protect from overload. N can be on the left or on the right, as on the real one.',
+    'Сравнивает ток туда и обратно. Если часть ушла в землю, выключает. От перегрузки не защищает. N можно поставить слева или справа, как на настоящем приборе.',
+    'Võrdleb minevat ja tulevat voolu. Kui osa läheb maasse, lülitab välja. Ülekoormuse eest ei kaitse. N võib olla vasakul või paremal, nagu päris seadmel.',
   ],
   [
     /rcbo/,

@@ -280,11 +280,19 @@
 }
 .tab-add {
   flex: none;
-  width: 38px;
   height: 38px;
+  padding: 0 12px;
   border-radius: 8px;
   color: var(--accent);
-  font-size: 20px;
+  white-space: nowrap;
+}
+/* sheets on the left, the GRAFCET on the right */
+.tabs-line {
+  flex: none;
+  width: 1.5px;
+  height: 24px;
+  margin: 0 6px;
+  background: var(--edge);
 }
 .tabs input.text {
   width: 130px;

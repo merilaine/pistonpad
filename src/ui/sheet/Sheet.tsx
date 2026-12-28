@@ -2,6 +2,7 @@ import { type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, use
 import { isWireMark } from '../../catalog/links.ts';
 import type { Medium } from '../../catalog/types.ts';
 import { withGroups } from '../../circuit/arrange.ts';
+import type { Start } from '../../circuit/continue.ts';
 import { frameItems, lineItems, partPaths, pathOf } from '../../circuit/draw.ts';
 import {
   addPart,
@@ -132,7 +133,9 @@ export const Sheet = () => {
   const [frame, setFrame] = useState<Box | null>(null);
   /** Position of the mark that is being dragged */
   const [ghost, setGhost] = useState<Point | null>(null);
-  const [context, setContext] = useState<{ x: number; y: number; on: ContextTarget } | null>(null);
+  const [context, setContext] = useState<{ x: number; y: number; on: ContextTarget; from?: Start | undefined } | null>(
+    null,
+  );
   const [writing, setWriting] = useState<string | null>(null);
   const [menu, setMenu] = useState<{
     part: string;
@@ -263,6 +266,13 @@ export const Sheet = () => {
     return undefined;
   };
 
+  /** What a line to another sheet can start at: a line, a port, or a part that has only one */
+  const startAt = (p: Point): Start | undefined => {
+    const part = hitPart(circuit, p);
+    const [port, second] = part ? portsOf(part) : [];
+    return port && !second ? { part: port.part, port: port.id } : findAnchor(p);
+  };
+
   const finishWire = (from: Anchor, to: Anchor, bends: readonly Point[]): void => {
     const [ma, mb] = [mediumOf(circuit, from), mediumOf(circuit, to)];
     setWire(null);
@@ -334,6 +344,12 @@ export const Sheet = () => {
       if (target) finishWire(wire.from, target, wire.bends);
       else setWire({ ...wire, bends: [...wire.bends, { x: snap(p.x, step), y: snap(p.y, step) }], to: p });
       return;
+    }
+    if (tool === 'link') {
+      const from = startAt(p);
+      if (!from) return say('linkWhere');
+      const r = svg.current?.getBoundingClientRect();
+      return setContext({ x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0), on: 'continue', from });
     }
     if (tool === 'rect' || tool === 'ellipse') {
       drag.current = { kind: 'shape', shape: tool, start: { x: snap(p.x, step / 2), y: snap(p.y, step / 2) } };
@@ -594,7 +610,12 @@ export const Sheet = () => {
     if (!found) select([]);
     const r = svg.current?.getBoundingClientRect();
     setMenu(null);
-    setContext({ x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0), on });
+    setContext({
+      x: e.clientX - (r?.left ?? 0),
+      y: e.clientY - (r?.top ?? 0),
+      on,
+      from: on === 'figure' ? undefined : startAt(p),
+    });
   };
 
   // ---- what to highlight --------------------------------------------------
@@ -727,6 +748,7 @@ export const Sheet = () => {
                 ...partTexts(circuit, p, {
                   lang,
                   unit: prefs.pressureUnit,
+                  links: true,
                   names: prefs.partNames,
                   portLabels: prefs.portNumbers,
                 }),

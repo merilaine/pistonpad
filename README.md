@@ -4,7 +4,7 @@
 
 # PistonPad
 
-**Draw pneumatic, hydraulic and electrical circuits. Press “Simulation”. Watch them work.**
+**Draw pneumatic, hydraulic and electrical circuits, or describe a machine step by step. Press “Simulation”. Watch it work.**
 
 Free, open source, runs in the browser. Nothing to install, no account.
 
@@ -25,7 +25,7 @@ Free, open source, runs in the browser. Nothing to install, no account.
 2. Press the green **Simulation** button.
 3. Press the buttons on the sheet, or keys `1`–`9`, and watch the rods move.
 
-The guide under **Help → How to use** shows every step with pictures.
+The guide under **Help → How to use** shows every step with pictures, from the first line to a GRAFCET.
 
 ## Why
 
@@ -41,9 +41,10 @@ At school and at work a circuit is first drawn, then built, and only then does i
 - Lines find their way around the parts and follow them when they are moved
 - Any directional valve: 2 to 8 ports, 2 to 4 positions, your own flows and arrows, up to four controls on each side
 - A cylinder with its limit switches on a scale of the stroke: drag a switch to where it has to work
-- **Favourites:** parts with a star stand right above the sheet
+- **Favourites:** parts with a star stand in a row right above the sheet, in the order you drag them to
 - **Your own parts:** save a piece of a circuit and use it in the next one
-- Groups, lining up, equal gaps, search by name, several sheets. A relay and its contacts on different sheets work together, and the link “→ Sheet 2” brings you there
+- **Several sheets:** a relay and its contacts on different sheets work together. The **Arrow** tool takes any wire or tube to another sheet, and the link “→ Sheet 2” brings you there
+- Groups, lining up, equal gaps, search by name
 - Size of names and numbers in pixels, for one part or for the whole circuit
 - Sheets from A4 to A0, frame and a title block of your own
 
@@ -52,7 +53,7 @@ At school and at work a circuit is first drawn, then built, and only then does i
 ![A motor starter at work: coloured wires, the contactor is on, the motor turns](docs/images/motor.png)
 
 - **Physics, not only pictures:** pressure, flow, load, friction, voltage, current, heat
-- Three phases, breakers with curves A, B, C, D and K, residual current devices, fuses, overload relays, motors with their starting current
+- Three phases, breakers with curves A, B, C, D and K, residual current devices with N on either side, fuses, overload relays, motors with their starting current
 - Wires with a **colour and a cross-section**: a thin one gets warm, loses voltage and burns. A mark on the wire shows both, for example `DBU 0.75`, and is put there with one click
 - The program says what is forgotten or chosen wrongly: an open port, a solenoid without a coil, a wire too thin for its breaker, breakers that are not selective
 - All buttons of the circuit stand in a row under the sheet: hold them or press them in, also with the keys 1–9
@@ -62,6 +63,16 @@ At school and at work a circuit is first drawn, then built, and only then does i
 ![Displacement-step diagram of the sequence A+ B+ B− A−](docs/images/diagram.png)
 
 - **Displacement-step diagram** that draws itself, by steps or by time, also in the PDF
+
+### GRAFCET
+
+![A GRAFCET beside the running circuit: step 3 is green, the second cylinder moves out](docs/images/grafcet.png)
+
+- **Say what the machine does step by step** (IEC 60848), no relays and no wires are needed: put cylinders and valves on the sheet and press **+ GRAFCET**
+- A step switches solenoids: while it works, or on and off until another step says so. The chart says by itself what that does, “1A1 extends”
+- A condition asks for buttons, limit switches, the ends of a stroke or a time: all of them, any of them, or “not”
+- While it runs, the step that works is green and stands beside the circuit
+- One chain of steps with a way back for now. Branches come later
 
 ### Learn
 
@@ -74,7 +85,7 @@ At school and at work a circuit is first drawn, then built, and only then does i
 
 ### Keep and share
 
-- PDF in real size with a list of parts. The circuit is stored inside, so **the PDF can be opened and changed again**
+- PDF in real size with a list of parts and the GRAFCET. The circuit is stored inside, so **the PDF can be opened and changed again**
 - PNG, SVG and the open text format [`.pstn`](docs/file-format.md)
 - Circuits stay in your browser. Nothing is sent anywhere
 - The program speaks English, Russian and Estonian

@@ -267,7 +267,7 @@ test('pastes at the mouse, on another sheet too', async ({ page }) => {
   await smallCircuit(page);
   await page.keyboard.press('Control+a');
   await page.keyboard.press('Control+c');
-  await page.getByRole('button', { name: 'Add a sheet' }).click();
+  await page.getByRole('button', { name: '+ Sheet' }).click();
   await expect(page.getByRole('tab', { name: 'Sheet 2' })).toHaveAttribute('aria-selected', 'true');
   await page.mouse.move(700, 450);
   await page.keyboard.press('Control+v');
@@ -380,7 +380,7 @@ test('a broken circuit opens and its fault can be shown', async ({ page }) => {
 test('a relay on another sheet is one click away, the buttons stand under the running sheet', async ({ page }) => {
   await start(page);
   await place(page, 'air.double-acting-cylinder', [100, 60]);
-  await page.getByRole('button', { name: 'Add a sheet' }).click();
+  await page.getByRole('button', { name: '+ Sheet' }).click();
   await page.getByRole('button', { name: 'Electrics' }).click();
   await page.locator('.groups [data-part="el.limit-switch-with-roller-make"]').click();
   await page.mouse.click(700, 400);
@@ -494,4 +494,99 @@ test('everything that is selected is dragged by a wire, by a port or by a name o
     );
     expect(after.lines).toHaveLength(2);
   }
+});
+
+test('a line goes on at another sheet: the arrow has one name on both, its link leads there and back', async ({
+  page,
+}) => {
+  await smallCircuit(page);
+  await page.getByRole('button', { name: 'Arrow' }).click();
+  // the tube above port 4 of the valve
+  await page.mouse.click(...(await toScreen(page, [67.5, 70])));
+  await page.getByRole('menuitem', { name: 'Continue on a new sheet' }).click();
+  await page.keyboard.type('P1');
+  await page.keyboard.press('Enter');
+  const arrows = async (): Promise<string[]> =>
+    (await saveCircuit(page)).parts
+      .filter((p: { type: string }) => p.type === 'air.line-continuation')
+      .map((p: { name: string }) => p.name);
+  expect(await arrows()).toEqual(['P1', 'P1']);
+  await page.locator('.jump', { hasText: 'Sheet 2' }).click();
+  const back = page.locator('.jump', { hasText: 'Sheet 1' });
+  await expect(back).toBeVisible();
+  // a name written in the panel goes to both ends, but only when it is written to the end
+  const name = page.getByRole('combobox', { name: 'Name' });
+  await name.fill('P20');
+  await name.press('Enter');
+  expect(await arrows()).toEqual(['P20', 'P20']);
+  await back.click();
+  await expect(page.locator('.jump', { hasText: 'Sheet 2' })).toBeVisible();
+});
+
+test('favourites are put in order by dragging, the row is hidden in the menu View', async ({ page }) => {
+  await smallCircuit(page);
+  const row = page.locator('.favourites-row [data-part]');
+  const names = (): Promise<string[]> =>
+    row.evaluateAll((all) => all.map((b) => (b as HTMLElement).dataset.part ?? ''));
+  for (const id of ['air.compressor', 'air.air-filter', 'air.air-reservoir'])
+    await page.locator(`.part-cell:has([data-part="${id}"]) .star`).first().click();
+  expect(await names()).toEqual(['air.compressor', 'air.air-filter', 'air.air-reservoir']);
+  const [first, last] = [await row.first().boundingBox(), await row.last().boundingBox()];
+  if (!first || !last) throw new Error('no favourites');
+  await page.mouse.move(last.x + 30, last.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(first.x + 30, first.y + 20, { steps: 10 });
+  await page.mouse.up();
+  expect(await names()).toEqual(['air.air-reservoir', 'air.compressor', 'air.air-filter']);
+  // dragged out of the row a part goes to the sheet and the order stays
+  await page.mouse.move(first.x + 30, first.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(...(await toScreen(page, [150, 90])), { steps: 8 });
+  await page.mouse.up();
+  expect((await saveCircuit(page)).parts.at(-1).type).toBe('air.air-reservoir');
+  expect((await names())[0]).toBe('air.air-reservoir');
+  await page.getByRole('navigation').getByRole('button', { name: 'View' }).click();
+  await page.getByRole('menuitem', { name: 'Favourites' }).click();
+  await expect(page.locator('.favourites')).toHaveCount(0);
+});
+
+test('a GRAFCET is put together with the mouse and moves the cylinder', async ({ page }) => {
+  await start(page);
+  await place(page, 'air.double-acting-cylinder', [60, 40]);
+  await place(page, 'air.5-2-way-solenoid-impulse-valve', [62.5, 85]);
+  await page.getByRole('button', { name: '+ GRAFCET' }).click();
+  // step 2 is chosen and switches the first solenoid already
+  await expect(page.getByRole('heading', { name: 'Step 2' })).toBeVisible();
+  await expect(page.locator('.chart-paper')).toContainText('1M1');
+  await page.getByRole('button', { name: '+ Add a condition' }).click();
+  await page.getByRole('button', { name: /^Condition:/ }).click();
+  await page.getByRole('option', { name: /1A1\+/ }).click();
+  await page.getByRole('button', { name: 'Insert a step after step 2' }).click();
+  await expect(page.getByRole('heading', { name: 'Step 3' })).toBeVisible();
+  await page.getByRole('button', { name: '+ Add an action' }).click();
+  await page.getByRole('button', { name: /^Solenoid:/ }).click();
+  await page.getByRole('option', { name: '1M2' }).click();
+  // a deleted step comes back with undo, and nothing of the sheet is touched
+  await page.keyboard.press('Delete');
+  await expect(page.locator('.chart-step')).toHaveCount(2);
+  await page.keyboard.press('Control+z');
+  await expect(page.locator('.chart-step')).toHaveCount(3);
+  const saved = await saveCircuit(page);
+  expect(saved.parts).toHaveLength(2);
+  expect(saved.grafcet.steps.map((s: { actions: { coil: string }[] }) => s.actions.map((a) => a.coil))).toEqual([
+    [],
+    ['1M1'],
+    ['1M2'],
+  ]);
+  await page.getByRole('button', { name: 'Simulation' }).click();
+  const chart = page.locator('.run-chart');
+  await expect(chart).toContainText('Step 1');
+  await page.keyboard.down('1');
+  await expect(chart).toContainText('Step 2');
+  await page.keyboard.up('1');
+  await page.getByRole('button', { name: 'Stop' }).click();
+  // back on the page of the chart, and the sheet is one click away
+  await expect(page.locator('.chart-paper')).toBeVisible();
+  await page.getByRole('tab', { name: 'Sheet 1' }).click();
+  await expect(page.locator('svg.sheet')).toBeVisible();
 });

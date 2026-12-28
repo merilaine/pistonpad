@@ -6,7 +6,7 @@ import { cleanNodes } from '../circuit/edit.ts';
 import { TEXT_PCT } from '../circuit/labels.ts';
 import { completeLinks } from '../circuit/links.ts';
 import { endPlace } from '../circuit/parts.ts';
-import { type Circuit, SHEET_FORMATS, TEXT_FONTS } from '../circuit/types.ts';
+import { type Circuit, GRAFCET_MODES, SHEET_FORMATS, TEXT_FONTS } from '../circuit/types.ts';
 import { LANGS } from '../i18n/lang.ts';
 import { fillFields, upgrade } from './upgrade.ts';
 
@@ -75,6 +75,37 @@ const circuitSchema = z.object({
     .exactOptional(),
   textPct: textPct.exactOptional(),
   settings: z.object({ pressureBar: number.min(0).max(1000), voltageV: number.min(0).max(1000) }),
+  grafcet: z
+    .object({
+      steps: z
+        .array(
+          z.object({
+            id: z.string(),
+            actions: z.array(z.object({ coil: z.string().max(60), mode: z.enum(GRAFCET_MODES) })).max(20),
+            when: z.object({
+              join: z.enum(['and', 'or']),
+              terms: z
+                .array(
+                  z.discriminatedUnion('kind', [
+                    z.object({ kind: z.literal('input'), name: z.string().max(60), not: z.boolean().exactOptional() }),
+                    z.object({
+                      kind: z.literal('rod'),
+                      cylinder: z.string(),
+                      out: z.boolean(),
+                      not: z.boolean().exactOptional(),
+                    }),
+                    z.object({ kind: z.literal('time'), seconds: number.min(0).max(36000) }),
+                  ]),
+                )
+                .max(20),
+            }),
+          }),
+        )
+        .min(1)
+        .max(200),
+      back: z.string(),
+    })
+    .exactOptional(),
   parts: z.array(
     z.object({
       id: z.string(),

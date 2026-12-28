@@ -3,6 +3,7 @@ import { CHOICES } from '../../catalog/choices.ts';
 import { springPath } from '../../catalog/make.ts';
 import type { Actuator, Moves, Shape } from '../../catalog/types.ts';
 import { ACTUATOR_WIDTH, type ActuatorPiece } from '../../catalog/valve.ts';
+import { RUNNING } from '../../circuit/colours.ts';
 import { partMatrix } from '../../circuit/draw.ts';
 import { bodyOf } from '../../circuit/parts.ts';
 import { INK, LINE_MM } from '../../circuit/shapes.ts';
@@ -13,7 +14,7 @@ import { Jets } from './Jets.tsx';
 
 const WIDTH = LINE_MM / UNIT_MM;
 /** Colours that tell what works. The lines of a part stay black */
-const CURRENT_FILL = '#BDE6D3';
+const CURRENT_FILL = RUNNING.coil;
 const AIR_FILL = '#BBD3F5';
 
 type Kind<K extends Moves['kind']> = Extract<Moves, { kind: K }>;

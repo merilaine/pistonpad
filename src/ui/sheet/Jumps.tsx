@@ -10,6 +10,8 @@ import { useLang, useT } from '../state/text.ts';
 import { goToPart, sheetName } from './jump.ts';
 
 const SIZE_MM = 2.3;
+/** At the arrow of a line the link is what one looks for */
+const ARROW_SIZE_MM = 3;
 /** Width of a letter of the names, as a part of its size */
 const LETTER = 0.66;
 
@@ -17,6 +19,7 @@ interface Jump {
   readonly key: string;
   readonly at: Point;
   readonly anchor: 'start' | 'end';
+  readonly size: number;
   readonly to: PlacedPart;
 }
 
@@ -27,11 +30,13 @@ export const Jumps = ({ circuit, parts }: { readonly circuit: Circuit; readonly 
   const jumps = useMemo((): Jump[] => {
     if (!circuit.moreSheets?.length) return [];
     return parts.flatMap((part): Jump[] => {
-      if (isContinuation(part.type) || isWireMark(part.type)) return [];
+      if (isWireMark(part.type)) return [];
       const linked = linkedParts(circuit.parts, part);
       const marks = isCylinder(part) ? marksOf(circuit, part) : [];
       const own = linked.filter((p) => !marks.some((m) => m.names.includes(p.name)));
       const at = namePlace(circuit, part);
+      const size = isContinuation(part.type) ? ARROW_SIZE_MM * textScale(circuit, part) : SIZE_MM;
+      const row = Math.max(3, size * 1.25);
       const value = valueText(part, lang);
       const isValve = valveOf(part) !== undefined;
       const k = textScale(circuit, part);
@@ -46,8 +51,11 @@ export const Jumps = ({ circuit, parts }: { readonly circuit: Circuit; readonly 
         ...onOtherSheets(circuit, part, own).map(
           (to, i): Jump => ({
             key: `${part.id}${to.id}`,
-            at: isAbove ? { x: at.x + after, y: at.y - i * 3 } : { x: at.x, y: at.y + down + i * Math.sign(down) * 3 },
+            at: isAbove
+              ? { x: at.x + after, y: at.y - i * row }
+              : { x: at.x, y: at.y + down + i * Math.sign(down) * row },
             anchor: at.anchor === 'end' ? 'end' : 'start',
+            size,
             to,
           }),
         ),
@@ -61,6 +69,7 @@ export const Jumps = ({ circuit, parts }: { readonly circuit: Circuit; readonly 
               key: `${part.id}${m.pct}${to.id}`,
               at: { x: m.text.x - 2, y: m.text.y - 3 * k - i * 3 },
               anchor: 'start',
+              size: SIZE_MM,
               to,
             }),
           ),
@@ -70,9 +79,9 @@ export const Jumps = ({ circuit, parts }: { readonly circuit: Circuit; readonly 
   }, [circuit, parts, lang]);
   return (
     <>
-      {jumps.map(({ key, at, anchor, to }) => {
+      {jumps.map(({ key, at, anchor, size, to }) => {
         const label = `→ ${sheetName(circuit, to, t)}`;
-        const width = label.length * SIZE_MM * 0.62;
+        const width = label.length * size * 0.62;
         return (
           <Fragment key={key}>
             {/* biome-ignore lint/a11y/useSemanticElements: a button element cannot live inside SVG */}
@@ -90,8 +99,13 @@ export const Jumps = ({ circuit, parts }: { readonly circuit: Circuit; readonly 
               }}
             >
               <title>{t('jumpTo', to.name, sheetName(circuit, to, t))}</title>
-              <rect x={anchor === 'end' ? at.x - width : at.x} y={at.y - 2.4} width={width} height="3.1" />
-              <text x={at.x} y={at.y} textAnchor={anchor} fontSize={SIZE_MM}>
+              <rect
+                x={anchor === 'end' ? at.x - width : at.x}
+                y={at.y - size * 1.05}
+                width={width}
+                height={size * 1.35}
+              />
+              <text x={at.x} y={at.y} textAnchor={anchor} fontSize={size}>
                 {label}
               </text>
             </g>

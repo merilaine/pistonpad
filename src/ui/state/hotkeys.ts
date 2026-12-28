@@ -6,6 +6,7 @@ import {
   duplicateSelection,
   goTo,
   groupSelection,
+  isChart,
   mirrorSelection,
   nudge,
   redo,
@@ -22,6 +23,7 @@ import {
   useEditor,
 } from './editor.ts';
 import { insertFile, openFiles, saveCopy, saveFile } from './files.ts';
+import { dropStep, nextStep } from './grafcet.ts';
 import { isRunning, runStep, toggleDiagram, togglePause, toggleRun } from './run.ts';
 import { flipStyle, turnSelection } from './texts.ts';
 
@@ -47,7 +49,15 @@ export const chooseInsert = (): void =>
 export const chooseCircuit = (): void =>
   chooseFile('.pstn,.json,application/pdf,.pdf', (files) => void openFiles(files));
 
-const TOOLS: Readonly<Record<string, Tool>> = { v: 'select', l: 'tube', w: 'wire', t: 'text', q: 'rect', o: 'ellipse' };
+const TOOLS: Readonly<Record<string, Tool>> = {
+  v: 'select',
+  l: 'tube',
+  w: 'wire',
+  a: 'link',
+  t: 'text',
+  q: 'rect',
+  o: 'ellipse',
+};
 const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
@@ -106,6 +116,7 @@ export const onKey = (e: KeyboardEvent): void => {
         return run(toggleRun);
     }
     if (!work) return;
+    if (isChart() && key !== 'z' && key !== 'y') return;
     switch (key) {
       case 'z':
         return run(e.shiftKey ? redo : undo);
@@ -143,6 +154,11 @@ export const onKey = (e: KeyboardEvent): void => {
   if (isRunning()) return key === 'p' ? run(togglePause) : key === 'n' ? run(runStep) : undefined;
   if (key === 'e') return run(() => setEditing(!s.editing));
   if (!s.editing) return;
+  if (isChart()) {
+    if (key === 'Delete' || key === 'Backspace') return run(dropStep);
+    if (key === 'ArrowUp' || key === 'ArrowDown') return run(() => nextStep(key === 'ArrowDown' ? 1 : -1));
+    return;
+  }
   if (key === 'Delete' || key === 'Backspace') return run(removeSelection);
   if (key === 'r') return run(turnSelection);
   if (key === 'f') return run(mirrorSelection);
@@ -167,7 +183,7 @@ export const HOTKEYS: readonly (readonly [string | MessageKey, readonly MessageK
   ['Delete, Backspace', ['delete'], 'text'],
   ['R, F', ['rotate', 'mirror'], 'text'],
   ['keyArrows', ['keyMove'], 'key'],
-  ['V, L, W, T, Q, O', ['keyTools'], 'text'],
+  ['V, L, W, A, T, Q, O', ['keyTools'], 'text'],
   ['Esc', ['keyEsc'], 'text'],
   ['Ctrl+S, Ctrl+Shift+S', ['save', 'saveCopy'], 'text'],
   ['Ctrl+O, Ctrl+P', ['openFile', 'pdfTitle'], 'text'],

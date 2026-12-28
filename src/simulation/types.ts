@@ -74,6 +74,8 @@ export interface Frame {
   /** Why the circuit had to stop: a short circuit of 24 V, or one in the mains that nothing has switched off */
   readonly short: Short | undefined;
   readonly events: readonly RunEvent[];
+  /** The step of the GRAFCET that works, counted from 0, and since when */
+  readonly grafcet?: { readonly active: number; readonly seconds: number };
 }
 
 /** What parts tell each other without lines */

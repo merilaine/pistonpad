@@ -103,16 +103,13 @@ const taken = (circuit: Circuit): Box[] => [
   }),
 ];
 
-/**
- * How far a piece must be shifted to stand on a sheet and touch nothing. It stays where it was drawn when that place
- * is free. Without an answer the sheet has no room.
- */
-export const freeShift = (circuit: Circuit, sheet: PlacedSheet, piece: Circuit): Point | undefined => {
+/** Tells whether a piece, shifted by so much, stands on the sheet and touches nothing */
+export const roomFor = (circuit: Circuit, sheet: PlacedSheet, piece: Circuit): ((by: Point) => boolean) => {
   const own = joinBoxes(taken(piece));
-  if (!own) return { x: sheet.x, y: 0 };
   const there = taken(onSheet(circuit, sheet.id));
   if (circuit.stamp.visible) there.push(stampBox(circuit, sheet));
-  const isFree = (by: Point): boolean => {
+  return (by) => {
+    if (!own) return true;
     const b = moveBox(own, by);
     const isInside =
       b.x0 >= sheet.x + MARGIN_MM &&
@@ -122,6 +119,16 @@ export const freeShift = (circuit: Circuit, sheet: PlacedSheet, piece: Circuit):
     const wide = { x0: b.x0 - GAP_MM, y0: b.y0 - GAP_MM, x1: b.x1 + GAP_MM, y1: b.y1 + GAP_MM };
     return isInside && !there.some((t) => boxesTouch(wide, t));
   };
+};
+
+/**
+ * How far a piece must be shifted to stand on a sheet and touch nothing. It stays where it was drawn when that place
+ * is free. Without an answer the sheet has no room.
+ */
+export const freeShift = (circuit: Circuit, sheet: PlacedSheet, piece: Circuit): Point | undefined => {
+  const own = joinBoxes(taken(piece));
+  if (!own) return { x: sheet.x, y: 0 };
+  const isFree = roomFor(circuit, sheet, piece);
   const asDrawn = { x: sheet.x, y: 0 };
   if (isFree(asDrawn)) return asDrawn;
   const step = 2 * GRID_MM;
