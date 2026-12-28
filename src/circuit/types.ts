@@ -94,6 +94,9 @@ export interface TextStyle {
 
 export type FigureKind = 'rect' | 'ellipse' | 'text' | 'image';
 
+export const LINE_DASHES = ['dashed', 'dash-dot', 'dotted'] as const;
+export type LineDash = (typeof LINE_DASHES)[number];
+
 export interface Figure {
   readonly id: string;
   readonly kind: FigureKind;
@@ -103,6 +106,10 @@ export interface Figure {
   readonly h: number;
   readonly stroke: string;
   readonly lineMm: number;
+  /** Kind of the outline, solid when it is missing */
+  readonly dash?: LineDash | undefined;
+  /** A picture has an outline only when it is asked for */
+  readonly framed?: boolean | undefined;
   /** '' means no fill */
   readonly fill: string;
   /** true: under the circuit, false: above it */

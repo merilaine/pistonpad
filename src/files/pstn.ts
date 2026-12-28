@@ -8,7 +8,7 @@ import { TEXT_PCT } from '../circuit/labels.ts';
 import { completeLinks } from '../circuit/links.ts';
 import { cleanProgram } from '../circuit/logic.ts';
 import { endPlace } from '../circuit/parts.ts';
-import { type Circuit, GRAFCET_MODES, SHEET_FORMATS, TEXT_FONTS, TIME_UNITS } from '../circuit/types.ts';
+import { type Circuit, GRAFCET_MODES, LINE_DASHES, SHEET_FORMATS, TEXT_FONTS, TIME_UNITS } from '../circuit/types.ts';
 import { LANGS } from '../i18n/lang.ts';
 import { fillFields, upgrade } from './upgrade.ts';
 
@@ -180,6 +180,8 @@ const circuitSchema = z.object({
       h: number,
       stroke: z.string().regex(/^#[0-9a-fA-F]{6}$/),
       lineMm: number.min(0).max(20),
+      dash: z.enum(LINE_DASHES).exactOptional(),
+      framed: z.boolean().exactOptional(),
       fill: z.string().regex(/^(#[0-9a-fA-F]{6})?$/),
       below: z.boolean(),
       text: z.string().max(5000),

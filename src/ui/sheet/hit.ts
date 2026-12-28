@@ -1,11 +1,13 @@
+import { isWireMark } from '../../catalog/links.ts';
 import type { Medium } from '../../catalog/types.ts';
 import { linePoints, nearestOnPath } from '../../circuit/edit.ts';
-import { type Mark, marksOf, namePlace, textScale } from '../../circuit/labels.ts';
+import { type Mark, marksOf, namePlace, partTexts, textScale } from '../../circuit/labels.ts';
 import { isCylinder } from '../../circuit/links.ts';
 import { type PlacedPort, partBox, portsOf } from '../../circuit/parts.ts';
 import { textBox } from '../../circuit/textFigure.ts';
 import type { Circuit, Figure, Line, Node, PlacedPart } from '../../circuit/types.ts';
 import { type Box, boxOf, type Point } from '../../geometry.ts';
+import type { Lang } from '../../i18n/lang.ts';
 
 const inside = (p: Point, b: Box, pad = 0): boolean =>
   p.x >= b.x0 - pad && p.x <= b.x1 + pad && p.y >= b.y0 - pad && p.y <= b.y1 + pad;
@@ -104,4 +106,45 @@ export const hitMark = (
     if (mark) return { cylinder, mark };
   }
   return undefined;
+};
+
+/** Place of "DBU 0,75" beside the stroke of a mark, undefined when nothing is written there */
+const wireMarkText = (circuit: Circuit, mark: PlacedPart, lang: Lang): Box | undefined => {
+  const rows = partTexts(circuit, mark, { lang, names: true, portLabels: false });
+  if (rows.length === 0) return undefined;
+  return boxOf(
+    rows.flatMap((r) => [
+      { x: r.x, y: r.y - r.size * 0.8 },
+      { x: r.x + r.text.length * r.size * 0.62, y: r.y + r.size * 0.1 },
+    ]),
+  );
+};
+
+/** Stroke and text of a mark together */
+export const wireMarkBox = (circuit: Circuit, mark: PlacedPart, lang: Lang | undefined): Box => {
+  const stroke = partBox(mark);
+  const written = lang && wireMarkText(circuit, mark, lang);
+  if (!written) return stroke;
+  return boxOf(
+    [stroke, written].flatMap((b) => [
+      { x: b.x0, y: b.y0 },
+      { x: b.x1, y: b.y1 },
+    ]),
+  );
+};
+
+/** Mark of a wire: taken by its stroke or by its text. Without a language only the stroke is on the sheet */
+export const hitWireMark = (
+  circuit: Circuit,
+  p: Point,
+  pad: number,
+  lang: Lang | undefined,
+): PlacedPart | undefined => {
+  const under = circuit.parts.filter((part) => {
+    if (!isWireMark(part.type)) return false;
+    const written = lang && wireMarkText(circuit, part, lang);
+    return inside(p, partBox(part), pad) || (!!written && inside(p, written, Math.min(pad, 0.6)));
+  });
+  // marks of wires side by side can touch: the nearest one is meant
+  return under.toSorted((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
 };

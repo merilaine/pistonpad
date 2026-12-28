@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { isWireMark } from '../../catalog/links.ts';
 import { FILL_COLOURS, LINE_COLOURS } from '../../circuit/colours.ts';
+import { dashOf } from '../../circuit/draw.ts';
 import { copyItems, linePoints } from '../../circuit/edit.ts';
 import { linkedParts } from '../../circuit/linked.ts';
 import { solenoidSides } from '../../circuit/links.ts';
@@ -8,13 +9,14 @@ import { endPlace, partBox, valveOf } from '../../circuit/parts.ts';
 import { route, segmentsOf } from '../../circuit/route.ts';
 import { sheetAt } from '../../circuit/sheet.ts';
 import { partTitle } from '../../circuit/title.ts';
-import type { Figure, Line, PlacedPart } from '../../circuit/types.ts';
+import { type Figure, LINE_DASHES, type Line, type LineDash, type PlacedPart } from '../../circuit/types.ts';
 import { hintOf } from '../../study/hints.ts';
 import { Choice } from '../common/Choice.tsx';
 import { ColourChoice, useColours } from '../common/ColourChoice.tsx';
 import { NumberInput } from '../common/NumberInput.tsx';
 import { PartFields } from '../common/PartFields.tsx';
 import { SizeEdge } from '../common/SizeEdge.tsx';
+import { WirePanel } from '../common/WirePanel.tsx';
 import { goToPart, sheetName } from '../sheet/jump.ts';
 import { bringIntoView } from '../sheet/view.ts';
 import { change, flash, select, showSheet, useEditor } from '../state/editor.ts';
@@ -23,7 +25,6 @@ import { useLang, useT } from '../state/text.ts';
 import { ArrangePanel } from './ArrangePanel.tsx';
 import { LabelSize } from './LabelSize.tsx';
 import { TextPanel } from './TextPanel.tsx';
-import { WirePanel } from './WirePanel.tsx';
 
 const LinePanel = ({ line }: { readonly line: Line }) => {
   const t = useT();
@@ -71,6 +72,25 @@ const LinePanel = ({ line }: { readonly line: Line }) => {
   );
 };
 
+const DASH_NAMES = {
+  solid: 'lineSolid',
+  dashed: 'lineDashed',
+  'dash-dot': 'lineDashDot',
+  dotted: 'lineDotted',
+} as const;
+
+const DashPicture = ({ dash }: { readonly dash: LineDash | 'solid' }) => (
+  <svg className="swatch" width="40" height="12" viewBox="0 0 13 4" aria-hidden="true">
+    <path
+      d="M0.5 2H12.5"
+      stroke="currentColor"
+      strokeWidth="0.6"
+      strokeLinecap="round"
+      strokeDasharray={dash === 'solid' ? undefined : dashOf(dash, 0.35).join(' ')}
+    />
+  </svg>
+);
+
 const FigurePanel = ({ figure }: { readonly figure: Figure }) => {
   const t = useT();
   const lines = useColours(LINE_COLOURS);
@@ -83,12 +103,40 @@ const FigurePanel = ({ figure }: { readonly figure: Figure }) => {
     }, tag + figure.id);
   const kind = { rect: 'square', ellipse: 'circle', text: 'textHere', image: 'picture' } as const;
   const drawn = figure.kind === 'rect' || figure.kind === 'ellipse';
+  const isPicture = figure.kind === 'image';
+  const hasLine = drawn || (isPicture && figure.framed === true);
   return (
     <>
       <p className="what">{t(kind[figure.kind])}</p>
       {figure.kind === 'text' && <TextPanel figure={figure} russian={lang === 'ru'} />}
       <div className="fields">
-        {drawn && (
+        {figure.kind !== 'text' && (
+          <div className="field wide">
+            {t('outline')}
+            <Choice
+              label={t('outline')}
+              value={hasLine ? (figure.dash ?? 'solid') : 'none'}
+              options={[
+                ...(isPicture ? [{ value: 'none' as const, label: t('lineNone') }] : []),
+                ...(['solid', ...LINE_DASHES] as const).map((v) => ({
+                  value: v,
+                  label: t(DASH_NAMES[v]),
+                  picture: <DashPicture dash={v} />,
+                })),
+              ]}
+              onChange={(v) =>
+                edit(
+                  {
+                    dash: v === 'solid' || v === 'none' ? undefined : v,
+                    ...(isPicture ? { framed: v === 'none' ? undefined : true } : {}),
+                  },
+                  '',
+                )
+              }
+            />
+          </div>
+        )}
+        {hasLine && (
           <div className="field">
             {t('colour')}
             <ColourChoice
@@ -99,7 +147,7 @@ const FigurePanel = ({ figure }: { readonly figure: Figure }) => {
             />
           </div>
         )}
-        {drawn && (
+        {hasLine && (
           <NumberInput
             label={t('lineWidth')}
             value={figure.lineMm}

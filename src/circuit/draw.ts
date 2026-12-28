@@ -10,7 +10,7 @@ import { pathItems } from './paths.ts';
 import { type DrawItem, FAINT, INK, LINE_MM, type Matrix, text } from './shapes.ts';
 import { firstSheet, MARGIN_MM, onSheet, type PlacedSheet, STAMP_ROW_MM, stampBox, stampText } from './sheet.ts';
 import { textItems } from './textFigure.ts';
-import type { Circuit, Figure, PlacedPart } from './types.ts';
+import type { Circuit, Figure, LineDash, PlacedPart } from './types.ts';
 import { wireItems } from './wires.ts';
 
 /* Turns a circuit into a list of simple shapes in millimetres. The screen, SVG, PNG and PDF all use this list */
@@ -49,14 +49,29 @@ export const partPaths = (part: PlacedPart): DrawItem[] => {
 export const pathOf = (points: readonly Point[]): string =>
   points.length > 1 ? `M${points.map((p) => `${p.x} ${p.y}`).join('L')}` : '';
 
+/** Strokes and gaps, millimetres. A thick line gets longer ones, its round ends eat a part of the gap */
+export const dashOf = (kind: LineDash, lineMm: number): readonly number[] => {
+  const w = Math.max(0.35, lineMm);
+  const gap = 1.2 + w;
+  const kinds = {
+    dashed: [2.4 + w, gap],
+    'dash-dot': [4 + w, gap, 0.01, gap],
+    dotted: [0.01, 0.5 + 1.6 * w],
+  } as const;
+  return kinds[kind].map((v) => Math.round(v * 100) / 100);
+};
+
 export const figureItems = (f: Figure): DrawItem[] => {
-  if (f.kind === 'image') return [{ kind: 'image', x: f.x, y: f.y, w: f.w, h: f.h, src: f.src }];
   if (f.kind === 'text') return textItems(f);
+  const picture: DrawItem[] = f.kind === 'image' ? [{ kind: 'image', x: f.x, y: f.y, w: f.w, h: f.h, src: f.src }] : [];
+  if (f.kind === 'image' && !f.framed) return picture;
   const d =
-    f.kind === 'rect'
+    f.kind !== 'ellipse'
       ? `M${f.x} ${f.y}h${f.w}v${f.h}h${-f.w}z`
       : `M${f.x} ${f.y + f.h / 2}a${f.w / 2} ${f.h / 2} 0 1 0 ${f.w} 0a${f.w / 2} ${f.h / 2} 0 1 0 ${-f.w} 0z`;
-  return [{ kind: 'path', d, stroke: f.stroke, width: f.lineMm, fill: f.fill }];
+  const dash = f.dash && dashOf(f.dash, f.lineMm);
+  const fill = f.kind === 'image' ? '' : f.fill;
+  return [...picture, { kind: 'path', d, stroke: f.stroke, width: f.lineMm, fill, ...(dash ? { dash } : {}) }];
 };
 
 export const frameItems = (

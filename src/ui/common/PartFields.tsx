@@ -20,6 +20,7 @@ import { portsOf, valveOf } from '../../circuit/parts.ts';
 import { selectivityOf } from '../../circuit/protection.ts';
 import { partTitle } from '../../circuit/title.ts';
 import type { PlacedPart } from '../../circuit/types.ts';
+import { wireUnder } from '../../circuit/wires.ts';
 import { ModuleFields } from '../logic/ModuleFields.tsx';
 import { change, say, useEditor } from '../state/editor.ts';
 import { useLang, useT } from '../state/text.ts';
@@ -29,6 +30,7 @@ import { Icon } from './Icon.tsx';
 import { NameInput } from './NameInput.tsx';
 import { NumberInput } from './NumberInput.tsx';
 import { PressureInput } from './PressureInput.tsx';
+import { WirePanel } from './WirePanel.tsx';
 
 export const LIMITS: Readonly<Partial<Record<FieldId, readonly [number, number]>>> = {
   openingPct: [0, 100],
@@ -186,6 +188,13 @@ const LimitSwitches = ({ cylinder }: { readonly cylinder: PlacedPart }) => {
   );
 };
 
+/** A mark has nothing of its own: here the wire it lies on is set up */
+const MarkFields = ({ mark }: { readonly mark: PlacedPart }) => {
+  const t = useT();
+  const line = useEditor((s) => wireUnder(s.circuit, mark)?.line);
+  return line ? <WirePanel key={line.id} lines={[line]} /> : <p className="faint">{t('markNote')}</p>;
+};
+
 /** Name and values of one part */
 export const PartFields = ({ part }: { readonly part: PlacedPart }) => {
   const t = useT();
@@ -211,7 +220,7 @@ export const PartFields = ({ part }: { readonly part: PlacedPart }) => {
       if (p) p.name = value;
     }, `name${part.id}`);
   if (isModule(part.type)) return <ModuleFields part={part} />;
-  if (isWireMark(part.type)) return <p className="faint">{t('markNote')}</p>;
+  if (isWireMark(part.type)) return <MarkFields mark={part} />;
   return (
     <div className="fields">
       {known ? (

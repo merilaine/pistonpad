@@ -65,3 +65,13 @@ export const keepMarks = (before: Circuit, d: Draft<Circuit>): void => {
     if (at) Object.assign(mark, { x: round(at.x), y: round(at.y) });
   }
 };
+
+/** A mark dragged with the mouse stays on a wire: on the one it comes near to, otherwise on its own */
+export const holdMark = (before: Circuit, d: Draft<Circuit>, id: string): void => {
+  const mark = d.parts.find((p) => p.id === id);
+  const old = before.parts.find((p) => p.id === id);
+  if (!mark || !old || !isWireMark(mark.type)) return;
+  const own = wireUnder(before, old)?.line;
+  const at = wireUnder(before, mark, 4)?.at ?? (own && nearestOnPath(linePoints(before, own), mark)?.at);
+  if (at) Object.assign(mark, { x: round(at.x), y: round(at.y) });
+};

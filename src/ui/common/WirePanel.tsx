@@ -3,11 +3,11 @@ import { addMarks, marksOn } from '../../circuit/marks.ts';
 import { INK } from '../../circuit/shapes.ts';
 import type { Line } from '../../circuit/types.ts';
 import { EARTH_COLOUR, setWires, USUAL_M, WIRE_AMPS, WIRE_COLOURS, wireOf } from '../../circuit/wires.ts';
-import { Choice } from '../common/Choice.tsx';
-import { ColourChoice } from '../common/ColourChoice.tsx';
-import { NumberInput } from '../common/NumberInput.tsx';
 import { change, useEditor } from '../state/editor.ts';
 import { useLang, useT } from '../state/text.ts';
+import { Choice } from './Choice.tsx';
+import { ColourChoice } from './ColourChoice.tsx';
+import { NumberInput } from './NumberInput.tsx';
 
 const Swatch = ({ colour }: { readonly colour: string }) => (
   <svg className="swatch" width="26" height="12" viewBox="0 0 26 12" aria-hidden="true">

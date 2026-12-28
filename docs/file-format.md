@@ -50,6 +50,12 @@ A `.pstn` file is JSON in UTF-8. Lengths are millimetres, `x` goes right and `y`
 - A wire can have a `colour` such as `"#123A8C"`, `areaMm2` and `lengthM`. Without `areaMm2` it has no resistance.
 - Lines also go on without being drawn: two parts `air.line-continuation`, `oil.line-continuation` or `el.line-continuation` with the same `name` are one point.
 
+## Figure
+
+- `kind` is `rect`, `ellipse`, `text` or `image`; `stroke` and `lineMm` are the colour and the thickness of the outline.
+- `dash` of an outline is `dashed`, `dash-dot` or `dotted`. Without it the outline is solid.
+- A picture has an outline only with `"framed": true`.
+
 ## GRAFCET
 
 ```json

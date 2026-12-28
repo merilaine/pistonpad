@@ -21,6 +21,7 @@ import {
 } from '../../circuit/edit.ts';
 import { coilTexts, markItems, marksOf, partTexts, strokeAt } from '../../circuit/labels.ts';
 import { isCylinder, joinCylinder } from '../../circuit/links.ts';
+import { holdMark } from '../../circuit/marks.ts';
 import { endPlace, isPortEnd, partBox, portsOf, sameEnd, valveOf } from '../../circuit/parts.ts';
 import { pathItems } from '../../circuit/paths.ts';
 import { onSheet, partsOutside, sheetOfId, stampBox } from '../../circuit/sheet.ts';
@@ -50,7 +51,19 @@ import { newText } from '../state/texts.ts';
 import { ActuatorMenu } from './ActuatorMenu.tsx';
 import { ContextMenu, type ContextTarget } from './ContextMenu.tsx';
 import { FigureView } from './FigureView.tsx';
-import { figureBox, hitFigure, hitLine, hitMark, hitName, hitNode, hitPart, hitPort, overlaps } from './hit.ts';
+import {
+  figureBox,
+  hitFigure,
+  hitLine,
+  hitMark,
+  hitName,
+  hitNode,
+  hitPart,
+  hitPort,
+  hitWireMark,
+  overlaps,
+  wireMarkBox,
+} from './hit.ts';
 import { Jumps } from './Jumps.tsx';
 import { MarkHandle } from './MarkHandle.tsx';
 import { NameWriter } from './NameWriter.tsx';
@@ -308,13 +321,22 @@ export const Sheet = () => {
   const toggled = (id: string): readonly string[] =>
     selection.includes(id) ? selection.filter((i) => i !== id) : [...selection, id];
 
+  /** Mark of a wire under the mouse: its text is as good as its stroke, and it goes before the wire it lies on */
+  const wireMarkAt = (p: Point): PlacedPart | undefined =>
+    hitWireMark(circuit, p, near * 0.5, prefs.partNames ? lang : undefined);
+
   /** What is under the mouse when it belongs to several chosen things: all of them are dragged by it, a wire or a name too */
   const heldBy = (p: Point): string | undefined => {
     if (tool !== 'select' || !isMany) return undefined;
     const mark = prefs.partNames ? hitMark(circuit, p, 1.2) : undefined;
     const named = prefs.partNames ? hitName(circuit, p) : undefined;
     const found =
-      hitPart(circuit, p) ?? named ?? mark?.cylinder ?? hitNode(circuit, p, near) ?? hitLine(circuit, p, near)?.line;
+      wireMarkAt(p) ??
+      hitPart(circuit, p) ??
+      named ??
+      mark?.cylinder ??
+      hitNode(circuit, p, near) ??
+      hitLine(circuit, p, near)?.line;
     const id = (found ?? hitFigure(circuit, p, near * 0.6))?.id;
     return id && chosen.has(id) ? id : undefined;
   };
@@ -408,11 +430,12 @@ export const Sheet = () => {
       drag.current = { kind: 'mark', from: circuit, cylinder: found.cylinder, ids: found.mark.ids };
       return;
     }
+    const wireMark = wireMarkAt(p);
     // a name only selects its part, it cannot be dragged away from it
-    const named = prefs.partNames ? hitName(circuit, p) : undefined;
+    const named = prefs.partNames && !wireMark ? hitName(circuit, p) : undefined;
     if (named) return select(e.shiftKey ? toggled(named.id) : [named.id]);
-    const node = hitNode(circuit, p, near);
-    const line = node ? undefined : hitLine(circuit, p, near * 0.7);
+    const node = wireMark ? undefined : hitNode(circuit, p, near);
+    const line = node || wireMark ? undefined : hitLine(circuit, p, near * 0.7);
     if (line) {
       select(e.shiftKey ? [...new Set([...selection, line.line.id])] : [line.line.id]);
       drag.current = {
@@ -424,7 +447,7 @@ export const Sheet = () => {
       };
       return;
     }
-    const item = node ?? hitPart(circuit, p) ?? hitFigure(circuit, p, near * 0.6);
+    const item = wireMark ?? node ?? hitPart(circuit, p) ?? hitFigure(circuit, p, near * 0.6);
     if (item) {
       const has = selection.includes(item.id);
       // Alt takes one thing out of its group
@@ -489,7 +512,11 @@ export const Sheet = () => {
         const dy = snap(p.y - d.start.y, step);
         if (dx !== 0 || dy !== 0 || moved.current) {
           moved.current = true;
-          preview(d.from, (s) => moveItems(s, d.ids, dx, dy));
+          preview(d.from, (s) => {
+            moveItems(s, d.ids, dx, dy);
+            const [only, second] = d.ids;
+            if (only && !second) holdMark(d.from, s, only);
+          });
         }
         break;
       }
@@ -588,7 +615,10 @@ export const Sheet = () => {
   const twice = (e: ReactPointerEvent<SVGSVGElement> | React.MouseEvent): void => {
     if (!editing || wire) return;
     const p = toSheet(e.clientX, e.clientY);
-    const part = hitName(circuit, p) ?? hitPart(circuit, p);
+    // the mark above a cylinder opens the limit switch it stands for
+    const above = prefs.partNames ? hitMark(circuit, p, 1.2)?.mark.ids[0] : undefined;
+    const part =
+      wireMarkAt(p) ?? circuit.parts.find((q) => q.id === above) ?? hitName(circuit, p) ?? hitPart(circuit, p);
     // a quick second click after a part was put down does not open its settings
     const placed = placedAt.current;
     if (part && part.id === placed.part && e.timeStamp - placed.timeMs < 700) return;
@@ -617,7 +647,7 @@ export const Sheet = () => {
       return useEditor.setState({ placing: null, tool: 'select' });
     }
     const p = toSheet(e.clientX, e.clientY);
-    const part = (prefs.partNames ? hitName(circuit, p) : undefined) ?? hitPart(circuit, p);
+    const part = wireMarkAt(p) ?? (prefs.partNames ? hitName(circuit, p) : undefined) ?? hitPart(circuit, p);
     const line = part ? undefined : hitLine(circuit, p, near)?.line;
     const figure = part || line ? undefined : hitFigure(circuit, p, near);
     const found = part ?? line ?? figure;
@@ -644,6 +674,8 @@ export const Sheet = () => {
       : undefined;
   const hoveredPart = free && mouse ? (hitPart(circuit, mouse, 2) ?? overHandles(circuit, mouse)) : undefined;
   const hoveredMark = free && mouse && prefs.partNames ? hitMark(circuit, mouse, 1.2) : undefined;
+  const hoveredWireMark = free && mouse && !hovered ? wireMarkAt(mouse) : undefined;
+  const hoveredWireBox = hoveredWireMark && wireMarkBox(circuit, hoveredWireMark, prefs.partNames ? lang : undefined);
   const along = hoveredMark?.cylinder ?? (drag.current?.kind === 'mark' ? drag.current.cylinder : undefined);
   // limit switches of what is selected or under the mouse show where they work and that they can be moved
   const handles =
@@ -690,7 +722,7 @@ export const Sheet = () => {
 
   const cursor = panning
     ? 'grab'
-    : isHolding || (drag.current?.kind === 'move' && moved.current)
+    : isHolding || hoveredWireMark || (drag.current?.kind === 'move' && moved.current)
       ? 'move'
       : placing || connecting || tool !== 'select' || hovered || wire
         ? 'crosshair'
@@ -750,6 +782,16 @@ export const Sheet = () => {
             <g key={lit.id} className="lit">
               <Items items={partPaths(lit)} />
             </g>
+          )}
+          {hoveredWireBox && (
+            <rect
+              className="mark-under-mouse"
+              x={hoveredWireBox.x0 - 0.6}
+              y={hoveredWireBox.y0 - 0.6}
+              width={hoveredWireBox.x1 - hoveredWireBox.x0 + 1.2}
+              height={hoveredWireBox.y1 - hoveredWireBox.y0 + 1.2}
+              rx="1"
+            />
           )}
           {here.parts.map((p) => {
             const ink = outside.has(p.id) ? 'var(--warn)' : chosen.has(p.id) ? 'var(--accent)' : undefined;

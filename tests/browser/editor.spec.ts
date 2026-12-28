@@ -725,6 +725,67 @@ test('the mark of a wire is a tool: it stays for several wires and needs a wire 
   ]);
 });
 
+test('the outline of a square can be dashed, it is saved with the circuit', async ({ page }) => {
+  await start(page);
+  await page.getByRole('button', { name: 'Square', exact: true }).click();
+  await drag(page, [40, 40], [90, 80]);
+  await page.getByRole('button', { name: /^Outline: Solid/ }).click();
+  await page.getByRole('option', { name: 'Dashed' }).click();
+  await expect(page.locator('.sheet path[stroke-dasharray]')).toHaveCount(1);
+  expect((await saveCircuit(page)).figures[0].dash).toBe('dashed');
+  await page.getByRole('button', { name: /^Outline: Dashed/ }).click();
+  await page.getByRole('option', { name: 'Solid' }).click();
+  expect((await saveCircuit(page)).figures[0]).not.toHaveProperty('dash');
+});
+
+test('a double click on the mark above a cylinder opens the settings of its limit switch', async ({ page }) => {
+  await page.goto('/');
+  await chooseFile(page, () => page.getByRole('button', { name: 'Open file' }).click(), 'examples/two-cylinders.pstn');
+  const above = await page.locator('.sheet').getByText('2B2', { exact: true }).first().boundingBox();
+  if (!above) throw new Error('no mark');
+  await page.mouse.dblclick(above.x + above.width / 2, above.y + above.height / 2);
+  await expect(page.getByRole('dialog').getByRole('heading')).toHaveText(/^2B2: Limit switch/);
+});
+
+test('the mark of a wire is taken by its text and by its stroke, and stays on the wire when it is dragged', async ({
+  page,
+}) => {
+  await start(page);
+  await page.getByRole('button', { name: 'Electrics' }).click();
+  await place(page, 'el.pushbutton-make', [100, 60]);
+  await place(page, 'el.indicator-light', [100, 100]);
+  await drag(page, [100, 67.5], [100, 92.5]);
+  await page.keyboard.press('m');
+  await page.mouse.click(...(await toScreen(page, [100, 80])));
+  await page.keyboard.press('Escape');
+  const markAt = async () =>
+    (await saveCircuit(page)).parts
+      .filter((p: { type: string }) => p.type === 'el.wire-mark')
+      .map((p: { x: number; y: number }) => [p.x, p.y]);
+  const name = page.getByRole('button', { name: /^Selected: Mark of a wire/ });
+  // the middle of the stroke lies right on the wire, the text stands beside it
+  for (const at of [
+    [100, 80],
+    [103.5, 78.6],
+  ] as const) {
+    await page.mouse.click(...(await toScreen(page, [140, 130])));
+    await expect(name).toHaveCount(0);
+    await page.mouse.click(...(await toScreen(page, [...at])));
+    await expect(name.first()).toBeVisible();
+  }
+  // a double click opens the colour and the cross-section of the wire itself
+  await page.mouse.dblclick(...(await toScreen(page, [103.5, 78.6])));
+  const window = page.getByRole('dialog');
+  await window.getByRole('button', { name: /^Colour/ }).click();
+  await page.getByRole('option', { name: /Brown/ }).click();
+  await window.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('.sheet')).toContainText('BN');
+  await drag(page, [103.5, 78.6], [106, 86.1]);
+  expect(await markAt()).toEqual([[100, 87.5]]);
+  await page.keyboard.press('Delete');
+  expect(await markAt()).toEqual([]);
+});
+
 test('a continuation is put on an empty place too, and knows from its neighbours what goes through it', async ({
   page,
 }) => {

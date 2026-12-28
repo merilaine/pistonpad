@@ -80,6 +80,12 @@
   stroke-width: 0.4px;
   cursor: nwse-resize;
 }
+.mark-under-mouse {
+  /* it comes and goes between two clicks, a double click must not lose one with it */
+  pointer-events: none;
+  fill: var(--accent);
+  fill-opacity: 0.12;
+}
 .marquee {
   fill: var(--accent);
   fill-opacity: 0.08;

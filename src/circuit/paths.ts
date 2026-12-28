@@ -14,7 +14,7 @@ import type { Circuit, PlacedPart } from './types.ts';
  */
 
 const PLUS = 'el.electrical-connection-plus24-v';
-const ZERO = 'el.electrical-connection-0-v';
+const ZERO = ['el.electrical-connection-0-v', 'el.line-continuation'];
 
 interface Column {
   readonly x: number;
@@ -28,9 +28,9 @@ interface Column {
 /** Upper lines closer than this belong to one row of circuits */
 const ROW_MM = 40;
 
-const netsWith = (circuit: Circuit, nets: readonly Net[], type: string): Net[] => {
+const netsWith = (circuit: Circuit, nets: readonly Net[], types: readonly string[]): Net[] => {
   const keys = new Set(
-    circuit.parts.filter((p) => p.type === type).flatMap((p) => portsOf(p).map((q) => portKey(p.id, q.id))),
+    circuit.parts.filter((p) => types.includes(p.type)).flatMap((p) => portsOf(p).map((q) => portKey(p.id, q.id))),
   );
   return nets.filter((n) => n.lines.length > 0 && n.ends.some((e) => keys.has(e)));
 };
@@ -44,7 +44,7 @@ const heights = (circuit: Circuit, net: Net, sheet: string): number[] =>
 
 const columnsOf = (circuit: Circuit, nets: readonly Net[]): Column[] => {
   const found: Column[] = [];
-  for (const net of netsWith(circuit, nets, PLUS)) {
+  for (const net of netsWith(circuit, nets, [PLUS])) {
     const ends = new Set(net.ends);
     const own: Column[] = [];
     for (const part of circuit.parts) {
@@ -77,7 +77,7 @@ const kindsOf = (type: string): Kind[] =>
 
 const isContact = (part: PlacedPart): boolean => /^=KM?#$/.test(findPart(part.type)?.code ?? '');
 
-const number = (x: number, y: number, value: number, size: number): DrawItem =>
+const number = (x: number, y: number, value: number | string, size: number): DrawItem =>
   text(x, y, String(value), size, false, 'middle');
 
 export interface PathOptions {
@@ -100,13 +100,23 @@ export const pathItems = (
   if (columns.length === 0) return [];
   const out = columns.flatMap((c, i) => (show.paths && here(c.x) ? [number(c.x, c.top - 2.2, i + 1, 2.9)] : []));
   if (!show.tables) return out;
-  /** The path a contact stands in: of the circuit right above it, not of another one on the sheet */
-  const numberAt = ({ x, y }: PlacedPart): number => {
-    const onIt = columns.filter((c) => c.sheet === sheetAt(circuit, x));
+  const sheets = sheetsOf(circuit);
+  /**
+   * The path a contact stands in: of the circuit right above it, not of another one on the sheet.
+   * Where the paths have no numbers, because the current comes from another sheet, it is the sheet: "/7"
+   */
+  const placeOf = ({ x, y }: PlacedPart): { readonly order: number; readonly value: number | string } => {
+    const at = sheetAt(circuit, x);
+    const onIt = columns.filter((c) => c.sheet === at);
+    if (onIt.length === 0) {
+      const page = sheets.find((s) => s.id === at)?.number ?? 1;
+      return { order: columns.length + page, value: `/${page}` };
+    }
     const row = Math.max(0, ...onIt.filter((c) => c.top <= y).map((c) => c.row));
     const same = onIt.filter((c) => c.row === row);
-    const [best] = (same.length > 0 ? same : columns).toSorted((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x));
-    return best ? columns.indexOf(best) + 1 : 1;
+    const [best] = (same.length > 0 ? same : onIt).toSorted((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x));
+    const path = best ? columns.indexOf(best) + 1 : 1;
+    return { order: path, value: path };
   };
   const contacts = circuit.parts.filter(isContact);
   const zero = netsWith(circuit, nets, ZERO);
@@ -114,11 +124,12 @@ export const pathItems = (
   for (const relay of circuit.parts.filter((p) => RELAY.test(p.type) && p.name)) {
     const own = contacts.filter((c) => c.name === relay.name);
     if (own.length === 0) continue;
-    const list = (kind: Kind): number[] =>
+    const list = (kind: Kind): (number | string)[] =>
       own
         .filter((c) => kindsOf(c.type).includes(kind))
-        .map(numberAt)
-        .toSorted((a, b) => a - b);
+        .map(placeOf)
+        .toSorted((a, b) => a.order - b.order)
+        .map((p) => p.value);
     const [breaks, makes] = [list('break'), list('make')];
     const rows = Math.max(breaks.length, makes.length);
     const { x } = relay;
