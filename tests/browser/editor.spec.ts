@@ -232,6 +232,7 @@ test('changes a part from the menu of the right button', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'Copy' }).click();
   await page.mouse.click(...(await toScreen(page, [180, 70])), { button: 'right' });
   await page.getByRole('menuitem', { name: 'Paste' }).click();
+  await page.mouse.click(...(await toScreen(page, [180, 70])));
   const circuit = await saveCircuit(page);
   expect(circuit.parts).toHaveLength(4);
   expect(circuit.lines).toHaveLength(4);
@@ -270,6 +271,8 @@ test('pastes at the mouse, on another sheet too', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Sheet 2' })).toHaveAttribute('aria-selected', 'true');
   await page.mouse.move(700, 450);
   await page.keyboard.press('Control+v');
+  await expect(page.locator('.ghost')).toBeVisible();
+  await page.mouse.click(700, 450);
   await expect(page.locator('.sheet text', { hasText: '2A1' })).toBeVisible();
   const circuit = await saveCircuit(page);
   expect(circuit.moreSheets).toHaveLength(1);
@@ -453,4 +456,42 @@ test('names and numbers can be larger, in one part or in all', async ({ page }) 
   saved = await saveCircuit(page);
   expect(saved.textPct).toBe(249.03);
   expect(saved.parts.map((p: { textPct?: number }) => p.textPct)).toEqual([undefined, undefined]);
+});
+
+test('a copy hangs on the mouse until a click, Esc drops it', async ({ page }) => {
+  await smallCircuit(page);
+  await page.keyboard.press('Control+a');
+  await page.keyboard.press('Control+c');
+  await page.mouse.move(...(await toScreen(page, [150, 90])));
+  await page.keyboard.press('Control+v');
+  const ghost = page.locator('.ghost');
+  await expect(ghost).toBeVisible();
+  const first = await ghost.boundingBox();
+  await page.mouse.move(...(await toScreen(page, [180, 90])));
+  await expect.poll(async () => (await ghost.boundingBox())?.x ?? 0).toBeGreaterThan((first?.x ?? 0) + 20);
+  expect((await saveCircuit(page)).parts).toHaveLength(2);
+  await page.keyboard.press('Escape');
+  await expect(ghost).toHaveCount(0);
+  expect((await saveCircuit(page)).parts).toHaveLength(2);
+});
+
+test('everything that is selected is dragged by a wire, by a port or by a name of it', async ({ page }) => {
+  await smallCircuit(page);
+  let [dx, dy] = [0, 0];
+  const before = await saveCircuit(page);
+  // the tube above port 4 of the valve, the port itself, the name of the cylinder
+  for (const [x, y] of [
+    [67.5, 70],
+    [67.5, 77.5],
+    [62, 35],
+  ] as const) {
+    await page.keyboard.press('Control+a');
+    await drag(page, [x + dx, y + dy], [x + dx + 20, y + dy + 10]);
+    [dx, dy] = [dx + 20, dy + 10];
+    const after = await saveCircuit(page);
+    expect(after.parts).toEqual(
+      before.parts.map((p: { x: number; y: number }) => ({ ...p, x: p.x + dx, y: p.y + dy })),
+    );
+    expect(after.lines).toHaveLength(2);
+  }
 });

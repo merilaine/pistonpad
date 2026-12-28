@@ -13,20 +13,19 @@ import {
 } from '../../circuit/edit.ts';
 import { completeLinks } from '../../circuit/links.ts';
 import { keepMarks } from '../../circuit/marks.ts';
-import { fitsDomain, partBox } from '../../circuit/parts.ts';
+import { fitsDomain } from '../../circuit/parts.ts';
 import {
   addSheet,
   emptyCircuit,
   onSheet,
   type PlacedSheet,
   removeSheet,
-  sheetAt,
   sheetOfId,
   sheetsOf,
 } from '../../circuit/sheet.ts';
 import type { Circuit } from '../../circuit/types.ts';
 import { keepCircuit, type SavedCircuit } from '../../files/browser.ts';
-import { GRID_MM, joinBoxes, type Point, snap } from '../../geometry.ts';
+import { GRID_MM, type Point } from '../../geometry.ts';
 import type { MessageKey } from '../../i18n/index.ts';
 import { usePrefs } from './prefs.ts';
 
@@ -75,7 +74,7 @@ interface EditorState {
   readonly renaming: string | null;
   /** A part that a list points to: it lights up on the sheet */
   readonly shown: string | null;
-  /** Part from the library that follows the mouse */
+  /** Part from the library, one of "My parts" or PASTED: it follows the mouse */
   readonly placing: string | null;
   /** Cylinder the new limit switch belongs to */
   readonly placingFor: string | null;
@@ -274,23 +273,6 @@ export const copySelection = (): boolean => {
   return true;
 };
 
-/** Shift that brings the middle of the copied things to a place on the sheet */
-const stepTo = (clip: Clip, at: Point | undefined): Point => {
-  const beside = { x: 2 * GRID_MM, y: 2 * GRID_MM };
-  const box = joinBoxes([
-    ...clip.parts.map(partBox),
-    ...clip.figures.map((f) => ({ x0: f.x, y0: f.y, x1: f.x + f.w, y1: f.y + f.h })),
-  ]);
-  if (!box) return beside;
-  const from = sheetOfId(get().circuit, sheetAt(get().circuit, box.x0));
-  const sheet = currentSheet();
-  // copied on another sheet: the same place on this one
-  if (!at) return from.id === sheet.id ? beside : { x: sheet.x - from.x, y: 0 };
-  const step = { x: snap(at.x - (box.x0 + box.x1) / 2, GRID_MM), y: snap(at.y - (box.y0 + box.y1) / 2, GRID_MM) };
-  // the mouse still stands on what was copied: the copy must not hide it
-  return Math.hypot(step.x, step.y) < 4 * GRID_MM ? beside : step;
-};
-
 const put = (clip: Clip, step: Point): void => {
   let ids: string[] = [];
   change((s) => {
@@ -299,14 +281,15 @@ const put = (clip: Clip, step: Point): void => {
   set({ selection: ids, tool: 'select' });
 };
 
-export const pasteClip = (at?: Point): void => {
+/** Copied things that follow the mouse until a click puts them down, see "placing" */
+export const PASTED = 'clip';
+
+export const pasteClip = (): void => {
   const { clip, circuit } = get();
   if (!clip) return say('clipboardEmpty');
   // air parts do not go to a hydraulic circuit and the other way round
   if (!clip.parts.every((p) => fitsDomain(p.type, circuit.domain))) return say('cannotMix');
-  put(clip, stepTo(clip, at));
-  const { selection } = get();
-  set({ clip: copyItems(get().circuit, new Set(selection)) });
+  set({ placing: PASTED, placingFor: null, placingName: null, tool: 'select', selection: [] });
 };
 
 export const duplicateSelection = (): void => {

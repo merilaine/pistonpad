@@ -27,8 +27,18 @@ import type { Circuit, LineEnd, PlacedPart } from '../../circuit/types.ts';
 import { wireUnder } from '../../circuit/wires.ts';
 import { type Box, boxOf, type Point, round, snap, transformPoint } from '../../geometry.ts';
 import { Items } from '../common/Items.tsx';
-import { rememberMouse } from '../state/clipboard.ts';
-import { change, preview, say, select, setDialog, settle, setView, useEditor, type View } from '../state/editor.ts';
+import {
+  change,
+  PASTED,
+  preview,
+  say,
+  select,
+  setDialog,
+  settle,
+  setView,
+  useEditor,
+  type View,
+} from '../state/editor.ts';
 import { addPicture, insertFile } from '../state/files.ts';
 import { ownPlacing, placeOwn, shiftTo } from '../state/ownParts.ts';
 import { usePrefs } from '../state/prefs.ts';
@@ -96,6 +106,8 @@ export const Sheet = () => {
   const moved = useRef(false);
   const touches = useRef(new Map<number, Point>());
   const placeStart = useRef<Point | null>(null);
+  /** Last place of the mouse over the sheet, in the window. A finger leaves none */
+  const lastMouse = useRef<Point | null>(null);
   /** When the last part was put down */
   const placedAt = useRef({ part: '', timeMs: 0 });
 
@@ -120,7 +132,7 @@ export const Sheet = () => {
   const [frame, setFrame] = useState<Box | null>(null);
   /** Position of the mark that is being dragged */
   const [ghost, setGhost] = useState<Point | null>(null);
-  const [context, setContext] = useState<{ x: number; y: number; at: Point; on: ContextTarget } | null>(null);
+  const [context, setContext] = useState<{ x: number; y: number; on: ContextTarget } | null>(null);
   const [writing, setWriting] = useState<string | null>(null);
   const [menu, setMenu] = useState<{
     part: string;
@@ -129,6 +141,18 @@ export const Sheet = () => {
     y: number;
     avoid: Avoid;
   } | null>(null);
+
+  // lines between selected parts are shown as selected too: they are copied together
+  const chosen = useMemo(() => {
+    const ids = new Set(selection);
+    if (selection.length > 1) {
+      const clip = copyItems(circuit, ids);
+      for (const item of [...clip.lines, ...clip.nodes]) ids.add(item.id);
+    }
+    return ids;
+  }, [circuit, selection]);
+  /** Several things are chosen and there is something among them that can be moved */
+  const isMany = selection.length > 1 && [...circuit.parts, ...circuit.figures].some((i) => chosen.has(i.id));
 
   const { svg, toSheet, pointOver, space, panning, setPanning } = useSheetView();
 
@@ -165,7 +189,7 @@ export const Sheet = () => {
       placeStart.current = null;
       return;
     }
-    const over = (e: PointerEvent): Point | null => {
+    const over = (e: Pick<PointerEvent, 'clientX' | 'clientY'>): Point | null => {
       const p = pointOver(e.clientX, e.clientY);
       if (!p) return null;
       const s = usePrefs.getState().snap ? usePrefs.getState().gridMm : 0;
@@ -173,9 +197,18 @@ export const Sheet = () => {
     };
     const move = (e: PointerEvent): void => {
       placeStart.current ??= { x: e.clientX, y: e.clientY };
-      setGhost(over(e));
+      const at = over(e);
+      if (at && e.pointerType !== 'touch') lastMouse.current = { x: e.clientX, y: e.clientY };
+      setGhost(at);
     };
+    // copied things hang on the mouse at once, before it moves
+    if (placing === PASTED) {
+      if (lastMouse.current) setGhost(over({ clientX: lastMouse.current.x, clientY: lastMouse.current.y }));
+      else say('pasteWhere');
+    }
     const up = (e: PointerEvent): void => {
+      // the wheel button and the space bar move the sheet, the right button puts nothing down
+      if (e.button !== 0 || space.current) return;
       const at = over(e);
       const start = placeStart.current;
       if (at) {
@@ -208,7 +241,7 @@ export const Sheet = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
     };
-  }, [placing, pointOver]);
+  }, [placing, pointOver, space]);
 
   // ---- connecting ---------------------------------------------------------
   const findAnchor = (p: Point, from?: Anchor): Anchor | undefined => {
@@ -251,8 +284,23 @@ export const Sheet = () => {
   const toggled = (id: string): readonly string[] =>
     selection.includes(id) ? selection.filter((i) => i !== id) : [...selection, id];
 
+  /** What is under the mouse when it belongs to several chosen things: all of them are dragged by it, a wire or a name too */
+  const heldBy = (p: Point): string | undefined => {
+    if (tool !== 'select' || !isMany) return undefined;
+    const mark = prefs.partNames ? hitMark(circuit, p, 1.2) : undefined;
+    const named = prefs.partNames ? hitName(circuit, p) : undefined;
+    const found =
+      hitPart(circuit, p) ?? named ?? mark?.cylinder ?? hitNode(circuit, p, near) ?? hitLine(circuit, p, near)?.line;
+    const id = (found ?? hitFigure(circuit, p, near * 0.6))?.id;
+    return id && chosen.has(id) ? id : undefined;
+  };
+
   const down = (e: ReactPointerEvent<SVGSVGElement>): void => {
-    if (placing) return;
+    if (placing) {
+      if (e.button !== 1 && !space.current) return;
+      drag.current = { kind: 'pan', x: e.clientX, y: e.clientY, view };
+      return setPanning(true);
+    }
     setMenu(null);
     setContext(null);
     (document.activeElement as HTMLElement | null)?.blur();
@@ -299,6 +347,11 @@ export const Sheet = () => {
       useEditor.setState({ tool: 'select', selection: [id] });
       setWriting(id);
       e.preventDefault();
+      return;
+    }
+    const held = e.shiftKey || e.altKey ? undefined : heldBy(p);
+    if (held) {
+      drag.current = { kind: 'move', from: circuit, start: p, ids: new Set(selection), click: held };
       return;
     }
     const port = hitPort(circuit, p, near, allowed);
@@ -363,7 +416,7 @@ export const Sheet = () => {
   };
 
   const move = (e: ReactPointerEvent<SVGSVGElement>): void => {
-    if (placing) return;
+    if (placing && drag.current?.kind !== 'pan') return;
     const p = toSheet(e.clientX, e.clientY);
     if (e.pointerType === 'touch' && touches.current.has(e.pointerId)) {
       const before = [...touches.current.values()];
@@ -386,7 +439,7 @@ export const Sheet = () => {
     }
     if (e.pointerType !== 'touch') {
       setMouse(p);
-      rememberMouse(p);
+      lastMouse.current = { x: e.clientX, y: e.clientY };
     }
     const d = drag.current;
     if (wire) {
@@ -541,13 +594,16 @@ export const Sheet = () => {
     if (!found) select([]);
     const r = svg.current?.getBoundingClientRect();
     setMenu(null);
-    setContext({ x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0), at: p, on });
+    setContext({ x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0), on });
   };
 
   // ---- what to highlight --------------------------------------------------
   const free = editing && tool === 'select' && !wire && !placing && !drag.current;
+  const isHolding = free && mouse !== null && heldBy(mouse) !== undefined;
   const hovered =
-    editing && mouse && !placing && !panning ? hitPort(circuit, mouse, near, wire ? undefined : allowed) : undefined;
+    editing && mouse && !placing && !panning && !isHolding
+      ? hitPort(circuit, mouse, near, wire ? undefined : allowed)
+      : undefined;
   const hoveredPart = free && mouse ? (hitPart(circuit, mouse, 2) ?? overHandles(circuit, mouse)) : undefined;
   const hoveredMark = free && mouse && prefs.partNames ? hitMark(circuit, mouse, 1.2) : undefined;
   const along = hoveredMark?.cylinder ?? (drag.current?.kind === 'mark' ? drag.current.cylinder : undefined);
@@ -571,17 +627,8 @@ export const Sheet = () => {
     const own = ghost && ownPlacing(placing);
     if (!own) return undefined;
     const lines = own.lines.flatMap((l) => lineItems(own, l.id));
-    return { shift: shiftTo(own, ghost), items: [...lines, ...own.parts.flatMap(partPaths)] };
+    return { shift: shiftTo(own, ghost), items: [...lines, ...own.parts.flatMap(partPaths)], own };
   }, [ghost, placing]);
-  // lines between selected parts are shown as selected too: they are copied together
-  const chosen = useMemo(() => {
-    const ids = new Set(selection);
-    if (selection.length > 1) {
-      const clip = copyItems(circuit, ids);
-      for (const item of [...clip.lines, ...clip.nodes]) ids.add(item.id);
-    }
-    return ids;
-  }, [circuit, selection]);
   const outside = useMemo(() => partsOutside(circuit, sheet), [circuit, sheet]);
   const wireMedium = wire ? mediumOf(circuit, wire.from) : undefined;
   const joined = useMemo(() => {
@@ -605,13 +652,15 @@ export const Sheet = () => {
 
   const cursor = panning
     ? 'grab'
-    : placing || connecting || tool !== 'select' || hovered || wire
-      ? 'crosshair'
-      : along
-        ? along.rotation % 180 === 0
-          ? 'ew-resize'
-          : 'ns-resize'
-        : 'default';
+    : isHolding || (drag.current?.kind === 'move' && moved.current)
+      ? 'move'
+      : placing || connecting || tool !== 'select' || hovered || wire
+        ? 'crosshair'
+        : along
+          ? along.rotation % 180 === 0
+            ? 'ew-resize'
+            : 'ns-resize'
+          : 'default';
   const renaming = useEditor((s) => s.renaming);
   const renamed = circuit.parts.find((q) => q.id === renaming);
   const written = writing ? circuit.figures.find((f) => f.id === writing) : undefined;
@@ -630,7 +679,6 @@ export const Sheet = () => {
         onPointerCancel={up}
         onPointerLeave={() => {
           setMouse(null);
-          rememberMouse(null);
         }}
         onDoubleClick={twice}
         onContextMenu={openContext}
@@ -769,10 +817,16 @@ export const Sheet = () => {
               />
             ))}
           {placing && ghost && (
-            <g opacity="0.55">
+            <g className="ghost" opacity={ownGhost ? 0.8 : 0.55}>
               {ownGhost ? (
                 <g transform={`translate(${ownGhost.shift.x} ${ownGhost.shift.y})`}>
                   <Items items={ownGhost.items} ink="var(--accent)" />
+                  {ownGhost.own.nodes.map((n) => (
+                    <circle key={n.id} cx={n.x} cy={n.y} r="0.8" fill="var(--accent)" />
+                  ))}
+                  {ownGhost.own.figures.map((f) => (
+                    <FigureView key={f.id} figure={f} selected={false} hidden={false} />
+                  ))}
                 </g>
               ) : (
                 <Items

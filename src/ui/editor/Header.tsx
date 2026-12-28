@@ -80,7 +80,7 @@ const useMenus = (): readonly { readonly key: MessageKey; readonly items: readon
           line: true,
         },
         { key: 'copy', hotkey: 'Ctrl+C', run: copySelection, off },
-        { key: 'paste', hotkey: 'Ctrl+V', run: () => pasteClip(), off },
+        { key: 'paste', hotkey: 'Ctrl+V', run: pasteClip, off },
         { key: 'duplicate', hotkey: 'Ctrl+D', run: duplicateSelection, off },
         { key: 'delete', hotkey: 'Delete', run: removeSelection, off },
         { key: 'rotate', hotkey: 'R', run: turnSelection, off, line: true },

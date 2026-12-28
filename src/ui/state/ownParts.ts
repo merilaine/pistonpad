@@ -1,11 +1,11 @@
 import { boundsOf, freeShift } from '../../circuit/arrange.ts';
-import { copyItems, newId, pasteItems } from '../../circuit/edit.ts';
+import { type Clip, copyItems, newId, pasteItems } from '../../circuit/edit.ts';
 import { fitsDomain } from '../../circuit/parts.ts';
 import { addSheet, emptyCircuit, onSheet, sheetsOf } from '../../circuit/sheet.ts';
 import type { Circuit } from '../../circuit/types.ts';
 import { readText, writeCircuit } from '../../files/pstn.ts';
 import { GRID_MM, type Point, snap } from '../../geometry.ts';
-import { change, currentSheet, say, showSheet, useEditor } from './editor.ts';
+import { change, currentSheet, PASTED, say, showSheet, useEditor } from './editor.ts';
 import { type Prefs, setPrefs, usePrefs } from './prefs.ts';
 
 /* "My parts": a valve that was set up, or a whole piece of a circuit, kept in this browser to be used again */
@@ -27,8 +27,17 @@ export const circuitOfOwn = (part: OwnPart): Circuit | undefined => {
   return circuit;
 };
 
-/** The part that follows the mouse now, when it is one of the user's own */
+const pieces = new WeakMap<Clip, Circuit>();
+const circuitOfClip = (clip: Clip): Circuit => {
+  const known = pieces.get(clip) ?? { ...emptyCircuit('pneumatic', '', 'en'), ...clip };
+  pieces.set(clip, known);
+  return known;
+};
+
+/** The piece of a circuit that follows the mouse now: copied things or one of the user's own parts */
 export const ownPlacing = (placing: string | null): Circuit | undefined => {
+  const { clip } = useEditor.getState();
+  if (placing === PASTED) return clip ? circuitOfClip(clip) : undefined;
   if (!placing?.startsWith(PREFIX)) return undefined;
   const part = usePrefs.getState().ownParts.find((p) => PREFIX + p.id === placing);
   return part && circuitOfOwn(part);

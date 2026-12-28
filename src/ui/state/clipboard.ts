@@ -1,4 +1,3 @@
-import type { Point } from '../../geometry.ts';
 import { pasteClip, useEditor } from './editor.ts';
 import { addPicture } from './files.ts';
 import { isRunning } from './run.ts';
@@ -15,12 +14,6 @@ const WAIT_MS = 80;
 /** true from copying a part until the window is left: nothing newer can be in the clipboard */
 let isFresh = false;
 let waiting = 0;
-let mouse: Point | null = null;
-
-/** Place of the mouse on the sheet: Ctrl+V puts the copy there */
-export const rememberMouse = (at: Point | null): void => {
-  mouse = at;
-};
 
 const canEdit = (target: EventTarget | null): boolean => {
   const s = useEditor.getState();
@@ -28,12 +21,10 @@ const canEdit = (target: EventTarget | null): boolean => {
   return !typing && s.screen === 'editor' && s.editing && !isRunning() && !s.dialog && !s.valveOf;
 };
 
-const pasteOwn = (): void => pasteClip(mouse ?? undefined);
-
 /** Ctrl+V was pressed */
 export const expectPaste = (): void => {
   clearTimeout(waiting);
-  waiting = window.setTimeout(pasteOwn, WAIT_MS);
+  waiting = window.setTimeout(pasteClip, WAIT_MS);
 };
 
 export const markFresh = (): void => {
@@ -46,7 +37,7 @@ const onPaste = (e: ClipboardEvent): void => {
   e.preventDefault();
   const picture = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
   if (picture && !(isFresh && useEditor.getState().clip)) void addPicture(picture);
-  else pasteOwn();
+  else pasteClip();
 };
 
 const onCopy = (e: ClipboardEvent): void => {

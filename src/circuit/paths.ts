@@ -4,7 +4,7 @@ import { linePoints } from './edit.ts';
 import { type Net, netsOf, portKey } from './nets.ts';
 import { portsOf } from './parts.ts';
 import { type DrawItem, text, thin } from './shapes.ts';
-import { sheetAt } from './sheet.ts';
+import { sheetAt, sheetsOf } from './sheet.ts';
 import type { Circuit, PlacedPart } from './types.ts';
 
 /*
@@ -19,7 +19,13 @@ interface Column {
   readonly x: number;
   /** Upper line the path hangs on */
   readonly top: number;
+  readonly sheet: string;
+  /** Circuits one under another stand in different rows, circuits side by side share one */
+  row: number;
 }
+
+/** Upper lines closer than this belong to one row of circuits */
+const ROW_MM = 40;
 
 const netsWith = (circuit: Circuit, nets: readonly Net[], type: string): Net[] => {
   const keys = new Set(
@@ -28,22 +34,39 @@ const netsWith = (circuit: Circuit, nets: readonly Net[], type: string): Net[] =
   return nets.filter((n) => n.lines.length > 0 && n.ends.some((e) => keys.has(e)));
 };
 
-const heights = (circuit: Circuit, net: Net): number[] =>
-  net.lines.flatMap((l) => linePoints(circuit, l)).map((p) => p.y);
+/** Heights of a net on one sheet: it can go on at another one */
+const heights = (circuit: Circuit, net: Net, sheet: string): number[] =>
+  net.lines
+    .flatMap((l) => linePoints(circuit, l))
+    .filter((p) => sheetAt(circuit, p.x) === sheet)
+    .map((p) => p.y);
 
 const columnsOf = (circuit: Circuit, nets: readonly Net[]): Column[] => {
   const found: Column[] = [];
   for (const net of netsWith(circuit, nets, PLUS)) {
     const ends = new Set(net.ends);
-    const top = Math.min(...heights(circuit, net));
+    const own: Column[] = [];
     for (const part of circuit.parts) {
       for (const port of portsOf(part)) {
         if (port.medium !== 'electric' || port.dir !== 'u' || !ends.has(portKey(part.id, port.id))) continue;
-        if (!found.some((c) => Math.abs(c.x - port.x) < 0.5)) found.push({ x: port.x, top });
+        if (own.some((c) => Math.abs(c.x - port.x) < 0.5)) continue;
+        const sheet = sheetAt(circuit, port.x);
+        own.push({ x: port.x, top: Math.min(port.y, ...heights(circuit, net, sheet)), sheet, row: 0 });
       }
     }
+    found.push(...own);
   }
-  return found.toSorted((a, b) => a.x - b.x);
+  const sheets = sheetsOf(circuit).map((s) => s.id);
+  for (const sheet of sheets) {
+    let [row, first] = [0, Number.NEGATIVE_INFINITY];
+    for (const column of found.filter((c) => c.sheet === sheet).toSorted((a, b) => a.top - b.top)) {
+      if (column.top - first > ROW_MM) [row, first] = [row + 1, column.top];
+      column.row = row;
+    }
+  }
+  return found.toSorted(
+    (a, b) => sheets.indexOf(a.sheet) - sheets.indexOf(b.sheet) || a.row - b.row || a.x - b.x || a.top - b.top,
+  );
 };
 
 type Kind = 'make' | 'break';
@@ -75,12 +98,13 @@ export const pathItems = (
   if (columns.length === 0) return [];
   const out = columns.flatMap((c, i) => (show.paths && here(c.x) ? [number(c.x, c.top - 2.2, i + 1, 2.9)] : []));
   if (!show.tables) return out;
-  const numberAt = (x: number): number => {
-    let best = 0;
-    columns.forEach((c, i) => {
-      if (Math.abs(c.x - x) < Math.abs((columns[best]?.x ?? 0) - x)) best = i;
-    });
-    return best + 1;
+  /** The path a contact stands in: of the circuit right above it, not of another one on the sheet */
+  const numberAt = ({ x, y }: PlacedPart): number => {
+    const onIt = columns.filter((c) => c.sheet === sheetAt(circuit, x));
+    const row = Math.max(0, ...onIt.filter((c) => c.top <= y).map((c) => c.row));
+    const same = onIt.filter((c) => c.row === row);
+    const [best] = (same.length > 0 ? same : columns).toSorted((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x));
+    return best ? columns.indexOf(best) + 1 : 1;
   };
   const contacts = circuit.parts.filter(isContact);
   const zero = netsWith(circuit, nets, ZERO);
@@ -91,21 +115,17 @@ export const pathItems = (
     const list = (kind: Kind): number[] =>
       own
         .filter((c) => kindsOf(c.type).includes(kind))
-        .map((c) => numberAt(c.x))
+        .map(numberAt)
         .toSorted((a, b) => a - b);
     const [breaks, makes] = [list('break'), list('make')];
     const rows = Math.max(breaks.length, makes.length);
     const { x } = relay;
     if (!here(x)) continue;
-    // under the 0 V line of the same sheet
+    // under the 0 V line the relay hangs on
+    const keys = new Set(portsOf(relay).map((q) => portKey(relay.id, q.id)));
     const floor = Math.max(
       -1,
-      ...zero.flatMap((n) =>
-        n.lines
-          .flatMap((l) => linePoints(circuit, l))
-          .filter((p) => sheetAt(circuit, p.x) === sheetAt(circuit, x))
-          .map((p) => p.y),
-      ),
+      ...zero.filter((n) => n.ends.some((e) => keys.has(e))).flatMap((n) => heights(circuit, n, sheetAt(circuit, x))),
     );
     // relays one above another share a column: their tables stand one under another
     const start = Math.max(floor, relay.y + 7.5, ...used.filter((_, i) => i % 2 === 1 && used[i - 1] === x)) + 2.5;

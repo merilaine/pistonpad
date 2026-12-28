@@ -1,5 +1,4 @@
 import { valveOf } from '../../circuit/parts.ts';
-import type { Point } from '../../geometry.ts';
 import { type MenuItem, MenuList } from '../common/MenuList.tsx';
 import {
   copySelection,
@@ -23,15 +22,12 @@ export type ContextTarget = 'part' | 'line' | 'figure' | 'sheet';
 export const ContextMenu = ({
   x,
   y,
-  at,
   on,
   onClose,
   onWrite,
 }: {
   readonly x: number;
   readonly y: number;
-  /** Place on the sheet where the button was pressed: copies are pasted there */
-  readonly at: Point;
   readonly on: ContextTarget;
   readonly onClose: () => void;
   readonly onWrite: (figure: string) => void;
@@ -46,7 +42,7 @@ export const ContextMenu = ({
   const part = circuit.parts.find((p) => p.id === id);
   const figure = circuit.figures.find((f) => f.id === id);
 
-  const paste: MenuItem = { key: 'paste', hotkey: 'Ctrl+V', run: () => pasteClip(at), off: !canPaste };
+  const paste: MenuItem = { key: 'paste', hotkey: 'Ctrl+V', run: pasteClip, off: !canPaste };
   const remove: MenuItem = { key: 'delete', hotkey: 'Delete', run: removeSelection, line: true };
   const copies: readonly MenuItem[] = [
     { key: 'copy', hotkey: 'Ctrl+C', run: copySelection, line: single && on !== 'line' },
