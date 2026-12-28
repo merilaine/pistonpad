@@ -20,7 +20,7 @@
     {"id":"pmy3je6g7c6m","type":"el.make-contact","x":220,"y":72.5,"rotation":0,"mirrored":false,"name":"K1","fields":{}},
     {"id":"pmy3je6g7di5","type":"el.valve-solenoid","x":220,"y":105,"rotation":0,"mirrored":false,"name":"1M1","fields":{"coilV":0}},
     {"id":"pmy3je6g7e7v","type":"el.limit-switch-with-roller-make","x":260,"y":72.5,"rotation":0,"mirrored":false,"name":"1B1","fields":{"positionPct":100,"actsOn":0}},
-    {"id":"pmy3je6g7f2i","type":"el.indicator-light","x":260,"y":105,"rotation":0,"mirrored":false,"name":"H1","fields":{"coilV":0}}
+    {"id":"pmy3je6g7f2i","type":"el.indicator-light","x":260,"y":105,"rotation":0,"mirrored":false,"name":"H1","fields":{"coilV":0,"lampColour":2}}
   ],
   "nodes": [
     {"id":"nmy3je6gckvc","medium":"air","x":70,"y":100},

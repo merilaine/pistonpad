@@ -9,9 +9,19 @@ import { download } from '../../files/download.ts';
 import { FONT_FILES, fontsOf } from '../../files/fonts.ts';
 import type { PdfInput } from '../../files/pdf.ts';
 import { EXTENSION, fileName, type ReadResult, readText, writeCircuit, writeCollection } from '../../files/pstn.ts';
-import { circuitSvg, grafcetSvg } from '../../files/svg.ts';
+import { circuitSvg, grafcetSvg, programSvg } from '../../files/svg.ts';
 import type { MessageKey } from '../../i18n/index.ts';
-import { change, currentSheet, isChart, openCircuit, saveNow, say, select, useEditor } from './editor.ts';
+import {
+  change,
+  currentSheet,
+  isChart,
+  openCircuit,
+  programModule,
+  saveNow,
+  say,
+  select,
+  useEditor,
+} from './editor.ts';
 import { insertCircuit } from './ownParts.ts';
 import { usePrefs } from './prefs.ts';
 import { diagramOf, shownTracks, useRun } from './run.ts';
@@ -41,9 +51,12 @@ const drawOptions = (): DrawOptions => {
   };
 };
 
-export const saveFile = (): void => {
-  const { circuit } = useEditor.getState();
+/** One circuit as a .pstn file, without opening it */
+export const downloadCircuit = (circuit: Circuit): void =>
   download(writeCircuit(circuit), fileName(nameOf(circuit), EXTENSION), 'application/json');
+
+export const saveFile = (): void => {
+  downloadCircuit(useEditor.getState().circuit);
   void saveNow();
   say('saved');
 };
@@ -122,6 +135,8 @@ const svgText = async (): Promise<string> => {
   );
   const style = `<style>${(await Promise.all(faces)).join('')}</style>`;
   if (isChart()) return grafcetSvg(circuit, usePrefs.getState().lang, style);
+  const module = programModule();
+  if (module) return programSvg(circuit, module, usePrefs.getState().lang, style);
   return circuitSvg(circuit, drawOptions(), style, currentSheet());
 };
 

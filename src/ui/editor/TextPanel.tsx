@@ -7,6 +7,7 @@ import { Choice } from '../common/Choice.tsx';
 import { ColourChoice, useColours } from '../common/ColourChoice.tsx';
 import { NumberInput } from '../common/NumberInput.tsx';
 import { SizeInput } from '../common/SizeInput.tsx';
+import { useKeyNames } from '../state/keys.ts';
 import { useT } from '../state/text.ts';
 import { restyle } from '../state/texts.ts';
 
@@ -42,6 +43,7 @@ const ALIGNS: readonly (readonly [TextAlign, MessageKey, string])[] = [
 /** Everything that can be changed in a text on the sheet */
 export const TextPanel = ({ figure, russian }: { readonly figure: Figure; readonly russian: boolean }) => {
   const t = useT();
+  const keyName = useKeyNames();
   const lines = useColours(LINE_COLOURS);
   const fills = useColours(FILL_COLOURS);
   const style = figure.style ?? {};
@@ -82,7 +84,7 @@ export const TextPanel = ({ figure, russian }: { readonly figure: Figure; readon
               type="button"
               aria-pressed={style[key] ?? false}
               aria-label={t(name)}
-              title={hotkey ? `${t(name)}  ${hotkey}` : t(name)}
+              title={hotkey ? `${t(name)}  ${keyName(hotkey)}` : t(name)}
               onClick={() => set({ [key]: !style[key] })}
             >
               {(russian ? LETTERS : LATIN)[letter]}

@@ -21,7 +21,27 @@ const NAMES: readonly (readonly [file: string, name: Translated])[] = [
       et: 'Kaks silindrit ja GRAFCET',
     },
   ],
+  [
+    'logic-module',
+    {
+      en: 'Cylinder that waits for 2 seconds',
+      ru: 'Цилиндр с выдержкой 2 с',
+      et: 'Silinder, mis ootab 2 sekundit',
+    },
+  ],
+  [
+    'pressure-control',
+    {
+      en: 'Pressure held by a PI controller',
+      ru: 'Давление держит ПИ-регулятор',
+      et: 'Rõhku hoiab PI-regulaator',
+    },
+  ],
   ['hydraulic-lift', { en: 'Hydraulic lift', ru: 'Гидравлический подъёмник', et: 'Hüdrauliline tõstuk' }],
+  [
+    'electrohydraulic-press',
+    { en: 'Electrohydraulic press', ru: 'Электрогидравлический пресс', et: 'Elektrohüdrauliline press' },
+  ],
   ['motor-starter', { en: 'Motor starter', ru: 'Пускатель мотора', et: 'Mootori käiviti' }],
 ];
 

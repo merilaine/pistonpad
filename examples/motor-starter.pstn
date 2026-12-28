@@ -19,7 +19,7 @@
     {"id":"pmy3njzy7b9p","type":"el.make-contact","x":205,"y":85,"rotation":0,"mirrored":false,"name":"KM1","fields":{}},
     {"id":"pmy3njzy7cwu","type":"el.contactor-coil","x":190,"y":110,"rotation":0,"mirrored":false,"name":"KM1","fields":{"coilV":0}},
     {"id":"pmy3njzy7d1e","type":"el.make-contact","x":235,"y":40,"rotation":0,"mirrored":false,"name":"KM1","fields":{}},
-    {"id":"pmy3njzy7esj","type":"el.indicator-light","x":235,"y":110,"rotation":0,"mirrored":false,"name":"H1","fields":{"coilV":0}},
+    {"id":"pmy3njzy7esj","type":"el.indicator-light","x":235,"y":110,"rotation":0,"mirrored":false,"name":"H1","fields":{"coilV":0,"lampColour":2}},
     {"id":"pmy3nk00m1nxf","type":"el.wire-mark","x":60,"y":132.5,"rotation":0,"mirrored":false,"name":"","fields":{}},
     {"id":"pmy3nk00n1o6v","type":"el.wire-mark","x":67.5,"y":132.5,"rotation":0,"mirrored":false,"name":"","fields":{}},
     {"id":"pmy3nk00o1pk3","type":"el.wire-mark","x":75,"y":132.5,"rotation":0,"mirrored":false,"name":"","fields":{}},

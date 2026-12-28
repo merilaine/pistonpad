@@ -1,4 +1,5 @@
 import { isContinuation } from '../catalog/links.ts';
+import { isModule } from '../catalog/module.ts';
 import { cylinderOf, isCoilOfValve, solenoidSides, watchesRod } from '../circuit/links.ts';
 import { portLabels, sameNamed } from '../circuit/names.ts';
 import { endKey, portKey } from '../circuit/nets.ts';
@@ -34,7 +35,11 @@ export type ProblemKind =
   | 'sensorWithoutCylinder'
   | 'grafcetAndCoil'
   | 'grafcetUnknown'
-  | 'grafcetStays';
+  | 'grafcetStays'
+  | 'moduleEmpty'
+  | 'moduleInput'
+  | 'moduleOutput'
+  | 'moduleUnused';
 
 export interface Problem {
   readonly kind: ProblemKind;
@@ -128,7 +133,18 @@ export const findProblems = (circuit: Circuit, title: (part: PlacedPart) => stri
     // and of the mains only those phases are used that are needed
     const loose = electric
       .filter((p) => !MAINS.test(p.type) && p.type !== 'el.terminal')
-      .map((p) => ({ part: p, ports: openPorts(p, (port) => port !== 'PE') }))
+      // most terminals of a module stay free, but it needs its supply
+      .map((p) => ({
+        part: p,
+        // the third terminal of a proportional solenoid tells where the spool is: it can stay free
+        ports: openPorts(
+          p,
+          (port) =>
+            port !== 'PE' &&
+            (p.type !== 'el.proportional-valve-solenoid' || port !== 'n3') &&
+            (!isModule(p.type) || port === '+' || port === '-'),
+        ),
+      }))
       .filter((l) => l.ports.length > (l.part.type.includes('changeover') ? 1 : 0));
     report(
       'openWire',
@@ -172,6 +188,36 @@ export const findProblems = (circuit: Circuit, title: (part: PlacedPart) => stri
     if (lost.length > 0) out.push({ kind: 'grafcetUnknown', parts: [], names: lost });
     const stays = circuit.grafcet.steps.flatMap((s, i) => (s.when.terms.length === 0 ? [String(i + 1)] : []));
     if (stays.length > 0) out.push({ kind: 'grafcetStays', parts: [], names: stays });
+  }
+
+  for (const module of parts.filter((p) => isModule(p.type))) {
+    const blocks = module.program?.blocks ?? [];
+    const isWired = (terminal: string): boolean => joined.has(portKey(module.id, terminal));
+    const tell = (kind: ProblemKind, terminals: readonly string[]): void => {
+      if (terminals.length > 0)
+        out.push({ kind, parts: [module.id], names: [title(module), [...new Set(terminals)].join(', ')] });
+    };
+    if (blocks.length === 0) {
+      report('moduleEmpty', [module]);
+      continue;
+    }
+    const own = (type: 'I' | 'Q' | 'AI' | 'AQ'): string[] =>
+      blocks.filter((b) => b.type === type).map((b) => `${type}${b.n}`);
+    tell(
+      'moduleInput',
+      [...own('I'), ...own('AI')].filter((t) => !isWired(t)),
+    );
+    tell(
+      'moduleOutput',
+      [...own('Q'), ...own('AQ')].filter((t) => !isWired(t)),
+    );
+    const known = new Set([...own('I'), ...own('Q'), ...own('AI'), ...own('AQ')]);
+    tell(
+      'moduleUnused',
+      portsOf(module)
+        .map((p) => p.id)
+        .filter((t) => /^A?[IQ]/.test(t) && isWired(t) && !known.has(t)),
+    );
   }
 
   const relays = new Set(parts.filter((p) => isRelay(p.type)).map((p) => p.name));

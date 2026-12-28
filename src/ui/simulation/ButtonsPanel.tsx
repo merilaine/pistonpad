@@ -64,20 +64,10 @@ export const ButtonsPanel = () => {
   if (buttons.length === 0) return null;
   return (
     <section className="buttons" aria-label={t('buttonsPanel')}>
-      {/* biome-ignore lint/a11y/useSemanticElements: two buttons that choose how a click works */}
-      <div className="switch" role="group" aria-label={t('buttonsMode')}>
-        {(['hold', 'press'] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            aria-pressed={mode === m}
-            title={t(m === 'hold' ? 'buttonsHoldText' : 'buttonsPressText')}
-            onClick={() => setPrefs({ buttonsMode: m })}
-          >
-            {t(m === 'hold' ? 'buttonsHold' : 'buttonsPress')}
-          </button>
-        ))}
-      </div>
+      <p className="buttons-title">
+        <b>{t('buttonsTitle')}</b>
+        <span>{t('buttonsHow')}</span>
+      </p>
       <div className="buttons-list">
         {buttons.map((b, i) => {
           const isPair = buttons.some((o) => o !== b && o.part.id === b.part.id);
@@ -106,12 +96,41 @@ export const ButtonsPanel = () => {
               onBlur={() => up(b)}
               onContextMenu={(e) => e.preventDefault()}
             >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                aria-hidden="true"
+              >
+                <circle cx="10" cy="10" r="8.4" />
+                <circle cx="10" cy="10" r="4.6" fill={isOn ? 'currentColor' : 'none'} />
+              </svg>
               {side}
               {b.part.name || partTitle(b.part, lang)}
               {i < 9 && <kbd>{i + 1}</kbd>}
             </button>
           );
         })}
+      </div>
+      <div className="buttons-mode">
+        <span>{t('buttonsClick')}</span>
+        {/* biome-ignore lint/a11y/useSemanticElements: two buttons that choose how a click works */}
+        <div className="switch" role="group" aria-label={t('buttonsMode')}>
+          {(['hold', 'press'] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={mode === m}
+              title={t(m === 'hold' ? 'buttonsHoldText' : 'buttonsPressText')}
+              onClick={() => setPrefs({ buttonsMode: m })}
+            >
+              {t(m === 'hold' ? 'buttonsHold' : 'buttonsPress')}
+            </button>
+          ))}
+        </div>
       </div>
     </section>
   );

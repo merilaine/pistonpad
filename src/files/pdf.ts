@@ -16,6 +16,8 @@ import { type DiagramDrawing, NAMES_MM } from '../circuit/diagram.ts';
 import { drawCircuit } from '../circuit/draw.ts';
 import { grafcetItems, layoutGrafcet } from '../circuit/grafcet.ts';
 import { formatNumber } from '../circuit/labels.ts';
+import { modulesOf } from '../circuit/logic.ts';
+import { grafcetTitle, programItems } from '../circuit/logicDraw.ts';
 import { blackAndWhite, type DrawItem, moveItem, text } from '../circuit/shapes.ts';
 import { sheetsOf } from '../circuit/sheet.ts';
 import { partTitle } from '../circuit/title.ts';
@@ -26,6 +28,8 @@ import { FONT_FILES, fontsOf } from './fonts.ts';
 import { EXTENSION, fileName, type ReadResult, readText, writeCircuit } from './pstn.ts';
 
 export interface PdfOptions {
+  /** Programs of logic modules and the GRAFCET */
+  readonly programs: boolean;
   readonly frame: boolean;
   readonly settings: boolean;
   readonly partsList: boolean;
@@ -260,11 +264,16 @@ export const writePdf = async (circuit: Circuit, input: PdfInput): Promise<Uint8
     for (const item of drawCircuit(circuit, options, sheet))
       await drawItem(doc, page, input.colour ? item : blackAndWhite(item), fonts, sheet.x);
   }
-  if (circuit.grafcet) {
+  for (const module of input.programs ? modulesOf(circuit) : []) {
+    if (!module.program?.blocks.length) continue;
+    const { widthMm, heightMm } = module.program.sheet;
+    const page = doc.addPage([widthMm * PT, heightMm * PT]);
+    for (const item of programItems(circuit, module, input.lang)) await drawItem(doc, page, item, fonts, 0);
+  }
+  if (circuit.grafcet && input.programs) {
     const { widthMm, heightMm } = layoutGrafcet(circuit.grafcet);
     const page = doc.addPage([widthMm * PT, heightMm * PT]);
-    const title = text(15, 13, `GRAFCET: ${titleOf(circuit, input.lang)}`, 4.4, true);
-    for (const item of [title, ...grafcetItems(circuit, { lang: input.lang })])
+    for (const item of [grafcetTitle(circuit, input.lang), ...grafcetItems(circuit, { lang: input.lang })])
       await drawItem(doc, page, item, fonts, 0);
   }
   if (input.diagram && input.drawing) {

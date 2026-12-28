@@ -1,3 +1,4 @@
+import { isModule } from '../../catalog/module.ts';
 import type { Start } from '../../circuit/continue.ts';
 import { valveOf } from '../../circuit/parts.ts';
 import { sheetsOf } from '../../circuit/sheet.ts';
@@ -8,6 +9,7 @@ import {
   duplicateSelection,
   groupSelection,
   mirrorSelection,
+  openProgram,
   pasteClip,
   removeSelection,
   selectAll,
@@ -72,6 +74,7 @@ export const ContextMenu = ({
       ...(single && part
         ? ([
             { key: 'rename', run: () => useEditor.setState({ renaming: id }) },
+            ...(isModule(part.type) ? ([{ key: 'programShow', run: () => openProgram(id) }] as const) : []),
             {
               key: 'partSettings',
               run: () => (valveOf(part) ? useEditor.setState({ valveOf: id }) : setDialog('part')),

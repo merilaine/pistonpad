@@ -26,6 +26,15 @@
   }
 }
 /* not enough room for the names of tools: the hints on hover still show them */
+/* the names of the tools do not fit into one row here, their icons do */
+@media (max-width: 1240px) {
+  .tools:not(.wide) button {
+    min-width: 44px;
+  }
+  .tools:not(.wide) button span {
+    display: none;
+  }
+}
 @media (max-width: 1120px), (max-height: 760px) {
   .toolbar {
     min-height: 55px;

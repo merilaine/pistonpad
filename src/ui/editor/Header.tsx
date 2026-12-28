@@ -14,6 +14,7 @@ import {
   groupSelection,
   mirrorSelection,
   pasteClip,
+  programModule,
   redo,
   removeSelection,
   requestFit,
@@ -29,6 +30,7 @@ import {
 import { saveCopy, saveFile, savePng, saveSvg } from '../state/files.ts';
 import { dropStep } from '../state/grafcet.ts';
 import { COPY_SUFFIX, chooseCircuit, chooseInsert } from '../state/hotkeys.ts';
+import { chooseAll, copyChosen, doubleChosen, pasteBlocks, removeChosen } from '../state/logic.ts';
 import { type Prefs, setPrefs, usePrefs } from '../state/prefs.ts';
 import { toggleDiagram, useRun } from '../state/run.ts';
 import { DOMAIN_NAMES, useLang, useT } from '../state/text.ts';
@@ -42,9 +44,12 @@ const useMenus = (): readonly { readonly key: MessageKey; readonly items: readon
   const prefs = usePrefs();
   const running = useRun((s) => s.simulation !== null);
   const chart = useEditor((s) => s.page === GRAFCET_PAGE && s.circuit.grafcet !== undefined);
+  const program = useEditor((s) => programModule(s) !== undefined);
   const off = !editing || running;
   /** Commands for parts of a sheet */
-  const offPart = off || chart;
+  const offPart = off || chart || program;
+  /** Commands that blocks of a program know too */
+  const offCopy = off || chart;
   const flip =
     (
       key: keyof Pick<
@@ -80,26 +85,26 @@ const useMenus = (): readonly { readonly key: MessageKey; readonly items: readon
           key: 'cut',
           hotkey: 'Ctrl+X',
           run: () => {
-            if (copySelection()) removeSelection();
+            if (program ? copyChosen() : copySelection()) (program ? removeChosen : removeSelection)();
           },
-          off: offPart,
+          off: offCopy,
           line: true,
         },
-        { key: 'copy', hotkey: 'Ctrl+C', run: copySelection, off: offPart },
-        { key: 'paste', hotkey: 'Ctrl+V', run: pasteClip, off: offPart },
-        { key: 'duplicate', hotkey: 'Ctrl+D', run: duplicateSelection, off: offPart },
-        { key: 'delete', hotkey: 'Delete', run: chart ? dropStep : removeSelection, off },
+        { key: 'copy', hotkey: 'Ctrl+C', run: program ? copyChosen : copySelection, off: offCopy },
+        { key: 'paste', hotkey: 'Ctrl+V', run: program ? pasteBlocks : pasteClip, off: offCopy },
+        { key: 'duplicate', hotkey: 'Ctrl+D', run: program ? doubleChosen : duplicateSelection, off: offCopy },
+        { key: 'delete', hotkey: 'Delete', run: chart ? dropStep : program ? removeChosen : removeSelection, off },
         { key: 'rotate', hotkey: 'R', run: turnSelection, off: offPart, line: true },
         { key: 'mirror', hotkey: 'F', run: mirrorSelection, off: offPart },
         { key: 'group', hotkey: 'Ctrl+G', run: groupSelection, off: offPart, line: true },
         { key: 'ungroup', hotkey: 'Ctrl+Shift+G', run: ungroupSelection, off: offPart },
         { key: 'saveOwn', run: () => setDialog('own'), off: offPart || !some },
-        { key: 'selectAll', hotkey: 'Ctrl+A', run: selectAll, off: offPart, line: true },
+        { key: 'selectAll', hotkey: 'Ctrl+A', run: program ? chooseAll : selectAll, off: offCopy, line: true },
         {
           key: 'findPart',
           hotkey: 'Ctrl+F',
           run: () => document.querySelector<HTMLInputElement>('#find-part')?.focus(),
-          off: offPart,
+          off: offCopy,
         },
       ],
     },

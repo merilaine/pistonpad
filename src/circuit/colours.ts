@@ -28,12 +28,12 @@ export const FILL_COLOURS: readonly NamedColour[] = [
   { value: '#FFFFFF', names: { en: 'White', ru: 'Белый', et: 'Valge' } },
 ];
 
-/** A running circuit: current is orange, pressure blue. Red is kept for a wire that gets too hot */
+/** A running circuit: current is green, pressure blue. Red is kept for a wire that gets too hot */
 export const RUNNING = {
-  current: '#D96F00',
+  current: '#0B8A4B',
   /** Under voltage, but nothing flows */
-  live: '#EDA85C',
+  live: '#71BB97',
   /** Inside of a coil that pulls */
-  coil: '#FBDDB5',
+  coil: '#C0E1D0',
   hot: '#C4221C',
 } as const;

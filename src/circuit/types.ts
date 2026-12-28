@@ -1,3 +1,4 @@
+import type { BlockType, ParamId } from '../catalog/blocks.ts';
 import type { Domain, Fields, Medium, ValveSpec } from '../catalog/types.ts';
 import type { Point, Rotation } from '../geometry.ts';
 import type { Lang } from '../i18n/lang.ts';
@@ -33,6 +34,8 @@ export interface PlacedPart {
   readonly textPct?: number | undefined;
   /** Things with the same group are selected together */
   readonly group?: string | undefined;
+  /** Program of a logic module */
+  readonly program?: LogicProgram | undefined;
 }
 
 export interface PortEnd {
@@ -156,6 +159,44 @@ export interface Stamp {
 export interface CircuitSettings {
   readonly pressureBar: number;
   readonly voltageV: number;
+}
+
+/** One block on the sheet of a program. x and y are its upper left corner, on the grid of the program */
+export interface LogicBlock {
+  readonly id: string;
+  readonly type: BlockType;
+  readonly x: number;
+  readonly y: number;
+  /** I3, Q1, M2: the number of the terminal or of the flag. For the other blocks B7 */
+  readonly n: number;
+  readonly note?: string | undefined;
+  /** What differs from the usual settings. Times are in seconds */
+  readonly params?: Readonly<Partial<Record<ParamId, number>>> | undefined;
+  /** Times that are written in minutes or hours */
+  readonly units?: Readonly<Partial<Record<ParamId, TimeUnit>>> | undefined;
+  /** Settings whose value comes from another block: its id */
+  readonly refs?: Readonly<Partial<Record<ParamId, string>>> | undefined;
+  /** Inputs that are turned round */
+  readonly not?: readonly string[] | undefined;
+}
+export const TIME_UNITS = ['s', 'min', 'h'] as const;
+export type TimeUnit = (typeof TIME_UNITS)[number];
+
+/** From the output of a block to an input of another one */
+export interface LogicWire {
+  readonly id: string;
+  readonly from: string;
+  readonly to: string;
+  readonly pin: string;
+  /** Where the user has put its upright piece. Without it the program finds a place */
+  readonly x?: number | undefined;
+}
+
+/** Program of a logic module with its own sheet */
+export interface LogicProgram {
+  readonly sheet: Sheet;
+  readonly blocks: readonly LogicBlock[];
+  readonly wires: readonly LogicWire[];
 }
 
 /** What a step switches: only while it works, or on and off until another step says so */

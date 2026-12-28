@@ -89,20 +89,82 @@ dialog h3 {
   border-color: var(--accent);
   background: var(--tint);
 }
-.keys {
+.keys table {
   width: 100%;
   border-collapse: collapse;
 }
+.keys > p {
+  margin: 0 0 6px;
+  color: var(--faint);
+}
+.keys .keys-note:not(:empty) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--tint);
+  color: var(--ink);
+}
 .keys th,
 .keys td {
-  padding: 9px 0;
+  padding: 6px 0;
   border-bottom: 1px solid #e3e9eb;
   text-align: left;
-  vertical-align: top;
 }
 .keys th {
-  width: 46%;
   padding-right: 16px;
+  font-weight: 500;
+}
+.keys th[colspan] {
+  padding-top: 20px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.keys td {
+  width: 46%;
+  height: 46px;
+}
+.key-choice {
+  min-width: 46px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1.5px solid var(--field);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 2px 0 var(--field);
+  font-weight: 600;
+}
+.key-choice:hover {
+  border-color: var(--accent);
+}
+.key-choice[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--tint);
+  box-shadow: none;
+  color: var(--accent);
+  translate: 0 2px;
+}
+.key-back {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-left: 4px;
+  border-radius: 8px;
+  color: var(--faint);
+  vertical-align: middle;
+}
+.key-back:hover {
+  background: var(--quiet);
+}
+.keys > .plain {
+  min-height: 40px;
+  margin-top: 16px;
+  padding: 0 16px;
+  border: 1.5px solid var(--field);
+  border-radius: 8px;
+  background: #fff;
   font-weight: 600;
 }
 .stamp {
@@ -174,10 +236,34 @@ dialog h3 {
   border-radius: 12px;
   background: #dce5e6;
 }
-.pdf-page svg {
+.pdf-page > svg {
   width: 100%;
   max-height: 62dvh;
   box-shadow: 0 2px 10px rgb(23 36 43 / 0.2);
+}
+.pdf-turn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.pdf-turn span {
+  min-width: 190px;
+  text-align: center;
+}
+.pdf-turn button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #fff;
+}
+.pdf-turn button:first-child {
+  rotate: 90deg;
+}
+.pdf-turn button:last-child {
+  rotate: -90deg;
 }
 .pdf-side {
   display: flex;

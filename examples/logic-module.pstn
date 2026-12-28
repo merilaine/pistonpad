@@ -1,0 +1,47 @@
+{
+  "format": "pistonpad",
+  "version": 2,
+  "name": "Cylinder that waits for 2 seconds",
+  "domain": "pneumatic",
+  "sheet": {"format":"A4","widthMm":297,"heightMm":210},
+  "settings": {"pressureBar":6,"voltageV":24},
+  "parts": [
+    {"id":"pmy7h0yok1lq","type":"air.double-acting-cylinder","x":65,"y":55,"rotation":0,"mirrored":false,"name":"1A1","fields":{"strokeMm":100,"pistonMm":20,"rodMm":8,"loadKg":0}},
+    {"id":"pmy7h0yol2ex","type":"air.5-2-way-solenoid-valve-spring-return","x":67.5,"y":102.5,"rotation":0,"mirrored":false,"name":"1V1","fields":{},"coils":{"left":"1M1"}},
+    {"id":"pmy7h0yom36o","type":"air.compressed-air-supply","x":72.5,"y":135,"rotation":0,"mirrored":false,"name":"","fields":{"pressureBar":6}},
+    {"id":"pmy7h0yom4z0","type":"el.electrical-connection-plus24-v","x":170,"y":25,"rotation":0,"mirrored":false,"name":"","fields":{}},
+    {"id":"pmy7h0yom5xr","type":"el.pushbutton-make","x":190,"y":45,"rotation":0,"mirrored":false,"name":"S1","fields":{}},
+    {"id":"pmy7h0yom6dr","type":"el.reed-contact","x":215,"y":45,"rotation":0,"mirrored":false,"name":"1B1","fields":{"positionPct":0,"actsOn":0},"target":"pmy7h0yok1lq"},
+    {"id":"pmy7h0yom7g2","type":"el.reed-contact","x":240,"y":45,"rotation":0,"mirrored":false,"name":"1B2","fields":{"positionPct":100,"actsOn":0},"target":"pmy7h0yok1lq"},
+    {"id":"pmy7h0yom8uh","type":"el.logic-module","x":225,"y":87.5,"rotation":0,"mirrored":false,"name":"A1","fields":{"inputs":8,"outputs":8},"program":{"sheet":{"format":"A4","widthMm":297,"heightMm":210},"blocks":[{"id":"bmy7h0ypq10rq","type":"I","x":40,"y":40,"n":1},{"id":"bmy7h0ypq11mf","type":"I","x":40,"y":60,"n":2},{"id":"bmy7h0ypq12kk","type":"I","x":40,"y":80,"n":3},{"id":"bmy7h0ypq13ch","type":"AND","x":80,"y":40,"n":1},{"id":"bmy7h0ypq14ay","type":"RS","x":120,"y":45,"n":2},{"id":"bmy7h0ypq1532","type":"TON","x":80,"y":75,"n":3,"params":{"T":2}},{"id":"bmy7h0ypq168l","type":"Q","x":160,"y":50,"n":1}],"wires":[{"id":"wmy7h0ypq17ow","from":"bmy7h0ypq10rq","to":"bmy7h0ypq13ch","pin":"1"},{"id":"wmy7h0ypq18da","from":"bmy7h0ypq11mf","to":"bmy7h0ypq13ch","pin":"2"},{"id":"wmy7h0ypq19lu","from":"bmy7h0ypq13ch","to":"bmy7h0ypq14ay","pin":"S"},{"id":"wmy7h0ypq1av1","from":"bmy7h0ypq12kk","to":"bmy7h0ypq1532","pin":"Trg"},{"id":"wmy7h0ypq1bwl","from":"bmy7h0ypq1532","to":"bmy7h0ypq14ay","pin":"R"},{"id":"wmy7h0ypq1cuh","from":"bmy7h0ypq14ay","to":"bmy7h0ypq168l","pin":"1"}]}},
+    {"id":"pmy7h0yom9cb","type":"el.valve-solenoid","x":210,"y":127.5,"rotation":0,"mirrored":false,"name":"1M1","fields":{"coilV":0}},
+    {"id":"pmy7h0yomahp","type":"el.electrical-connection-0-v","x":170,"y":145,"rotation":0,"mirrored":false,"name":"","fields":{}}
+  ],
+  "nodes": [
+    {"id":"nmy7h0yozf7c","medium":"electric","x":190,"y":35},
+    {"id":"nmy7h0ypclci","medium":"electric","x":205,"y":35},
+    {"id":"nmy7h0ypdnxk","medium":"electric","x":215,"y":35},
+    {"id":"nmy7h0ypqyae","medium":"electric","x":192.5,"y":145}
+  ],
+  "lines": [
+    {"id":"lmy7h0yorbaj","medium":"air","a":{"part":"pmy7h0yol2ex","port":"4"},"b":{"part":"pmy7h0yok1lq","port":"cap"},"points":[{"x":70,"y":77.5},{"x":57.5,"y":77.5}],"auto":true,"pilot":false},
+    {"id":"lmy7h0yoscgm","medium":"air","a":{"part":"pmy7h0yol2ex","port":"2"},"b":{"part":"pmy7h0yok1lq","port":"rod"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy7h0yotdt6","medium":"air","a":{"part":"pmy7h0yom36o","port":"1"},"b":{"part":"pmy7h0yol2ex","port":"1"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy7h0yoyesa","medium":"electric","a":{"part":"pmy7h0yom4z0","port":"1"},"b":{"node":"nmy7h0yozf7c"},"points":[{"x":190,"y":25}],"auto":true,"pilot":false},
+    {"id":"lmy7h0yozg3t","medium":"electric","a":{"node":"nmy7h0yozf7c"},"b":{"part":"pmy7h0yom5xr","port":"3"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy7h0yp4hfn","medium":"electric","a":{"node":"nmy7h0yozf7c"},"b":{"node":"nmy7h0ypclci"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy7h0yp4jh8","medium":"electric","a":{"part":"pmy7h0yom8uh","port":"+"},"b":{"node":"nmy7h0ypclci"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy7h0ypckt9","medium":"electric","a":{"node":"nmy7h0ypclci"},"b":{"node":"nmy7h0ypdnxk"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy7h0ypdozz","medium":"electric","a":{"node":"nmy7h0ypdnxk"},"b":{"part":"pmy7h0yom6dr","port":"3"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy7h0ypfp3k","medium":"electric","a":{"node":"nmy7h0ypdnxk"},"b":{"part":"pmy7h0yom7g2","port":"3"},"points":[{"x":240,"y":35}],"auto":true,"pilot":false},
+    {"id":"lmy7h0ypgqtw","medium":"electric","a":{"part":"pmy7h0yom5xr","port":"4"},"b":{"part":"pmy7h0yom8uh","port":"I1"},"points":[{"x":190,"y":62.5},{"x":210,"y":62.5}],"auto":true,"pilot":false},
+    {"id":"lmy7h0ypgr10","medium":"electric","a":{"part":"pmy7h0yom6dr","port":"4"},"b":{"part":"pmy7h0yom8uh","port":"I2"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy7h0yphsxz","medium":"electric","a":{"part":"pmy7h0yom7g2","port":"4"},"b":{"part":"pmy7h0yom8uh","port":"I3"},"points":[{"x":240,"y":62.5},{"x":220,"y":62.5}],"auto":true,"pilot":false},
+    {"id":"lmy7h0ypit24","medium":"electric","a":{"part":"pmy7h0yom8uh","port":"Q1"},"b":{"part":"pmy7h0yom9cb","port":"A1"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy7h0ypnues","medium":"electric","a":{"part":"pmy7h0yomahp","port":"1"},"b":{"node":"nmy7h0ypqyae"},"points":[],"auto":true,"pilot":false},
+    {"id":"lmy7h0ypqxiq","medium":"electric","a":{"node":"nmy7h0ypqyae"},"b":{"part":"pmy7h0yom9cb","port":"A2"},"points":[{"x":210,"y":145}],"auto":true,"pilot":false},
+    {"id":"lmy7h0ypqzi1","medium":"electric","a":{"node":"nmy7h0ypqyae"},"b":{"part":"pmy7h0yom8uh","port":"-"},"points":[{"x":192.5,"y":117.5},{"x":205,"y":117.5}],"auto":true,"pilot":false}
+  ],
+  "figures": [],
+  "stamp": {"visible":true,"rows":[{"id":"r1","cells":[{"id":"title","label":"Title","value":"","auto":"title"}]},{"id":"r2","cells":[{"id":"designer","label":"Designed by","value":""},{"id":"group","label":"Group","value":""}]},{"id":"r3","cells":[{"id":"teacher","label":"Teacher","value":""},{"id":"school","label":"School","value":""}]},{"id":"r4","cells":[{"id":"date","label":"Date","value":"","auto":"date"},{"id":"scale","label":"Scale","value":"","auto":"scale"},{"id":"sheet","label":"Sheet","value":"","auto":"sheet"}]}]}
+}

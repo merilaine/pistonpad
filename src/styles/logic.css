@@ -1,0 +1,189 @@
+/* logic module: the blocks in the library, their settings, the program beside the running sheet */
+.cells.blocks .part-cell > button:first-child {
+  justify-content: flex-start;
+  gap: 3px;
+  padding: 16px 3px 7px;
+  font-size: 11.5px;
+  line-height: 1.12;
+}
+.favourites-row > button[data-part^="block:"] {
+  align-content: center;
+  row-gap: 1px;
+  line-height: 1.1;
+}
+.favourites-row > button[data-part^="block:"] svg {
+  width: 36px;
+  height: 25px;
+}
+.favourites-row > button[data-part^="block:"] b {
+  font-size: 11px;
+}
+.cells.blocks svg {
+  max-width: 62px;
+}
+.cells.blocks b {
+  font-size: 13px;
+  font-weight: 700;
+}
+.cells.blocks span {
+  color: var(--faint);
+}
+.pin {
+  fill: #fff;
+  stroke: var(--field);
+  stroke-width: 0.25px;
+}
+.stage-empty {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: min(420px, 80%);
+  margin: 0;
+  color: var(--faint);
+  font-size: 17px;
+  text-align: center;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.time-field {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px;
+  align-items: end;
+  gap: 8px;
+}
+.value-field {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.value-field.taken {
+  align-items: center;
+}
+.turned-pins {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+}
+.turned-pins legend {
+  margin-bottom: 6px;
+  color: var(--faint);
+}
+.module-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.module-fields p {
+  margin: 0;
+}
+.presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.presets button {
+  height: 40px;
+  border: 1.5px solid var(--field);
+  border-radius: 8px;
+  background: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.presets button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.presets button:disabled {
+  color: var(--faint);
+  opacity: 0.6;
+}
+.terminals > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.terminals > div span {
+  flex: 1;
+}
+.terminals button {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  font-size: 20px;
+}
+.terminals button:hover:not(:disabled) {
+  background: var(--quiet);
+}
+.terminals button:disabled {
+  opacity: 0.35;
+}
+.terminals output {
+  min-width: 26px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.terminals input {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.terminals .faint {
+  font-size: 13.5px;
+}
+.panel .plain.open-program {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.run-program-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 10px 0 16px;
+  border-bottom: 1px solid var(--edge);
+  font-size: 16px;
+}
+.run-program-top button {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.run-program-top button:hover {
+  background: var(--quiet);
+}
+.run-program-top [aria-selected="true"] {
+  background: var(--tint);
+}
+.run-program .no-power {
+  justify-content: flex-start;
+  color: var(--warn);
+  font-size: 14.5px;
+}
+.run-program svg {
+  display: block;
+  margin: 8px auto;
+}
+.press-place {
+  fill: transparent;
+  /* a block that can be pressed has a blue frame all the time */
+  stroke: var(--accent);
+  stroke-opacity: 0.4;
+  stroke-width: 0.6px;
+  cursor: pointer;
+  touch-action: none;
+}
+.press-place:hover,
+.press-place:focus-visible {
+  outline: 0;
+  stroke-opacity: 1;
+}

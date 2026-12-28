@@ -1,9 +1,10 @@
 import { type DrawOptions, drawCircuit } from '../circuit/draw.ts';
 import { grafcetItems, layoutGrafcet } from '../circuit/grafcet.ts';
+import { programItems } from '../circuit/logicDraw.ts';
 import type { DrawItem } from '../circuit/shapes.ts';
-import { firstSheet } from '../circuit/sheet.ts';
+import { firstSheet, programPage, sheetOfId } from '../circuit/sheet.ts';
 import { FONT_FAMILIES, weightOf } from '../circuit/textFigure.ts';
-import type { Circuit } from '../circuit/types.ts';
+import type { Circuit, PlacedPart } from '../circuit/types.ts';
 import type { Lang } from '../i18n/lang.ts';
 
 const escapeXml = (s: string): string =>
@@ -39,6 +40,12 @@ export const itemSvg = (item: DrawItem): string => {
 export const grafcetSvg = (circuit: Circuit, lang: Lang, style = ''): string => {
   const { widthMm: w, contentMm: h } = layoutGrafcet(circuit.grafcet ?? { steps: [], back: '' });
   return page(0, w, h, grafcetItems(circuit, { lang }), style);
+};
+
+/** The program of a logic module */
+export const programSvg = (circuit: Circuit, module: PlacedPart, lang: Lang, style = ''): string => {
+  const { widthMm: w, heightMm: h } = sheetOfId(circuit, programPage(module.id));
+  return page(0, w, h, programItems(circuit, module, lang), style);
 };
 
 const page = (x: number, w: number, h: number, items: readonly DrawItem[], style: string): string =>

@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { titleOf } from '../../circuit/defaults.ts';
 import { drawCircuit } from '../../circuit/draw.ts';
-import { blackAndWhite } from '../../circuit/shapes.ts';
-import { sheetOfId, sheetsOf } from '../../circuit/sheet.ts';
+import { grafcetItems, layoutGrafcet } from '../../circuit/grafcet.ts';
+import { modulesOf } from '../../circuit/logic.ts';
+import { grafcetTitle, programItems } from '../../circuit/logicDraw.ts';
+import { blackAndWhite, type DrawItem } from '../../circuit/shapes.ts';
+import { programPage, sheetOfId, sheetsOf } from '../../circuit/sheet.ts';
 import type { MessageKey } from '../../i18n/index.ts';
 import { Dialog } from '../common/Dialog.tsx';
+import { Icon } from '../common/Icon.tsx';
 import { Items } from '../common/Items.tsx';
-import { say, setDialog, useEditor } from '../state/editor.ts';
+import { GRAFCET_PAGE, say, setDialog, useEditor } from '../state/editor.ts';
 import { makePdf, savePdf } from '../state/files.ts';
 import { type Prefs, setPrefs, usePrefs } from '../state/prefs.ts';
 import { shownTracks, useRun } from '../state/run.ts';
@@ -21,10 +25,21 @@ const PDF_PARTS: readonly (readonly [keyof Prefs['pdf'], MessageKey, MessageKey]
   ['frame', 'pdfFrame', 'pdfFrameText'],
   ['settings', 'pdfSettings', 'pdfSettingsText'],
   ['partsList', 'pdfList', 'pdfListText'],
+  ['programs', 'pdfPrograms', 'pdfProgramsText'],
   ['diagram', 'pdfDiagram', 'pdfDiagramText'],
   ['embed', 'pdfEmbed', 'pdfEmbedText'],
   ['colour', 'pdfColour', 'pdfColourText'],
 ];
+
+/** One page of the file as it is shown before it is saved */
+interface Page {
+  readonly id: string;
+  readonly name: string;
+  readonly x: number;
+  readonly widthMm: number;
+  readonly heightMm: number;
+  readonly draw: () => readonly DrawItem[];
+}
 
 export const PdfWindow = () => {
   const t = useT();
@@ -33,29 +48,61 @@ export const PdfWindow = () => {
   const [busy, setBusy] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
   const page = useEditor((s) => s.page);
+  const [shown, setShown] = useState(page);
   const hasDiagram = useRun((s) => !!s.recording && shownTracks(s.recording, s.hiddenTracks).length > 0);
-  const sheet = sheetOfId(circuit, page);
-  const count = sheetsOf(circuit).length;
-  const items = useMemo(
-    () =>
-      drawCircuit(
-        circuit,
-        {
-          lang: prefs.lang,
-          unit: prefs.pressureUnit,
-          names: prefs.partNames,
-          portLabels: prefs.portNumbers,
-          paths: prefs.pathNumbers,
-          tables: prefs.contactTables,
-          frame: prefs.pdf.frame && circuit.stamp.visible,
-          today: new Date(),
-        },
-        sheetOfId(circuit, page),
-      ),
-    [circuit, page, prefs],
+  const programs = modulesOf(circuit).filter((m) => m.program?.blocks.length);
+  const hasPrograms = programs.length > 0 || circuit.grafcet !== undefined;
+  const chart = circuit.grafcet && layoutGrafcet(circuit.grafcet);
+  const { lang } = prefs;
+  const pages: readonly Page[] = [
+    ...sheetsOf(circuit).map((sheet) => ({
+      ...sheet,
+      name: sheet.name || t('sheetNumber', sheet.number),
+      draw: () =>
+        drawCircuit(
+          circuit,
+          {
+            lang,
+            unit: prefs.pressureUnit,
+            names: prefs.partNames,
+            portLabels: prefs.portNumbers,
+            paths: prefs.pathNumbers,
+            tables: prefs.contactTables,
+            frame: prefs.pdf.frame && circuit.stamp.visible,
+            today: new Date(),
+          },
+          sheet,
+        ),
+    })),
+    ...(prefs.pdf.programs
+      ? programs.map((module) => ({
+          ...sheetOfId(circuit, programPage(module.id)),
+          name: t('programOf', module.name),
+          draw: () => programItems(circuit, module, lang),
+        }))
+      : []),
+    ...(chart && prefs.pdf.programs
+      ? [
+          {
+            id: GRAFCET_PAGE,
+            name: t('grafcet'),
+            x: 0,
+            widthMm: chart.widthMm,
+            heightMm: chart.heightMm,
+            draw: () => [grafcetTitle(circuit, lang), ...grafcetItems(circuit, { lang })],
+          },
+        ]
+      : []),
+  ];
+  const at = Math.max(
+    0,
+    pages.findIndex((p) => p.id === shown),
   );
+  const now = pages[at] as Page;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the pages follow from these
+  const items = useMemo(() => now.draw(), [circuit, now.id, prefs]);
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
-  const { x, widthMm, heightMm } = sheet;
+  const { x, widthMm, heightMm } = now;
 
   /** Prints the PDF itself, so that paper and screen are the same */
   const print = async (): Promise<void> => {
@@ -83,11 +130,35 @@ export const PdfWindow = () => {
             <rect x={x} width={widthMm} height={heightMm} fill="#fff" />
             <Items items={prefs.pdf.colour ? items : items.map(blackAndWhite)} />
           </svg>
+          {pages.length > 1 && (
+            <div className="pdf-turn">
+              <button
+                type="button"
+                aria-label={t('pdfBack')}
+                title={t('pdfBack')}
+                disabled={at === 0}
+                onClick={() => setShown(pages[at - 1]?.id ?? '')}
+              >
+                <Icon name="down" size={20} />
+              </button>
+              <span>
+                <b>{now.name}</b> {t('pdfPageOf', at + 1, pages.length)}
+              </span>
+              <button
+                type="button"
+                aria-label={t('pdfNext')}
+                title={t('pdfNext')}
+                disabled={at === pages.length - 1}
+                onClick={() => setShown(pages[at + 1]?.id ?? '')}
+              >
+                <Icon name="down" size={20} />
+              </button>
+            </div>
+          )}
         </div>
         <div className="pdf-side">
-          {count > 1 && <p>{t('pdfSheets', count)}</p>}
           <h3>{t('pdfWhat')}</h3>
-          {PDF_PARTS.map(([id, name, text]) => (
+          {PDF_PARTS.filter(([id]) => id !== 'programs' || hasPrograms).map(([id, name, text]) => (
             <label key={id} className="check big">
               <input
                 type="checkbox"

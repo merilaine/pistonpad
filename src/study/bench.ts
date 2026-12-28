@@ -4,7 +4,7 @@ import { isCylinder, type Side } from '../circuit/links.ts';
 import { valveOf } from '../circuit/parts.ts';
 import type { Circuit, PlacedPart } from '../circuit/types.ts';
 import { isButton, isDetent } from '../simulation/electric.ts';
-import type { Fault } from '../simulation/fault.ts';
+import { logicButtons } from '../simulation/logic.ts';
 import { isMainSwitch } from '../simulation/power.ts';
 import { Simulation } from '../simulation/simulation.ts';
 import type { PressSide } from '../simulation/types.ts';
@@ -55,7 +55,11 @@ export const buttonsOf = (circuit: Circuit): Button[] => {
   const own = ownButtons(circuit).map((name): Button => {
     return { part: buttonPart(name), side: 'main', stays: false, breaks: false, electric: true };
   });
-  return [...drawn, ...own];
+  // buttons of the logic modules and switches inside their programs
+  const logic = logicButtons(circuit).map(
+    (part): Button => ({ part, side: 'main', stays: part.fields.actsOn === 1, breaks: false, electric: true }),
+  );
+  return [...drawn, ...own, ...logic];
 };
 
 /** A circuit on the test bench: buttons are pressed and the rods are watched */
@@ -65,9 +69,9 @@ export class Bench {
   readonly buttons: readonly Button[];
   readonly cylinders: readonly PlacedPart[];
 
-  constructor(circuit: Circuit, fault?: Fault) {
+  constructor(circuit: Circuit) {
     this.#circuit = circuit;
-    this.#sim = new Simulation(circuit, fault);
+    this.#sim = new Simulation(circuit);
     this.buttons = buttonsOf(circuit);
     this.cylinders = circuit.parts
       .filter(isCylinder)
@@ -87,13 +91,24 @@ export class Bench {
   #all(buttons: readonly Button[], down: boolean): void {
     // every contact of the button moves
     for (const b of buttons) {
-      if (!this.#circuit.parts.includes(b.part)) this.#sim.press(b.part.id, b.side, down);
+      if (!this.#circuit.parts.includes(b.part)) {
+        if (b.stays) this.#sim.toggle(b.part.id, b.side);
+        else this.#sim.press(b.part.id, b.side, down);
+      }
       for (const p of this.#circuit.parts) {
         if (p.id !== b.part.id && !(b.electric && isButton(p.type) && p.name && p.name === b.part.name)) continue;
         if (b.stays) this.#sim.toggle(p.id, b.side);
         else this.#sim.press(p.id, b.side, down);
       }
     }
+  }
+
+  /** Another value on the way: the pressure of the supply */
+  set(type: string, fields: PlacedPart['fields']): void {
+    this.#sim.update({
+      ...this.#circuit,
+      parts: this.#circuit.parts.map((p) => (p.type === type ? { ...p, fields: { ...p.fields, ...fields } } : p)),
+    });
   }
 
   wait(seconds: number): void {
@@ -115,18 +130,5 @@ export class Bench {
 
   state(part: PlacedPart) {
     return this.#sim.states().get(part.id) ?? {};
-  }
-
-  /** What the whole circuit looks like now, in a few words */
-  look(): string {
-    const states = this.#sim.states();
-    return this.#circuit.parts
-      .map((p) => {
-        const s = states.get(p.id) ?? {};
-        const numbers = [s.stroke, s.on, s.slide].map((v) => (v === undefined ? '' : String(Math.round(v))));
-        const speed = s.value?.unit === 'rpm' ? String(Math.round(s.value.amount / 300)) : '';
-        return [...numbers, speed].join('/');
-      })
-      .join(' ');
   }
 }

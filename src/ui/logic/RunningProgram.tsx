@@ -1,0 +1,207 @@
+import { useMemo, useRef, useState } from 'react';
+import { RUNNING } from '../../circuit/colours.ts';
+import { blockBox, isFlag, modulesOf, nameOfBlock, pinPlaces, programBox, wiresTo } from '../../circuit/logic.ts';
+import { blockItems, carriesNumber, dotPath, LOGIC_LINE_MM, terminalNames, wayPath } from '../../circuit/logicDraw.ts';
+import { branchPoints, routeProgram } from '../../circuit/logicRoute.ts';
+import { namesIn } from '../../circuit/logicText.ts';
+import { INK } from '../../circuit/shapes.ts';
+import type { LogicBlock, PlacedPart } from '../../circuit/types.ts';
+import { isPressable, logicKey, staysPressed } from '../../simulation/logic.ts';
+import { Items } from '../common/Items.tsx';
+import { SizeEdge } from '../common/SizeEdge.tsx';
+import { useEditor } from '../state/editor.ts';
+import { useLogic } from '../state/logic.ts';
+import { PROGRAM_LEAST, PROGRAM_MOST, PROGRAM_PCT, setPrefs, usePrefs } from '../state/prefs.ts';
+import { useRun } from '../state/run.ts';
+import { useLang, useT } from '../state/text.ts';
+import { WirePath } from './WirePath.tsx';
+
+const [LEAST, MOST] = [1, 9];
+
+/** A button of the module or a switch inside the program: pressed right on its block */
+const PressPlace = ({ module, block }: { readonly module: PlacedPart; readonly block: LogicBlock }) => {
+  const mode = usePrefs((s) => s.buttonsMode);
+  const simulation = useRun((s) => s.simulation);
+  const isHeld = useRef(false);
+  const box = blockBox(block);
+  const key = logicKey(module.id, block);
+  const down = (): void => {
+    if (mode === 'press' || staysPressed(block) || simulation?.isLatched(key, 'main'))
+      return simulation?.toggle(key, 'main');
+    isHeld.current = true;
+    simulation?.press(key, 'main', true);
+  };
+  const up = (): void => {
+    if (isHeld.current) simulation?.press(key, 'main', false);
+    isHeld.current = false;
+  };
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a place in a drawing cannot be an HTML button
+    <rect
+      role="button"
+      tabIndex={0}
+      aria-label={block.note || nameOfBlock(block)}
+      className="press-place"
+      x={box.x0 - 1}
+      y={box.y0 - 1}
+      width={box.x1 - box.x0 + 2}
+      height={box.y1 - box.y0 + 2}
+      rx="1.5"
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        down();
+      }}
+      onPointerUp={up}
+      onPointerCancel={up}
+      onKeyDown={(e) => {
+        if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        down();
+      }}
+      onKeyUp={up}
+      onBlur={up}
+    />
+  );
+};
+
+/** The program beside the running sheet: a signal 1 is green, the times run inside the blocks */
+export const RunningProgram = () => {
+  const t = useT();
+  const lang = useLang();
+  const circuit = useEditor((s) => s.circuit);
+  const shown = useLogic((s) => s.shown);
+  const modules = useMemo(() => modulesOf(circuit).filter((p) => p.program?.blocks.length), [circuit]);
+  const module = modules.find((p) => p.id === shown) ?? modules[0];
+  const now = useRun((s) => s.frame?.parts.get(module?.id ?? '')?.program);
+  // the program is asked anew for every picture
+  useRun((s) => s.frame);
+  const [own, setScale] = useState<number | null>(null);
+  const [width, setWidth] = useState(560);
+  const pct = usePrefs((s) => s.programPct);
+  const program = module?.program;
+  const drawn = useMemo(() => {
+    if (!program || !module) return undefined;
+    const ways = routeProgram(program);
+    return { ways, dots: branchPoints(program, ways), names: terminalNames(circuit, module), box: programBox(program) };
+  }, [program, module, circuit]);
+  if (!program || !module || !drawn?.box) return null;
+  const { box, ways, names } = drawn;
+  const [x, y] = [box.x0 - 8, box.y0 - 9];
+  const [w, h] = [box.x1 - x + 8, box.y1 - y + 20];
+  const scale = own ?? Math.min(3.6, Math.max(1.7, (width - 34) / w));
+  const isOn = (id: string): boolean => (now?.works && now.isOn(id)) || false;
+  const zoom = (k: number): void => setScale(Math.min(MOST, Math.max(LEAST, scale * k)));
+  return (
+    <>
+      <section
+        className="run-chart run-program"
+        style={{ flexBasis: `${pct}%` }}
+        aria-label={t('programOf', module.name)}
+      >
+        <div className="run-program-top">
+          {modules.length > 1 ? (
+            <span role="tablist" aria-label={t('programs')}>
+              {modules.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={p.id === module.id}
+                  onClick={() => useLogic.setState({ shown: p.id })}
+                >
+                  {p.name}
+                </button>
+              ))}
+            </span>
+          ) : (
+            <b>{t('programOf', module.name)}</b>
+          )}
+          <span>
+            <button type="button" aria-label={t('zoomOut')} title={t('zoomOut')} onClick={() => zoom(0.8)}>
+              −
+            </button>
+            <button type="button" aria-label={t('zoomIn')} title={t('zoomIn')} onClick={() => zoom(1.25)}>
+              +
+            </button>
+          </span>
+        </div>
+        {now && !now.works && <p className="no-power">{t('moduleNoPower', module.name)}</p>}
+        <div
+          ref={(el) => {
+            if (el && Math.abs(el.clientWidth - width) > 8) setWidth(el.clientWidth);
+          }}
+          className="run-chart-paper"
+        >
+          <svg
+            viewBox={`${x} ${y} ${w} ${h}`}
+            width={w * scale}
+            height={h * scale}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            role="img"
+            aria-label={t('programOf', module.name)}
+          >
+            {program.wires
+              // lines with a signal lie over the others
+              .toSorted((a, b) => Number(isOn(a.from)) - Number(isOn(b.from)))
+              .map((wire) => (
+                <WirePath
+                  key={wire.id}
+                  d={wayPath(ways.get(wire.id) ?? [])}
+                  isNumber={carriesNumber(program, wire)}
+                  ink={isOn(wire.from) ? RUNNING.current : INK}
+                  width={isOn(wire.from) ? 0.7 : LOGIC_LINE_MM}
+                />
+              ))}
+            {drawn.dots.map((p) => {
+              const lit = program.wires.some(
+                (q) => isOn(q.from) && ways.get(q.id)?.some((r) => r.x === p.x && r.y === p.y),
+              );
+              return <path key={`${p.x}/${p.y}`} d={dotPath(p)} fill={lit ? RUNNING.current : INK} />;
+            })}
+            {program.blocks.map((b) => (
+              <Items
+                key={b.id}
+                items={blockItems(b, {
+                  lang,
+                  nameOf: namesIn(program),
+                  wired: names.get(nameOfBlock(b)),
+                  joined: new Set(isFlag(b.type) && wiresTo(program, b.id).size === 0 ? ['1'] : pinned(program, b)),
+                  ...(isOn(b.id) ? { fill: RUNNING.coil } : {}),
+                  reading: now?.reading(b.id),
+                  readingInk: RUNNING.current,
+                })}
+              />
+            ))}
+            {program.blocks.filter(isPressable).map((b) => (
+              <PressPlace key={b.id} module={module} block={b} />
+            ))}
+          </svg>
+        </div>
+      </section>
+      <SizeEdge
+        label={t('dragProgram')}
+        axis="x"
+        value={pct}
+        min={PROGRAM_LEAST}
+        max={PROGRAM_MOST}
+        step={3}
+        valueAt={({ clientX }, edge) => {
+          const area = edge.parentElement?.getBoundingClientRect();
+          return area ? ((clientX - area.left) / area.width) * 100 : PROGRAM_PCT;
+        }}
+        onChange={(programPct) => setPrefs({ programPct })}
+        onReset={() => setPrefs({ programPct: PROGRAM_PCT })}
+      />
+    </>
+  );
+};
+
+const pinned = (program: Parameters<typeof wiresTo>[0], b: LogicBlock): string[] => {
+  const wires = wiresTo(program, b.id);
+  return pinPlaces(b)
+    .map((p) => p.id)
+    .filter((p) => wires.has(p));
+};

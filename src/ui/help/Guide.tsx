@@ -1,21 +1,27 @@
 import { produce } from 'immer';
 import { type ReactNode, useMemo, useState } from 'react';
+import { blockDef } from '../../catalog/blocks.ts';
+import { MODULE } from '../../catalog/module.ts';
 import { drawActuator } from '../../catalog/valve.ts';
 import { RUNNING } from '../../circuit/colours.ts';
 import { drawCircuit, partPaths, pathOf } from '../../circuit/draw.ts';
 import { addPart, connect, linePoints } from '../../circuit/edit.ts';
-import { markItems, marksOf } from '../../circuit/labels.ts';
+import { markItems, marksOf, partTexts } from '../../circuit/labels.ts';
+import { emptyProgram } from '../../circuit/logic.ts';
+import { blockItems, drawProgram } from '../../circuit/logicDraw.ts';
+import { UNIT_NAMES } from '../../circuit/logicText.ts';
 import { addMarks } from '../../circuit/marks.ts';
 import { partBox, portsOf } from '../../circuit/parts.ts';
 import { emptyCircuit } from '../../circuit/sheet.ts';
-import type { Circuit, PlacedPart } from '../../circuit/types.ts';
+import type { Circuit, LogicBlock, LogicProgram, PlacedPart } from '../../circuit/types.ts';
 import { setWires } from '../../circuit/wires.ts';
 import type { MessageKey } from '../../i18n/index.ts';
+import type { Lang } from '../../i18n/lang.ts';
 import { controlGroups } from '../common/ActuatorPicture.tsx';
 import { HotkeyTable } from '../common/HotkeyTable.tsx';
 import { Items } from '../common/Items.tsx';
 import { MarkHandle } from '../sheet/MarkHandle.tsx';
-import { useT } from '../state/text.ts';
+import { useLang, useT } from '../state/text.ts';
 import { Top } from './Top.tsx';
 
 const CYLINDER = 'air.double-acting-cylinder';
@@ -119,6 +125,47 @@ const Mouse = ({ x, y }: { readonly x: number; readonly y: number }) => (
   <path className="mouse" d={`M${x} ${y}v7l1.7-1.6 1.2 2.8 1.3-.6-1.2-2.7h2.3z`} />
 );
 
+const MODULE_PART: PlacedPart = {
+  id: 'a',
+  type: MODULE,
+  x: 0,
+  y: 0,
+  rotation: 0,
+  mirrored: false,
+  name: 'A1',
+  fields: { inputs: 7, outputs: 7 },
+};
+const MODULE_SHEET: Circuit = { ...emptyCircuit('electric', '', 'en'), parts: [MODULE_PART] };
+const TIMER: LogicBlock = { id: 't', type: 'TON', x: 0, y: 0, n: 1, params: { T: 2 } };
+const BUTTON: LogicBlock = { id: 'c', type: 'C', x: 8, y: 15, n: 1 };
+/** I1 through AND to Q1 */
+const PROGRAM: LogicProgram = {
+  ...emptyProgram(),
+  blocks: [
+    { id: 'i', type: 'I', x: 0, y: 5, n: 1 },
+    { id: 'b', type: 'AND', x: 27.5, y: 5, n: 1 },
+    { id: 'q', type: 'Q', x: 55, y: 10, n: 1 },
+  ],
+  wires: [
+    { id: '1', from: 'i', to: 'b', pin: '1' },
+    { id: '2', from: 'b', to: 'q', pin: '1' },
+  ],
+};
+
+/** A sensor of 0–10 V switches Q1 */
+const NUMBERS: LogicProgram = {
+  ...emptyProgram(),
+  blocks: [
+    { id: 'i', type: 'AI', x: 0, y: 5, n: 1 },
+    { id: 'b', type: 'TRIG', x: 27.5, y: 0, n: 1, params: { on: 400, off: 300 } },
+    { id: 'q', type: 'Q', x: 55, y: 5, n: 1 },
+  ],
+  wires: [
+    { id: '1', from: 'i', to: 'b', pin: 'Ax' },
+    { id: '2', from: 'b', to: 'q', pin: '1' },
+  ],
+};
+
 /** One step of a GRAFCET with what it switches */
 const Step = ({
   n,
@@ -202,7 +249,7 @@ const Named = ({
   </g>
 );
 
-const pictures = (circuit: Circuit, t: ReturnType<typeof useT>): Readonly<Record<string, ReactNode>> => {
+const pictures = (circuit: Circuit, t: ReturnType<typeof useT>, lang: Lang): Readonly<Record<string, ReactNode>> => {
   const items = drawCircuit(circuit, SHOWN);
   const wired = drawCircuit(wires(), SHOWN);
   const marked = drawCircuit(phases(), SHOWN);
@@ -436,6 +483,83 @@ const pictures = (circuit: Circuit, t: ReturnType<typeof useT>): Readonly<Record
         <g transform="translate(50 37) scale(.8)">
           <Items items={partPaths(centred(CYLINDER))} />
         </g>
+      </>
+    ),
+    w1t: (
+      <>
+        <g transform="translate(40 24)">
+          <Items items={partPaths(MODULE_PART)} />
+          <Items items={partTexts(MODULE_SHEET, MODULE_PART, { lang, names: true, portLabels: false, unit: 'bar' })} />
+        </g>
+        <path className="ink" d="M25 9V4M20 4H30M25 39V45" />
+        <g fontSize="3.6" fontWeight="600">
+          <text x="33" y="5.4">
+            S1
+          </text>
+          <text x="28" y="44">
+            1M1
+          </text>
+        </g>
+      </>
+    ),
+    w2t: (
+      <>
+        <rect className="tile" x="8" y="6" width="64" height="24" rx="2" />
+        <g transform="translate(40 18) scale(.62)">
+          <Items items={partPaths(MODULE_PART)} />
+        </g>
+        <rect x="8" y="35" width="36" height="9" rx="1.8" fill="var(--tint)" stroke="var(--accent)" strokeWidth=".5" />
+        <text x="26" y="41" textAnchor="middle" fontSize="3.8" fontWeight="600">
+          {t('programOf', 'A1')}
+        </text>
+        <Mouse x={48} y={18} />
+      </>
+    ),
+    w3t: (
+      <g transform="translate(6 8)">
+        <Items items={drawProgram(PROGRAM, new Map([['I1', 'S1']]), lang)} />
+        <Mouse x={24} y={12} />
+      </g>
+    ),
+    w4t: (
+      <>
+        <g transform="translate(8 14)">
+          <Items items={blockItems(TIMER, { lang, joined: new Set(['Trg']), ink: '#1259C3', fill: '#EAF1FC' })} />
+        </g>
+        <text x="34" y="17" fontSize="3.8" fill="#45555e">
+          {blockDef('TON').params[0]?.names[lang]}
+        </text>
+        <rect className="tile" x="34" y="20" width="18" height="9" rx="1.6" />
+        <rect className="tile" x="54" y="20" width="15" height="9" rx="1.6" />
+        <g fontSize="4.4" fontWeight="600">
+          <text x="37" y="26.2">
+            2
+          </text>
+          <text x="57" y="26.2">
+            {UNIT_NAMES.s[lang]}
+          </text>
+        </g>
+      </>
+    ),
+    w6t: (
+      <g transform="translate(6 13)">
+        <Items items={drawProgram(NUMBERS, new Map([['AI1', '1B1']]), lang)} />
+      </g>
+    ),
+    w5t: (
+      <>
+        <path d="M23 20H37" fill="none" stroke={RUNNING.current} strokeWidth=".8" />
+        <path d="M52 20H64" fill="none" stroke="#17242B" strokeWidth=".4" />
+        <Items items={blockItems(BUTTON, { lang, joined: new Set(), fill: RUNNING.coil })} />
+        <g transform="translate(37 10)">
+          <Items
+            items={blockItems(
+              { ...TIMER, x: 0, y: 0 },
+              { lang, joined: new Set(['Trg']), reading: 1.2, readingInk: RUNNING.current },
+            )}
+          />
+        </g>
+        <Mouse x={17} y={21} />
       </>
     ),
     r1t: (
@@ -797,6 +921,18 @@ const TOPICS: readonly { readonly title: MessageKey; readonly lead: MessageKey; 
     ],
   },
   {
+    title: 'topicLogic',
+    lead: 'topicLogicLead',
+    steps: [
+      ['w1t', 'w1'],
+      ['w2t', 'w2'],
+      ['w3t', 'w3'],
+      ['w4t', 'w4'],
+      ['w6t', 'w6'],
+      ['w5t', 'w5'],
+    ],
+  },
+  {
     title: 'simulation',
     lead: 'topicRunLead',
     steps: [
@@ -820,7 +956,8 @@ const TOPICS: readonly { readonly title: MessageKey; readonly lead: MessageKey; 
 
 export const Guide = () => {
   const t = useT();
-  const drawn = useMemo(() => pictures(example(), t), [t]);
+  const lang = useLang();
+  const drawn = useMemo(() => pictures(example(), t, lang), [t, lang]);
   const [at, setAt] = useState(0);
   const topic = TOPICS[at];
   return (

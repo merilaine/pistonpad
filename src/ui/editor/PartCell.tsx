@@ -53,25 +53,32 @@ export const PartButton = ({
   );
 };
 
-/** A part in the library with the star that keeps it among the favourites */
-export const PartCell = ({ part, size }: { readonly part: PartDef; readonly size: number }) => {
+/** The star on a cell of the library that keeps something among the favourites */
+export const Star = ({ id, name }: { readonly id: string; readonly name: string }) => {
   const t = useT();
-  const lang = useLang();
-  const isFavourite = usePrefs((s) => s.favourites.includes(part.id));
+  const isFavourite = usePrefs((s) => s.favourites.includes(id));
   const label = t(isFavourite ? 'favouriteRemove' : 'favouriteAdd');
+  return (
+    <button
+      type="button"
+      className={isFavourite ? 'star on' : 'star'}
+      aria-pressed={isFavourite}
+      aria-label={`${label}: ${name}`}
+      title={label}
+      onClick={() => toggleFavourite(id)}
+    >
+      <Icon name="star" size={14} solid={isFavourite} />
+    </button>
+  );
+};
+
+/** A part in the library with its star */
+export const PartCell = ({ part, size }: { readonly part: PartDef; readonly size: number }) => {
+  const lang = useLang();
   return (
     <div className="part-cell">
       <PartButton part={part} text={size >= 4 ? undefined : size === 2 ? part.names[lang] : shortName(part, lang)} />
-      <button
-        type="button"
-        className={isFavourite ? 'star on' : 'star'}
-        aria-pressed={isFavourite}
-        aria-label={`${label}: ${part.names[lang]}`}
-        title={label}
-        onClick={() => toggleFavourite(part.id)}
-      >
-        <Icon name="star" size={14} solid={isFavourite} />
-      </button>
+      <Star id={part.id} name={part.names[lang]} />
     </div>
   );
 };

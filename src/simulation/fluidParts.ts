@@ -28,8 +28,6 @@ export interface FluidContext {
   readonly spareNet: () => number;
   /** The oil in the tank */
   readonly tank: Tank;
-  /** A valve that has seized: for training */
-  readonly isStuck: (part: string) => boolean;
   /** Adds the volume of a chamber behind a port */
   readonly addVolume: (part: string, port: string, litres: number) => void;
 }
@@ -201,12 +199,11 @@ export const valve = (
   return {
     before: (dt, p) => {
       const watched = p.fields.positionPct === undefined ? undefined : cylinderOf(at.parts(), p)?.id;
-      if (!at.isStuck(part.id))
-        mover.step(dt, p, {
-          signals: at.signals,
-          cylinder: watched,
-          pilot: (port) => (own.has(port) ? gauge(port) : 0),
-        });
+      mover.step(dt, p, {
+        signals: at.signals,
+        cylinder: watched,
+        pilot: (port) => (own.has(port) ? gauge(port) : 0),
+      });
       for (const { cell, opening, k } of passages)
         opening.c = cell === mover.cell ? k * c * (isGradual ? mover.share : 1) : 0;
     },

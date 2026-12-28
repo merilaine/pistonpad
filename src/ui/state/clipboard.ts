@@ -1,4 +1,4 @@
-import { pasteClip, useEditor } from './editor.ts';
+import { pasteClip, programModule, useEditor } from './editor.ts';
 import { addPicture } from './files.ts';
 import { isRunning } from './run.ts';
 
@@ -18,7 +18,7 @@ let waiting = 0;
 const canEdit = (target: EventTarget | null): boolean => {
   const s = useEditor.getState();
   const typing = target instanceof Element && /^(INPUT|TEXTAREA)$/.test(target.tagName);
-  return !typing && s.screen === 'editor' && s.editing && !isRunning() && !s.dialog && !s.valveOf;
+  return !typing && s.screen === 'editor' && s.editing && !isRunning() && !s.dialog && !s.valveOf && !programModule();
 };
 
 /** Ctrl+V was pressed */

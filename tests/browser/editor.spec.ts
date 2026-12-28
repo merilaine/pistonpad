@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { PDFDocument } from '@cantoo/pdf-lib';
 import { expect, type Page, test } from '@playwright/test';
 
 type XY = readonly [number, number];
@@ -349,7 +350,8 @@ test('the mark of a wire takes the colour and the cross-section from the wire', 
 test('a task is checked: an empty sheet fails, the right circuit passes', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Study' }).click();
-  await page.locator('.tasks button').first().click();
+  await expect(page.locator('.topic h2')).toHaveText([/^PLC/, /^Pneumatics/, /^Hydraulics/, /^Electrics/]);
+  await page.getByRole('button', { name: 'Button and cylinder' }).click();
   await page.getByRole('button', { name: 'Check', exact: true }).click();
   await expect(page.locator('.goals .no')).toHaveCount(3);
   await place(page, 'air.compressed-air-supply', [60, 120]);
@@ -368,13 +370,15 @@ test('a task is checked: an empty sheet fails, the right circuit passes', async 
   await expect(page.locator('.goals .yes')).toHaveCount(3);
 });
 
-test('a broken circuit opens and its fault can be shown', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Study' }).click();
-  await page.locator('.broken button').first().click();
-  await expect(page.getByText('Something is broken in this circuit')).toBeVisible();
-  await page.getByRole('button', { name: 'Show the fault' }).click();
-  await expect(page.getByText('It was here:')).toBeVisible();
+test('a saved circuit is downloaded from its card', async ({ page }) => {
+  await start(page);
+  await place(page, 'air.compressed-air-supply', [60, 120]);
+  await page.getByRole('button', { name: 'PistonPad' }).click();
+  const waiting = page.waitForEvent('download');
+  await page.locator('.saved li').first().getByRole('button', { name: 'Download the .pstn file' }).click();
+  const file = await waiting;
+  expect(file.suggestedFilename()).toMatch(/\.pstn$/);
+  expect(JSON.parse(await readFile(await file.path(), 'utf8')).parts).toHaveLength(1);
 });
 
 test('a relay on another sheet is one click away, the buttons stand under the running sheet', async ({ page }) => {
@@ -500,7 +504,7 @@ test('a line goes on at another sheet: the arrow has one name on both, its link 
   page,
 }) => {
   await smallCircuit(page);
-  await page.getByRole('button', { name: 'Arrow' }).click();
+  await page.getByRole('button', { name: 'Continuation' }).click();
   // the tube above port 4 of the valve
   await page.mouse.click(...(await toScreen(page, [67.5, 70])));
   await page.getByRole('menuitem', { name: 'Continue on a new sheet' }).click();
@@ -589,4 +593,222 @@ test('a GRAFCET is put together with the mouse and moves the cylinder', async ({
   await expect(page.locator('.chart-paper')).toBeVisible();
   await page.getByRole('tab', { name: 'Sheet 1' }).click();
   await expect(page.locator('svg.sheet')).toBeVisible();
+});
+
+test('the analog example runs, a number and a signal cannot be joined, a new AQ brings its terminal', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Study' }).click();
+  await page.getByRole('button', { name: 'Pressure held by a PI controller' }).click();
+  await page.locator('.run').click();
+  await expect(page.locator('.run-program')).toContainText(/\d+ \(\d+(\.\d)? V\)/);
+  await page.locator('.run').click();
+  await page.locator('header').getByRole('button', { name: 'Editor' }).click();
+  await page.getByRole('tab', { name: 'Program A1' }).click();
+  // AI1 to the input A/M of the controller: refused, and the old line stays
+  await drag(page, [40, 80], [120, 70]);
+  await expect(page.getByText('A signal 0 or 1 is needed here')).toBeVisible();
+  await page.locator('[data-block="AQ"] button').first().click();
+  await page.mouse.click(...(await toScreen(page, [47.5, 145])));
+  await expect(page.getByText('A1 has got a terminal AQ2')).toBeVisible();
+  const module = (await saveCircuit(page)).parts.find((p: { type: string }) => p.type === 'el.logic-module');
+  expect(module.fields.analogOutputs).toBe(2);
+  expect(module.program.wires).toHaveLength(7);
+});
+
+test('a logic module gets its program with the mouse, and its buttons work on the blocks', async ({ page }) => {
+  await start(page);
+  await page.getByRole('button', { name: 'Electrics' }).click();
+  await place(page, 'el.electrical-connection-plus24-v', [100, 40]);
+  await place(page, 'el.electrical-connection-0-v', [100, 110]);
+  await place(page, 'el.logic-module', [150, 75]);
+  await drag(page, [107.5, 40], [130, 60]);
+  await drag(page, [107.5, 110], [130, 90]);
+  // more terminals, and the wires stay where they are
+  await page.mouse.click(...(await toScreen(page, [150, 72])));
+  await page.getByRole('button', { name: '32 / 32' }).click();
+  // a quick second click after putting a part down opens nothing
+  await page.waitForTimeout(700);
+  await page.mouse.dblclick(...(await toScreen(page, [150, 72])));
+  await expect(page.getByRole('tab', { name: 'Program A1' })).toHaveAttribute('aria-selected', 'true');
+
+  const put = async (block: string, at: XY): Promise<void> => {
+    const cell = page.locator(`[data-block="${block}"]`);
+    await cell.scrollIntoViewIfNeeded();
+    const box = await cell.boundingBox();
+    if (!box) throw new Error(block);
+    await page.mouse.move(box.x + box.width / 2, box.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(...(await toScreen(page, at)), { steps: 6 });
+    await page.mouse.up();
+  };
+  await put('C', [47.5, 45]);
+  await put('F', [47.5, 75]);
+  await put('RS', [97.5, 50]);
+  await put('Q', [147.5, 50]);
+  await drag(page, [55, 45], [90, 45]);
+  await drag(page, [55, 75], [90, 55]);
+  // a line can be drawn from the input too, or with two clicks
+  await page.mouse.click(...(await toScreen(page, [140, 50])));
+  await page.mouse.click(...(await toScreen(page, [105, 50])));
+  // blocks go by steps of the grid
+  await drag(page, [47.5, 75], [49, 87]);
+  const module = async () =>
+    (await saveCircuit(page)).parts.find((p: { type: string }) => p.type === 'el.logic-module');
+  const { program, fields } = await module();
+  expect(fields).toEqual({ inputs: 32, outputs: 32 });
+  expect(program.blocks.map((b: { type: string; x: number; y: number }) => [b.type, b.x, b.y])).toEqual([
+    ['C', 40, 40],
+    ['F', 40, 80],
+    ['RS', 90, 40],
+    ['Q', 140, 45],
+  ]);
+  expect(program.wires).toHaveLength(3);
+
+  // the keys of the sheet work with blocks
+  await page.keyboard.press('Control+a');
+  await page.keyboard.press('Control+d');
+  await expect(page.locator('.program g[data-block]')).toHaveCount(8);
+  await page.keyboard.press('Control+z');
+  await expect(page.locator('.program g[data-block]')).toHaveCount(4);
+
+  // its own size of the sheet
+  await page.getByRole('button', { name: 'Landscape' }).click();
+  const { program: turned } = await module();
+  expect([turned.sheet.widthMm, turned.sheet.heightMm]).toEqual([210, 297]);
+
+  // a block with a star stands above the sheet too, and is put down from there
+  await page.locator('[data-block="TON"]').hover();
+  await page.getByRole('button', { name: /^Add to favourites: TON,/ }).click();
+  await page.locator('.favourites-row [data-part="block:TON"]').click();
+  await page.mouse.click(...(await toScreen(page, [97.5, 120])));
+  await expect(page.locator('.program g[data-block]')).toHaveCount(5);
+  await page.keyboard.press('Delete');
+  await expect(page.locator('.program g[data-block]')).toHaveCount(4);
+
+  await page.getByRole('button', { name: 'Simulation' }).click();
+  const running = page.locator('.run-program');
+  const lit = running.locator('path[stroke="#0B8A4B"]');
+  await expect(running).toContainText('Q1');
+  await expect(lit).toHaveCount(0);
+  await running.getByRole('button', { name: 'C1' }).click({ delay: 120 });
+  await expect(lit).toHaveCount(1);
+  // the same button in the row under the sheet
+  await page.locator('.buttons-list button', { hasText: 'F1' }).click({ delay: 120 });
+  await expect(lit).toHaveCount(0);
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(page.locator('svg.program')).toBeVisible();
+});
+
+test('the mark of a wire is a tool: it stays for several wires and needs a wire under it', async ({ page }) => {
+  await start(page);
+  await page.getByRole('button', { name: 'Electrics' }).click();
+  await place(page, 'el.electrical-connection-plus24-v', [60, 40]);
+  await place(page, 'el.pushbutton-make', [100, 60]);
+  await place(page, 'el.indicator-light', [100, 100]);
+  await drag(page, [67.5, 40], [100, 52.5]);
+  await drag(page, [100, 67.5], [100, 92.5]);
+  await page.keyboard.press('m');
+  await expect(page.getByRole('button', { name: 'Mark', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.mouse.click(...(await toScreen(page, [150, 150])));
+  await expect(page.getByText('Click a wire')).toBeVisible();
+  await page.mouse.click(...(await toScreen(page, [101.5, 80])));
+  await page.mouse.click(...(await toScreen(page, [85, 41])));
+  await page.keyboard.press('Escape');
+  await page.mouse.click(...(await toScreen(page, [100, 85])));
+  const { parts } = await saveCircuit(page);
+  const marks = parts.filter((p: { type: string }) => p.type === 'el.wire-mark');
+  expect(marks.map((p: { x: number; y: number }) => [p.x, p.y])).toEqual([
+    [100, 80],
+    [85, 40],
+  ]);
+});
+
+test('a continuation is put on an empty place too, and knows from its neighbours what goes through it', async ({
+  page,
+}) => {
+  await smallCircuit(page);
+  await page.getByRole('button', { name: 'Electrics' }).click();
+  await place(page, 'el.pushbutton-make', [200, 60]);
+  for (const at of [
+    [100, 85],
+    [220, 60],
+    [220, 80],
+  ] as const) {
+    await page.keyboard.press('a');
+    await page.mouse.click(...(await toScreen(page, at)));
+  }
+  const { parts } = await saveCircuit(page);
+  const arrows = parts.filter((p: { type: string }) => p.type.endsWith('line-continuation'));
+  expect(arrows.map((p: { type: string }) => p.type.split('.')[0])).toEqual(['air', 'el', 'el']);
+  // the second one is the other end of the first
+  expect(arrows[1].name).toBe(arrows[2].name);
+});
+
+test('a shortcut can be changed: the new key works, the menu shows it, it is kept in the browser', async ({
+  page,
+  context,
+}) => {
+  await start(page);
+  await page.keyboard.press('F1');
+  await page.getByRole('button', { name: 'Text: T' }).click();
+  await page.keyboard.press('Escape');
+  // the window is still there and nothing has changed
+  await page.getByRole('button', { name: 'Text: T' }).click();
+  await page.keyboard.press('Control+x');
+  await expect(page.locator('.keys-note')).toContainText('Ctrl+X');
+  await page.keyboard.press('k');
+  await expect(page.getByRole('button', { name: 'Text: K' })).toBeVisible();
+  await page.getByRole('button', { name: 'Undo: Ctrl+Z' }).click();
+  await page.keyboard.press('Control+y');
+  await expect(page.getByRole('button', { name: 'Redo: Ctrl+Z' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const tool = page.getByRole('button', { name: 'Text', exact: true });
+  await page.keyboard.press('t');
+  await expect(tool).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('k');
+  await expect(tool).toHaveAttribute('aria-pressed', 'true');
+  await expect(tool).toHaveAttribute('title', 'Text (K)');
+  await page.getByRole('navigation').getByRole('button', { name: 'Edit' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Undo' })).toContainText('Ctrl+Y');
+
+  // the page is closed and opened again
+  await page.close();
+  const again = await context.newPage();
+  await start(again);
+  await again.keyboard.press('k');
+  await expect(again.getByRole('button', { name: 'Text', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await again.keyboard.press('F1');
+  await again.getByRole('button', { name: 'Bring all keys back' }).click();
+  await expect(again.getByRole('button', { name: 'Text: T' })).toBeVisible();
+});
+
+test('the PDF shows its pages before it is saved: sheets, the program and the GRAFCET', async ({ page }) => {
+  await start(page);
+  await page.getByRole('button', { name: 'Electrics' }).click();
+  await place(page, 'el.logic-module', [150, 75]);
+  await page.getByRole('button', { name: '+ GRAFCET' }).click();
+  await page.getByRole('tab', { name: 'Program A1' }).click();
+  await page.locator('[data-block="TON"]').click();
+  await page.mouse.click(...(await toScreen(page, [60, 60])));
+  await page.keyboard.press('Control+p');
+  // it begins with the page that is on the screen
+  const turn = page.locator('.pdf-turn');
+  await expect(turn).toContainText('Program A1 Page 2 of 3');
+  await expect(page.locator('.pdf-page > svg')).toContainText('TON');
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(turn).toContainText('GRAFCET Page 3 of 3');
+  const pagesOf = async (): Promise<number> => {
+    const { path } = await saved(page, () => page.locator('.pdf .main').click());
+    return (await PDFDocument.load(await readFile(path))).getPageCount();
+  };
+  await page.getByLabel(/^Settings of parts/).uncheck();
+  expect(await pagesOf()).toBe(3);
+  await page.keyboard.press('Control+p');
+  await page.getByLabel(/^Program and GRAFCET/).uncheck();
+  await expect(turn).toHaveCount(0);
+  expect(await pagesOf()).toBe(1);
 });

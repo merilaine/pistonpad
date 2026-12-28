@@ -1,7 +1,17 @@
 import { useState } from 'react';
+import { modulesOf } from '../../circuit/logic.ts';
 import { renameSheet, sheetsOf } from '../../circuit/sheet.ts';
 import { Icon } from '../common/Icon.tsx';
-import { change, dropSheet, GRAFCET_PAGE, newSheet, showSheet, useEditor } from '../state/editor.ts';
+import {
+  change,
+  dropSheet,
+  GRAFCET_PAGE,
+  newSheet,
+  openProgram,
+  programModule,
+  showSheet,
+  useEditor,
+} from '../state/editor.ts';
 import { dropGrafcet, newGrafcet } from '../state/grafcet.ts';
 import { useRun } from '../state/run.ts';
 import { useT } from '../state/text.ts';
@@ -16,7 +26,9 @@ export const SheetTabs = () => {
   const [writing, setWriting] = useState<string | null>(null);
   const sheets = sheetsOf(circuit);
   const isChart = page === GRAFCET_PAGE && circuit.grafcet !== undefined && !running;
-  const current = isChart ? undefined : (sheets.find((s) => s.id === page) ?? sheets[0]);
+  const modules = running ? [] : modulesOf(circuit);
+  const module = useEditor(programModule);
+  const current = isChart || (module && !running) ? undefined : (sheets.find((s) => s.id === page) ?? sheets[0]);
   const canChange = editing && !running;
   return (
     <div className="tabs" role="tablist" aria-label={t('sheets')}>
@@ -77,7 +89,17 @@ export const SheetTabs = () => {
           + {t('sheet')}
         </button>
       )}
-      {(canChange || (circuit.grafcet && !running)) && <span className="tabs-line" aria-hidden="true" />}
+      {(canChange || modules.length > 0 || (circuit.grafcet && !running)) && (
+        <span className="tabs-line" aria-hidden="true" />
+      )}
+      {modules.map((p) => (
+        <span key={p.id} className={p.id === module?.id ? 'tab tab-program on' : 'tab tab-program'}>
+          <button type="button" role="tab" aria-selected={p.id === module?.id} onClick={() => openProgram(p.id)}>
+            <Icon name="logic" size={17} />
+            {t('programOf', p.name)}
+          </button>
+        </span>
+      ))}
       {circuit.grafcet && !running && (
         <span className={isChart ? 'tab on' : 'tab'}>
           <button type="button" role="tab" aria-selected={isChart} onClick={() => showSheet(GRAFCET_PAGE)}>

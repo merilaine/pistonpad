@@ -1,15 +1,18 @@
 import { memo, type ReactNode } from 'react';
 import { CHOICES } from '../../catalog/choices.ts';
 import { springPath } from '../../catalog/make.ts';
+import { isModule, moduleBody } from '../../catalog/module.ts';
 import type { Actuator, Moves, Shape } from '../../catalog/types.ts';
 import { ACTUATOR_WIDTH, type ActuatorPiece } from '../../catalog/valve.ts';
 import { RUNNING } from '../../circuit/colours.ts';
 import { partMatrix } from '../../circuit/draw.ts';
+import { terminalTexts } from '../../circuit/labels.ts';
 import { bodyOf } from '../../circuit/parts.ts';
 import { INK, LINE_MM } from '../../circuit/shapes.ts';
 import type { PlacedPart } from '../../circuit/types.ts';
 import { UNIT_MM } from '../../geometry.ts';
 import type { PartState } from '../../simulation/types.ts';
+import { Items } from '../common/Items.tsx';
 import { Jets } from './Jets.tsx';
 
 const WIDTH = LINE_MM / UNIT_MM;
@@ -272,12 +275,39 @@ const same = (a: PartState, b: PartState): boolean => {
   return (
     near(a.slide, b.slide) &&
     a.by === b.by &&
+    a.lit === b.lit &&
     near(a.stroke, b.stroke) &&
     near(a.first, b.first) &&
     near(a.on, b.on) &&
     near(a.turn, b.turn) &&
     near(a.needle, b.needle) &&
     Object.keys({ ...p, ...q }).every((k) => near(p[k], q[k]))
+  );
+};
+
+/** Logic module: the terminals that have a signal are filled */
+const Module = ({ part, lit }: { readonly part: PlacedPart; readonly lit: string }) => {
+  const { names, cell, shape } = moduleBody(part.fields);
+  const on = new Set(lit.split(' '));
+  const [w, h] = [cell.w / UNIT_MM, cell.h / UNIT_MM];
+  return (
+    <>
+      <path d={shape.body} fill="#fff" stroke="none" />
+      {names
+        .filter((n) => on.has(n.name))
+        .map((n) => (
+          <rect
+            key={n.name}
+            x={n.x / UNIT_MM - w / 2}
+            y={n.y / UNIT_MM - h / 2}
+            width={w}
+            height={h}
+            fill={CURRENT_FILL}
+            stroke="none"
+          />
+        ))}
+      <path d={shape.d} fill="none" />
+    </>
   );
 };
 
@@ -295,8 +325,13 @@ export const RunningPart = memo(
           strokeLinejoin="round"
           strokeLinecap="round"
         >
-          {picture(body.shape, body.moves, state, lightOf(part))}
+          {isModule(part.type) ? (
+            <Module part={part} lit={state.lit ?? ''} />
+          ) : (
+            picture(body.shape, body.moves, state, lightOf(part))
+          )}
         </g>
+        {isModule(part.type) && <Items items={terminalTexts(part)} />}
         {state.jets && <Jets part={part} jets={state.jets} />}
       </>
     );

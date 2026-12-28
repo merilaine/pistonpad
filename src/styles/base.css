@@ -1,4 +1,7 @@
 :root {
+  /* white paper with white scrollbars in a dark browser too */
+  color-scheme: only light;
+  scrollbar-color: #a3b1b8 #f1f4f5;
   --ink: #17242b;
   --faint: #45555e;
   --edge: #c9d3d7;
@@ -22,6 +25,17 @@
 body {
   margin: 0;
   background: #fff;
+}
+/* a dark page around the program must not turn its windows and fields dark */
+body {
+  color-scheme: only light;
+}
+dialog,
+[popover],
+textarea,
+select,
+input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]) {
+  background-color: #fff;
 }
 button,
 input,

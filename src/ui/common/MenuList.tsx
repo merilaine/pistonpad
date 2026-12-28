@@ -1,4 +1,5 @@
 import type { MessageKey } from '../../i18n/index.ts';
+import { useKeyNames } from '../state/keys.ts';
 import { useT } from '../state/text.ts';
 import { Icon } from './Icon.tsx';
 
@@ -25,6 +26,7 @@ export const MenuList = ({
   readonly onDone: () => void;
 }) => {
   const t = useT();
+  const keyName = useKeyNames();
   return (
     <div className="menu-list" role="menu" aria-label={label}>
       {items.map((i) => (
@@ -41,7 +43,7 @@ export const MenuList = ({
         >
           <span className="tick">{i.checked && <Icon name="check" size={16} />}</span>
           <span>{i.of === undefined ? t(i.key) : t(i.key, i.of)}</span>
-          <kbd>{i.hotkey}</kbd>
+          <kbd>{i.hotkey && keyName(i.hotkey)}</kbd>
         </button>
       ))}
     </div>

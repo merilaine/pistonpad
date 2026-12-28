@@ -1,12 +1,14 @@
 import { produce } from 'immer';
 import { z } from 'zod';
+import { BLOCK_TYPES, PARAM_IDS } from '../catalog/blocks.ts';
 import { findPart } from '../catalog/index.ts';
 import { ACTUATORS, FIELD_IDS, VENT_KINDS } from '../catalog/types.ts';
 import { cleanNodes } from '../circuit/edit.ts';
 import { TEXT_PCT } from '../circuit/labels.ts';
 import { completeLinks } from '../circuit/links.ts';
+import { cleanProgram } from '../circuit/logic.ts';
 import { endPlace } from '../circuit/parts.ts';
-import { type Circuit, GRAFCET_MODES, SHEET_FORMATS, TEXT_FONTS } from '../circuit/types.ts';
+import { type Circuit, GRAFCET_MODES, SHEET_FORMATS, TEXT_FONTS, TIME_UNITS } from '../circuit/types.ts';
 import { LANGS } from '../i18n/lang.ts';
 import { fillFields, upgrade } from './upgrade.ts';
 
@@ -49,16 +51,41 @@ export const textStyleSchema = z.object({
   framed: z.boolean().exactOptional(),
 });
 
+const sheetSize = {
+  format: z.enum(SHEET_FORMATS),
+  widthMm: number.min(20).max(5000),
+  heightMm: number.min(20).max(5000),
+};
+const pinName = z.string().max(8);
+const program = z.object({
+  sheet: z.object(sheetSize),
+  blocks: z
+    .array(
+      z.object({
+        id: z.string(),
+        type: z.enum(BLOCK_TYPES),
+        x: number,
+        y: number,
+        n: z.number().int().min(0).max(9999),
+        note: z.string().max(120).exactOptional(),
+        params: z.partialRecord(z.enum(PARAM_IDS), number.min(-1_000_000).max(1_000_000)).exactOptional(),
+        units: z.partialRecord(z.enum(PARAM_IDS), z.enum(TIME_UNITS)).exactOptional(),
+        refs: z.partialRecord(z.enum(PARAM_IDS), z.string()).exactOptional(),
+        not: z.array(pinName).max(8).exactOptional(),
+      }),
+    )
+    .max(1000),
+  wires: z
+    .array(z.object({ id: z.string(), from: z.string(), to: z.string(), pin: pinName, x: number.exactOptional() }))
+    .max(5000),
+});
+
 const circuitSchema = z.object({
   format: z.literal('pistonpad'),
   version: z.union([z.literal(1), z.literal(2)]),
   name: z.string().max(200),
   domain: z.enum(['pneumatic', 'hydraulic', 'electric']),
-  sheet: z.object({
-    format: z.enum(SHEET_FORMATS),
-    widthMm: number.min(20).max(5000),
-    heightMm: number.min(20).max(5000),
-  }),
+  sheet: z.object(sheetSize),
   sheetName: z.string().max(60).exactOptional(),
   moreSheets: z
     .array(
@@ -66,9 +93,7 @@ const circuitSchema = z.object({
         id: z.string(),
         name: z.string().max(60),
         x: number,
-        format: z.enum(SHEET_FORMATS),
-        widthMm: number.min(20).max(5000),
-        heightMm: number.min(20).max(5000),
+        ...sheetSize,
       }),
     )
     .max(50)
@@ -124,6 +149,7 @@ const circuitSchema = z.object({
       target: z.string().exactOptional(),
       textPct: textPct.exactOptional(),
       group: z.string().exactOptional(),
+      program: program.exactOptional(),
     }),
   ),
   nodes: z.array(z.object({ id: z.string(), medium, x: number, y: number })),
@@ -214,6 +240,7 @@ const repair = (circuit: Circuit): { circuit: Circuit; unknown: string[] } => {
   const fixed = produce(circuit, (d) => {
     d.parts = d.parts.filter((p) => findPart(p.type));
     fillFields(d);
+    for (const p of d.parts) if (p.program) cleanProgram(p.program);
     d.lines = d.lines.filter((l) => {
       const [a, b] = [endPlace(d as Circuit, l.a), endPlace(d as Circuit, l.b)];
       return a && b && a.medium === b.medium;

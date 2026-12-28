@@ -12,7 +12,7 @@ Free, open source, runs in the browser. Nothing to install, no account.
 
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-0F6E4F)
 ![TypeScript](https://img.shields.io/badge/100%25-TypeScript-1259C3)
-![285 symbols](https://img.shields.io/badge/symbols-285-17242B)
+![286 symbols](https://img.shields.io/badge/symbols-286-17242B)
 ![Program in English, Russian and Estonian](https://img.shields.io/badge/program%20in-EN%20%7C%20RU%20%7C%20ET-17242B)
 
 ![Start is pressed: the relay holds itself, its contact switches the valve and the cylinder moves out. Stop brings it back](docs/images/running.gif)
@@ -25,7 +25,7 @@ Free, open source, runs in the browser. Nothing to install, no account.
 2. Press the green **Simulation** button.
 3. Press the buttons on the sheet, or keys `1`–`9`, and watch the rods move.
 
-The guide under **Help → How to use** shows every step with pictures, from the first line to a GRAFCET.
+The guide under **Help → How to use** shows every step with pictures, from the first line to a program for a logic module.
 
 ## Why
 
@@ -37,13 +37,15 @@ At school and at work a circuit is first drawn, then built, and only then does i
 
 ![The editor: sheet, tools on top, library on the right](docs/images/editor.png)
 
-- **285 symbols:** 111 pneumatic, 91 hydraulic, 83 electrical, from 24 V control to 230/400 V mains
+- **286 symbols:** 111 pneumatic, 91 hydraulic, 84 electrical, from 24 V control to 230/400 V mains
 - Lines find their way around the parts and follow them when they are moved
 - Any directional valve: 2 to 8 ports, 2 to 4 positions, your own flows and arrows, up to four controls on each side
 - A cylinder with its limit switches on a scale of the stroke: drag a switch to where it has to work
 - **Favourites:** parts with a star stand in a row right above the sheet, in the order you drag them to
 - **Your own parts:** save a piece of a circuit and use it in the next one
-- **Several sheets:** a relay and its contacts on different sheets work together. The **Arrow** tool takes any wire or tube to another sheet, and the link “→ Sheet 2” brings you there
+- **Your own shortcuts:** press `F1`, click the keys of a command and press other ones
+- **Marks of wires:** the **Mark** tool puts a stroke on a wire, its colour and cross-section stand beside it
+- **Several sheets:** a relay and its contacts on different sheets work together. The **Continuation** tool takes any wire or tube to another sheet, and the link “→ Sheet 2” brings you there
 - Groups, lining up, equal gaps, search by name
 - Size of names and numbers in pixels, for one part or for the whole circuit
 - Sheets from A4 to A0, frame and a title block of your own
@@ -74,13 +76,25 @@ At school and at work a circuit is first drawn, then built, and only then does i
 - While it runs, the step that works is green and stands beside the circuit
 - One chain of steps with a way back for now. Branches come later
 
+### Logic module
+
+![The program of a logic module beside the running circuit: signals that are 1 are green](docs/images/logic.png)
+
+- **A small controller on the sheet** with up to 32 inputs, 32 outputs and 8 + 8 analog terminals. Buttons and sensors come to `I1`, `I2`…, coils to `Q1`, `Q2`…, sensors and valves of 0–10 V to `AI1` and `AQ1`
+- **Its program is drawn from blocks** on a sheet of its own: AND, OR, XOR, on- and off-delays, pulses, counters, RS, shift register and more, 54 kinds. The search knows the short code `TON` and the full name
+- **Analog blocks** count with numbers: thresholds, comparator, arithmetic, ramp, PI controller, pulse width, filter, average. A setting can take its value from another block
+- Lines are always straight: an output is joined with an input, the way is found by itself
+- While it runs, the program stands beside the circuit: a signal 1 is green, times and counts are shown in the blocks. The buttons `C1`–`C4` and `F1`–`F4` are pressed right on the block
+- Several modules in one circuit, each with its own program
+
+![A PI controller in the program holds the pressure in a tank: numbers go along double lines](docs/images/analog.png)
+
 ### Learn
 
 ![The study page with examples and tasks](docs/images/study.png)
 
 - **Examples** that open with one click
-- **11 tasks that are checked by themselves:** the program presses your buttons and looks what the rods do
-- **Fault finding:** a wire, a contact, a coil or a valve is broken although the drawing is right. Measure and find it
+- **28 tasks that are checked by themselves**, by topics: PLC, pneumatics with electropneumatics, hydraulics, electrics. The program presses your buttons and looks what the rods, lamps and motors do
 - A short explanation of every part
 
 ### Keep and share
@@ -120,7 +134,7 @@ Then open the address it prints, usually `http://localhost:5173`.
 src/catalog/      the symbols
 src/circuit/      a circuit on a sheet: data, commands, drawing
 src/simulation/   a circuit at work: air, oil, current
-src/study/        examples, tasks, faults, hints
+src/study/        examples, tasks, hints
 src/files/        .pstn, PDF, SVG, storage in the browser
 src/i18n/         texts in three languages
 src/ui/           the screen (React)

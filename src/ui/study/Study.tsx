@@ -1,18 +1,36 @@
 import { examples } from '../../study/examples.ts';
-import { TASKS } from '../../study/tasks.ts';
+import { type Task, TOPICS } from '../../study/tasks.ts';
 import { Icon } from '../common/Icon.tsx';
 import { Top } from '../help/Top.tsx';
 import { Preview } from '../start/Preview.tsx';
 import { usePrefs } from '../state/prefs.ts';
-import { openBroken, openExample, openTask, useStudy } from '../state/study.ts';
-import { DOMAIN_NAMES, useLang, useT } from '../state/text.ts';
+import { openExample, openTask } from '../state/study.ts';
+import { useLang, useT } from '../state/text.ts';
 
-/** Ready circuits, tasks the program checks by itself, and circuits with something broken inside */
+const TaskCard = ({ task, number }: { readonly task: Task; readonly number: number }) => {
+  const t = useT();
+  const lang = useLang();
+  const isDone = usePrefs((s) => s.tasksDone.includes(task.id));
+  return (
+    <li>
+      <button type="button" onClick={() => openTask(task)}>
+        <span className={isDone ? 'number done' : 'number'} title={isDone ? t('taskDone') : undefined}>
+          {isDone ? <Icon name="check" size={18} /> : number}
+        </span>
+        <span>
+          <b>{task.title[lang]}</b>
+          <span className="about">{task.text[lang]}</span>
+        </span>
+      </button>
+    </li>
+  );
+};
+
+/** Ready circuits, and tasks that the program checks by itself */
 export const Study = () => {
   const t = useT();
   const lang = useLang();
   const done = usePrefs((s) => s.tasksDone);
-  const busy = useStudy((s) => s.busy);
   return (
     <div className="page study">
       <Top title={t('study')} />
@@ -26,42 +44,34 @@ export const Study = () => {
                 <span className="picture">
                   <Preview circuit={e.circuit} />
                 </span>
-                {e.name[lang]}
+                <span className="example-name">{e.name[lang]}</span>
               </button>
             </li>
           ))}
         </ul>
         <h1>{t('tasks')}</h1>
         <p className="lead">{t('tasksNote')}</p>
-        <ol className="tasks">
-          {TASKS.map((task, i) => (
-            <li key={task.id}>
-              <button type="button" onClick={() => openTask(task)}>
-                <span
-                  className={done.includes(task.id) ? 'number done' : 'number'}
-                  title={done.includes(task.id) ? t('taskDone') : undefined}
-                >
-                  {done.includes(task.id) ? <Icon name="check" size={18} /> : i + 1}
-                </span>
-                <span>
-                  <b>{task.title[lang]}</b>
-                  <small>{t(DOMAIN_NAMES[task.domain])}</small>
-                  <span className="about">{task.text[lang]}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ol>
-        <h1>{t('faults')}</h1>
-        <p className="lead">{t('faultsNote')}</p>
-        <div className="broken" aria-busy={busy}>
-          {examples().map((e) => (
-            <button key={e.id} type="button" className="plain" disabled={busy} onClick={() => openBroken(e)}>
-              {e.name[lang]}
-            </button>
-          ))}
-        </div>
-        {busy && <p role="status">{t('breaking')}</p>}
+        {TOPICS.map((topic) => {
+          const all = topic.parts.flatMap((p) => p.tasks);
+          return (
+            <section key={topic.id} className="topic" aria-label={topic.name[lang]}>
+              <h2>
+                {topic.name[lang]}
+                <small>{t('tasksDoneOf', all.filter((x) => done.includes(x.id)).length, all.length)}</small>
+              </h2>
+              {topic.parts.map((part) => (
+                <div key={part.tasks[0]?.id}>
+                  {part.name && <h3>{part.name[lang]}</h3>}
+                  <ol className="tasks">
+                    {part.tasks.map((task) => (
+                      <TaskCard key={task.id} task={task} number={all.indexOf(task) + 1} />
+                    ))}
+                  </ol>
+                </div>
+              ))}
+            </section>
+          );
+        })}
       </main>
     </div>
   );

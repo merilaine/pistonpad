@@ -1,8 +1,9 @@
 import { type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { isWireMark } from '../../catalog/links.ts';
+import { isWireMark, WIRE_MARK } from '../../catalog/links.ts';
+import { isModule } from '../../catalog/module.ts';
 import type { Medium } from '../../catalog/types.ts';
 import { withGroups } from '../../circuit/arrange.ts';
-import type { Start } from '../../circuit/continue.ts';
+import { addArrow, type Start } from '../../circuit/continue.ts';
 import { frameItems, lineItems, partPaths, pathOf } from '../../circuit/draw.ts';
 import {
   addPart,
@@ -30,6 +31,7 @@ import { type Box, boxOf, type Point, round, snap, transformPoint } from '../../
 import { Items } from '../common/Items.tsx';
 import {
   change,
+  openProgram,
   PASTED,
   preview,
   say,
@@ -43,7 +45,6 @@ import {
 import { addPicture, insertFile } from '../state/files.ts';
 import { ownPlacing, placeOwn, shiftTo } from '../state/ownParts.ts';
 import { usePrefs } from '../state/prefs.ts';
-import { useStudy } from '../state/study.ts';
 import { useLang, useT } from '../state/text.ts';
 import { newText } from '../state/texts.ts';
 import { ActuatorMenu } from './ActuatorMenu.tsx';
@@ -72,6 +73,16 @@ interface Wire {
   readonly to: Point;
   readonly target?: Anchor | undefined;
 }
+
+/** Puts the mark of a wire on the wire under the mouse and says what is missing for it to tell something */
+const markWire = (at: Point): void => {
+  const wire = wireUnder(useEditor.getState().circuit, at, 4);
+  if (!wire) return say('markWhere');
+  change((s) => {
+    addPart(s, WIRE_MARK, wire.at);
+  });
+  if (!wire.line.colour && !wire.line.areaMm2) say('markEmpty');
+};
 
 type Drag =
   | { readonly kind: 'pan'; readonly x: number; readonly y: number; readonly view: View }
@@ -122,7 +133,6 @@ export const Sheet = () => {
   const lit = useEditor((s) => s.circuit.parts.find((p) => p.id === s.shown));
   const tool = useEditor((s) => s.tool);
   const editing = useEditor((s) => s.editing);
-  const seeking = useStudy((s) => s.mode?.kind === 'fault') && !editing;
   const placing = useEditor((s) => s.placing);
   const prefs = usePrefs();
   const lang = useLang();
@@ -202,7 +212,9 @@ export const Sheet = () => {
       placeStart.current ??= { x: e.clientX, y: e.clientY };
       const at = over(e);
       if (at && e.pointerType !== 'touch') lastMouse.current = { x: e.clientX, y: e.clientY };
-      setGhost(at);
+      // a mark jumps to the wire it will stand on
+      const wire = at && isWireMark(placing) ? wireUnder(useEditor.getState().circuit, at, 4) : undefined;
+      setGhost(wire?.at ?? at);
     };
     // copied things hang on the mouse at once, before it moves
     if (placing === PASTED) {
@@ -214,7 +226,9 @@ export const Sheet = () => {
       if (e.button !== 0 || space.current) return;
       const at = over(e);
       const start = placeStart.current;
-      if (at) {
+      if (useEditor.getState().tool === 'mark') {
+        if (at) markWire({ x: at.x, y: at.y });
+      } else if (at) {
         const own = ownPlacing(placing);
         if (own) placeOwn(own, at);
         else {
@@ -330,11 +344,6 @@ export const Sheet = () => {
       drag.current = { kind: 'pan', x: e.clientX, y: e.clientY, view };
       setPanning(true);
     };
-    if (seeking && e.button === 0 && !space.current) {
-      // the drawing cannot be changed, only the broken place is pointed at
-      const id = hitPart(circuit, p)?.id ?? hitLine(circuit, p, near)?.line.id;
-      if (id) return select([id]);
-    }
     if (e.button === 1 || space.current || !editing) return pan();
     if (e.button !== 0) return;
 
@@ -347,7 +356,14 @@ export const Sheet = () => {
     }
     if (tool === 'link') {
       const from = startAt(p);
-      if (!from) return say('linkWhere');
+      if (!from) {
+        if (hitPart(circuit, p)) return say('linkWhere');
+        let id = '';
+        change((s) => {
+          id = addArrow(s, { x: snap(p.x, step), y: snap(p.y, step) });
+        });
+        return useEditor.setState({ tool: 'select', selection: [id] });
+      }
       const r = svg.current?.getBoundingClientRect();
       return setContext({ x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0), on: 'continue', from });
     }
@@ -578,6 +594,7 @@ export const Sheet = () => {
     if (part && part.id === placed.part && e.timeStamp - placed.timeMs < 700) return;
     if (part) {
       if (valveOf(part)) useEditor.setState({ valveOf: part.id });
+      else if (isModule(part.type)) openProgram(part.id);
       else {
         select([part.id]);
         setDialog('part');
@@ -597,7 +614,7 @@ export const Sheet = () => {
     if (!editing || moved.current) return;
     if (wire || placing) {
       setWire(null);
-      return useEditor.setState({ placing: null });
+      return useEditor.setState({ placing: null, tool: 'select' });
     }
     const p = toSheet(e.clientX, e.clientY);
     const part = (prefs.partNames ? hitName(circuit, p) : undefined) ?? hitPart(circuit, p);

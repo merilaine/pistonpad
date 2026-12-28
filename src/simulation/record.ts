@@ -169,6 +169,7 @@ export const signatureOf = (parts: readonly PlacedPart[], states: ReadonlyMap<st
     .map((p) => {
       const s = states.get(p.id);
       if (!s) return '';
+      if (s.lit !== undefined) return s.lit;
       if (s.stroke !== undefined) return s.stroke < 0.002 ? '0' : s.stroke > 0.998 ? '1' : '-';
       if (s.slide !== undefined) return String(Math.round(s.slide));
       return p.type.startsWith('el.') && s.on !== undefined ? String(isOn(s)) : '';

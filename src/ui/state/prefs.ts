@@ -45,6 +45,10 @@ export const PANEL_PCT = 45;
 export const PANEL_LEAST = 12;
 export const PANEL_MOST = 80;
 export const DIAGRAM_PCT = 42;
+/** The program of a logic module beside the running sheet, percent of the width */
+export const PROGRAM_LEAST = 18;
+export const PROGRAM_MOST = 80;
+export const PROGRAM_PCT = 42;
 export const DIAGRAM_LEAST = 18;
 export const DIAGRAM_MOST = 75;
 
@@ -71,6 +75,8 @@ const schema = z.object({
   libraryWidth: z.number().min(LIBRARY_LEAST).max(LIBRARY_MOST).optional(),
   /** Height the user has dragged the panel of the selected part to. Without it the panel is as high as what is in it */
   panelPct: z.number().min(PANEL_LEAST).max(PANEL_MOST).optional(),
+  /** Shortcuts the user has changed: the usual keys of a command and the ones it has now */
+  keys: z.record(z.string(), z.string()).default({}),
   /** Parts with a star, in the order they were chosen */
   favourites: z.array(z.string()).default([]),
   /** They stand in a row under the tools */
@@ -79,6 +85,7 @@ const schema = z.object({
   buttonsPanel: z.boolean().default(true),
   buttonsMode: z.enum(['hold', 'press']).default('hold'),
   /** Height of the diagram, percent of the place it shares with the sheet, and the size of its drawing */
+  programPct: z.number().min(PROGRAM_LEAST).max(PROGRAM_MOST).default(PROGRAM_PCT),
   diagramPct: z.number().min(DIAGRAM_LEAST).max(DIAGRAM_MOST).default(DIAGRAM_PCT),
   diagramZoom: z.number().min(0.5).max(3).default(1),
   pdf: z
@@ -87,10 +94,20 @@ const schema = z.object({
       settings: z.boolean(),
       partsList: z.boolean(),
       diagram: z.boolean().default(false),
+      /** Programs of logic modules and the GRAFCET, every one on its own page */
+      programs: z.boolean().default(true),
       embed: z.boolean(),
       colour: z.boolean().default(true),
     })
-    .default({ frame: true, settings: true, partsList: false, diagram: false, embed: true, colour: true }),
+    .default({
+      frame: true,
+      settings: true,
+      partsList: false,
+      diagram: false,
+      programs: true,
+      embed: true,
+      colour: true,
+    }),
   /** Distance of the points parts snap to, millimetres */
   gridMm: z.number().min(0.5).max(50).default(GRID_MM),
   pressureUnit: z.enum(PRESSURE_UNITS).default('bar'),
@@ -144,8 +161,12 @@ const read = (): Prefs => {
     const saved = (typeof raw === 'object' ? raw : {}) as Partial<Prefs> | null;
     // the tables of contacts used to be shown and hidden together with the numbers of paths
     const tables = saved?.pathNumbers === false ? { contactTables: false } : {};
-    const parsed = schema.safeParse({ lang: browserLang(), ...tables, ...saved });
+    const all: Record<string, unknown> = { lang: browserLang(), ...tables, ...saved };
+    const parsed = schema.safeParse(all);
     if (parsed.success) return parsed.data;
+    // one value that makes no sense does not take the others with it
+    for (const issue of parsed.error.issues) delete all[String(issue.path[0])];
+    return schema.parse({ lang: browserLang(), ...all });
   } catch {
     // no storage in this browser: the settings live until the page is closed
   }

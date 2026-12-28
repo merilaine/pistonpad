@@ -1,5 +1,6 @@
 import { findPart } from '../catalog/index.ts';
 import { valveBody } from '../catalog/make.ts';
+import { isModule, moduleBody } from '../catalog/module.ts';
 import type { Domain, Medium, PartDef, PortDef, ValveSpec } from '../catalog/types.ts';
 import { type Box, moveBox, type Point, transformBox, transformDir, transformPoint } from '../geometry.ts';
 import type { Circuit, LineEnd, PlacedPart, PortEnd } from './types.ts';
@@ -16,6 +17,7 @@ const isOil = (type: string): boolean => type.startsWith('oil.');
 
 /** Drawing, ports and size of a part, with the changes the user made to a valve, or with N on the side he has chosen */
 export const bodyOf = (part: Pick<PlacedPart, 'type' | 'valve' | 'fields'>): PartBody | undefined => {
+  if (isModule(part.type)) return moduleBody(part.fields);
   if (!part.valve) {
     const def = findPart(part.type);
     return part.fields.neutralSide === 1 && def?.neutralLeft ? def.neutralLeft : def;

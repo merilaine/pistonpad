@@ -34,6 +34,7 @@ export const groups: readonly PartGroup[] = [
   { id: "el.timer-contacts", domain: "electric", names: { en: "Timer contacts", ru: "Контакты реле времени", et: "Ajareleede kontaktid" } },
   { id: "el.limit-switches", domain: "electric", names: { en: "Limit switches", ru: "Концевые выключатели", et: "Lõpulülitid" } },
   { id: "el.relays-and-coils", domain: "electric", names: { en: "Relays and coils", ru: "Реле и катушки", et: "Releed ja mähised" } },
+  { id: "el.logic", domain: "electric", names: { en: "Logic module", ru: "Логический модуль", et: "Loogikamoodul" } },
   { id: "el.proximity-sensors", domain: "electric", names: { en: "Proximity sensors", ru: "Бесконтактные датчики", et: "Kontaktivabad andurid" } },
   { id: "el.measurement-and-converters", domain: "electric", names: { en: "Measurement and converters", ru: "Измерение и преобразователи", et: "Mõõtmine ja muundurid" } },
 ];

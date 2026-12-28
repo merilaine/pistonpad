@@ -111,11 +111,9 @@
 }
 .page .keys {
   margin-top: 14px;
+  padding: 18px 22px 22px;
   background: #fff;
   border-radius: 14px;
-}
-.page .keys th {
-  padding-left: 18px;
 }
 .page section + section {
   margin-top: 56px;

@@ -8,7 +8,7 @@ import { Icon } from '../common/Icon.tsx';
 import { LangChoice } from '../common/LangChoice.tsx';
 import { PartSymbol } from '../common/PartSymbol.tsx';
 import { goTo, openCircuit, useEditor } from '../state/editor.ts';
-import { openFiles, saveAllCircuits } from '../state/files.ts';
+import { downloadCircuit, openFiles, saveAllCircuits } from '../state/files.ts';
 import { chooseCircuit } from '../state/hotkeys.ts';
 import { startProject } from '../state/project.ts';
 import { DOMAIN_NAMES, DOMAINS, useLang, useT } from '../state/text.ts';
@@ -118,8 +118,22 @@ export const Start = () => {
                     void keepCircuit({ ...s, circuit: { ...s.circuit, name } }).then(reload);
                   }}
                 />
+              </div>
+              <div className="row">
+                <time dateTime={new Date(s.updatedAt).toISOString()}>
+                  {new Date(s.updatedAt).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' })}
+                </time>
                 <button
                   type="button"
+                  aria-label={t('downloadCircuit')}
+                  title={t('downloadCircuit')}
+                  onClick={() => downloadCircuit(s.circuit)}
+                >
+                  <Icon name="download" size={18} />
+                </button>
+                <button
+                  type="button"
+                  className="bin"
                   aria-label={t('deleteCircuit')}
                   title={t('deleteCircuit')}
                   onClick={() => setDoomed(s)}
@@ -127,9 +141,6 @@ export const Start = () => {
                   <Icon name="delete" size={18} />
                 </button>
               </div>
-              <time dateTime={new Date(s.updatedAt).toISOString()}>
-                {new Date(s.updatedAt).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' })}
-              </time>
             </li>
           ))}
         </ul>

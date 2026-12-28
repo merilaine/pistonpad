@@ -3,6 +3,7 @@ import { type Actuator, DETENTS, type ValveSpec } from '../catalog/types.ts';
 import { valveOf } from '../circuit/parts.ts';
 import type { PlacedPart } from '../circuit/types.ts';
 import { isButton, isDetent } from './electric.ts';
+import { LOGIC_BUTTON } from './logic.ts';
 import { hasTestButton, isMainSwitch, isProtection } from './power.ts';
 import type { PressSide } from './types.ts';
 
@@ -42,6 +43,7 @@ export const pressOf = (part: PlacedPart, x: number): Press | undefined => {
   if (hasTestButton(part.type) && x < (findPart(part.type)?.box.x0 ?? -Infinity) + TEST_MM)
     return { side: 'left', stays: false, others: [] };
   if (isProtection(part.type) || isMainSwitch(part.type)) return { side: 'main', stays: true, others: [] };
+  if (part.type === LOGIC_BUTTON) return { side: 'main', stays: part.fields.actsOn === 1, others: [] };
   if (isButton(part.type)) return { side: 'main', stays: isDetent(part.type), others: [] };
   // a limit switch can be pressed by hand too, like on a real machine
   return SENSOR.test(part.type) ? { side: 'main', stays: false, others: [] } : undefined;

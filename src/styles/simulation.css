@@ -252,11 +252,35 @@
 /* buttons of the circuit under the running sheet */
 .buttons {
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
+  align-items: center;
+  gap: 18px;
   padding: 10px 20px;
   border-top: 1px solid var(--edge);
   background: #fff;
+}
+.buttons-title {
+  flex: none;
+  max-width: 150px;
+  margin: 0;
+  line-height: 1.25;
+}
+.buttons-title b {
+  display: block;
+  font-size: 16px;
+}
+.buttons-title span,
+.buttons-mode {
+  color: var(--faint);
+  font-size: 13.5px;
+}
+.buttons-mode {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.buttons-mode .switch {
+  color: var(--ink);
 }
 .buttons .switch {
   flex: none;
@@ -272,7 +296,7 @@
   flex-wrap: wrap;
   gap: 8px;
   min-width: 0;
-  max-height: 100px;
+  max-height: 112px;
   overflow-y: auto;
 }
 .buttons-list button {
@@ -281,10 +305,15 @@
   gap: 8px;
   min-width: 64px;
   height: 44px;
+  margin-bottom: 4px;
   padding: 0 12px;
   border: 1.5px solid var(--field);
   border-radius: 10px;
-  font-weight: 600;
+  background: #fff;
+  /* it stands out of the row like a real button, and goes in when it is pressed */
+  box-shadow: 0 4px 0 var(--field);
+  font-weight: 700;
+  cursor: pointer;
   touch-action: none;
   user-select: none;
 }
@@ -294,8 +323,28 @@
 .buttons-list button[aria-pressed="true"] {
   border-color: var(--go);
   background: var(--go);
+  box-shadow: none;
   color: #fff;
+  translate: 0 4px;
+}
+.buttons-list kbd {
+  min-width: 22px;
+  padding: 1px 5px;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  background: var(--quiet);
+  color: var(--faint);
+  font-size: 13px;
+  text-align: center;
 }
 .buttons-list button[aria-pressed="true"] kbd {
+  border-color: rgb(255 255 255 / 0.5);
+  background: none;
   color: inherit;
+}
+@container sheet (max-width: 820px) {
+  .buttons-title span,
+  .buttons-mode > span {
+    display: none;
+  }
 }

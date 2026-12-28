@@ -1,3 +1,4 @@
+import { MODULE } from '../catalog/module.ts';
 import { cylinderOf, isCoilOfValve } from '../circuit/links.ts';
 import { portsOf } from '../circuit/parts.ts';
 import type { PlacedPart } from '../circuit/types.ts';
@@ -16,6 +17,7 @@ import {
   relayOf,
   swinging,
 } from './electricPart.ts';
+import { logicModule } from './logic.ts';
 import { POWER_MAKERS } from './power.ts';
 import { isReached } from './valve.ts';
 
@@ -250,6 +252,7 @@ export const isOperated = (part: PlacedPart, at: ElectricContext): boolean =>
   isButton(part.type) ? isPressed(part, at) : atPlace(part, at) || byPressure(part, at);
 
 const MAKERS: Readonly<Record<string, Maker>> = {
+  [MODULE]: logicModule,
   'el.electrical-connection-0-v': supply(ZERO),
   'el.electrical-connection-plus24-v': supply(PLUS),
   'el.dc-motor': load(true),

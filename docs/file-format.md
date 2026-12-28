@@ -65,6 +65,25 @@ A `.pstn` file is JSON in UTF-8. Lengths are millimetres, `x` goes right and `y`
 - `terms`: `input` is a button, limit switch or sensor by its name; a name that is not drawn becomes a button in the row under the sheet. `rod` is the end of a stroke: `cylinder` is the `id` of the part, `out` says which end. `time` has `seconds` since the step has begun. `"not": true` turns an `input` or a `rod` round.
 - Versions before 1.0 leave the GRAFCET out when they open the file.
 
+## Program of a logic module
+
+A part `el.logic-module` can have a `program`. `fields.inputs` and `fields.outputs` are the numbers of its terminals, 1 to 32, `fields.analogInputs` and `fields.analogOutputs`, 0 to 8, those of 0–10 V. The ports are called `+`, `-`, `I1`…, `Q1`…, `AI1`…, `AQ1`….
+
+```json
+{"sheet":{"format":"A4","widthMm":297,"heightMm":210},
+ "blocks":[{"id":"b1","type":"I","x":40,"y":40,"n":1},{"id":"b2","type":"TON","x":80,"y":35,"n":1,"params":{"T":90},"units":{"T":"min"}}],
+ "wires":[{"id":"w1","from":"b1","to":"b2","pin":"Trg"}]}
+```
+
+- `x`, `y` is the upper left corner of a block, a multiple of 5 mm.
+- `n` is the number of the terminal, flag or button: `I3`, `Q1`, `M2`, `C4`. For the other blocks it is the number in `B7`.
+- `params` holds only what differs from the usual settings. Times are always in seconds, `units` says whether they are written in seconds, minutes (`min`) or hours (`h`).
+- `refs` are settings that take their value from another block: `{"SP":"b3"}`. The number in `params` waits until the block is gone.
+- `not` is a list of inputs that are turned round, `note` is written beside the block.
+- A line goes from the output of the block `from` to the input `pin` of the block `to`. An input has one line at most. A line joins a signal with a signal, or a number with a number (`AI`, `AM`, `STOPW` and the analog blocks give numbers). `x` is there when the user has moved the upright piece of the line.
+- Types: `I Q M LO HI C F S X AND AND_EDGE NAND NAND_EDGE OR NOR XOR NOT TON TOF TONOF TONR WIPE TP CLK RANDOM STAIR MULTI STOPW CTUD HOURS FREQ RS TOGGLE SHIFT SOFTKEY AI AQ AM TRIG DIFF CMP WATCH AMP MATH MUX RAMP PI PWM FILTER MAXMIN AVG ERROR I_TO_F F_TO_I`.
+- Versions before 1.1 do not know the module and leave it out when they open the file.
+
 ## Several circuits in one file
 
 ```json

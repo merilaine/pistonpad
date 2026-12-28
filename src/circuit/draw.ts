@@ -1,9 +1,10 @@
 import { findPart } from '../catalog/index.ts';
+import { isModule } from '../catalog/module.ts';
 import { type Point, transformBox, UNIT_MM } from '../geometry.ts';
 import type { Lang } from '../i18n/lang.ts';
 import { stampLabel } from './defaults.ts';
 import { linePoints } from './edit.ts';
-import { coilTexts, type LabelOptions, markItems, partTexts } from './labels.ts';
+import { coilTexts, type LabelOptions, markItems, partTexts, terminalTexts } from './labels.ts';
 import { bodyOf } from './parts.ts';
 import { pathItems } from './paths.ts';
 import { type DrawItem, FAINT, INK, LINE_MM, type Matrix, text } from './shapes.ts';
@@ -41,6 +42,7 @@ export const partPaths = (part: PlacedPart): DrawItem[] => {
   if (shape.d) out.push({ kind: 'path', d: shape.d, matrix, stroke: INK, width, fill: '' });
   if (shape.dashed) out.push({ kind: 'path', d: shape.dashed, matrix, stroke: INK, width, fill: '', dash: [3, 2] });
   if (shape.solid) out.push({ kind: 'path', d: shape.solid, matrix, stroke: INK, width, fill: INK });
+  if (isModule(part.type)) out.push(...terminalTexts(part));
   return out;
 };
 

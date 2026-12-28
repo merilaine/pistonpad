@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { findPart, shortName } from '../../catalog/index.ts';
 import type { Domain, PartDef } from '../../catalog/types.ts';
 import { Icon } from '../common/Icon.tsx';
@@ -6,7 +6,7 @@ import { useEditor } from '../state/editor.ts';
 import { usePrefs } from '../state/prefs.ts';
 import { useLang, useT } from '../state/text.ts';
 import { PartButton } from './PartCell.tsx';
-import { useSorting } from './useSorting.ts';
+import { type Sorting, useSorting } from './useSorting.ts';
 
 const PREFIX: Readonly<Record<Domain, string>> = { pneumatic: 'air.', hydraulic: 'oil.', electric: 'el.' };
 const isElectric = (part: PartDef): boolean => part.id.startsWith('el.');
@@ -25,12 +25,23 @@ export const useFavourites = (): readonly PartDef[] => {
 const CELL = 72;
 const MORE = 98;
 
-/** Row of favourite parts under the tools. Those that have no room are in a list that opens over the sheet */
-export const Favourites = () => {
+export interface FavouriteGroup {
+  readonly title: string;
+  readonly ids: readonly string[];
+}
+
+/** Row of favourites under the tools. Those that have no room are in a list that opens over the sheet */
+export const FavouriteRow = ({
+  all,
+  groups,
+  button,
+}: {
+  readonly all: readonly string[];
+  readonly groups: readonly FavouriteGroup[];
+  /** "named" is for the list: there is room for a name under the picture */
+  readonly button: (id: string, sorting: Sorting, named: boolean) => ReactNode;
+}) => {
   const t = useT();
-  const lang = useLang();
-  const all = useFavourites();
-  const domain = useEditor((s) => s.circuit.domain);
   const list = useId();
   const row = useRef<HTMLDivElement>(null);
   const popup = useRef<HTMLDivElement>(null);
@@ -52,10 +63,7 @@ export const Favourites = () => {
 
   if (isEmpty) return null;
   const fits = all.length * CELL <= width ? all.length : Math.max(0, Math.floor((width - MORE) / CELL));
-  const groups = [
-    { title: t(domain === 'hydraulic' ? 'hydraulics' : 'pneumatics'), parts: all.filter((p) => !isElectric(p)) },
-    { title: t('electrics'), parts: all.filter(isElectric) },
-  ].filter((g) => g.parts.length > 0);
+  const shown = groups.filter((g) => g.ids.length > 0);
   return (
     // biome-ignore lint/a11y/useSemanticElements: a row of buttons, not a form
     <div className="favourites" role="group" aria-label={t('favourites')}>
@@ -64,8 +72,8 @@ export const Favourites = () => {
         <span>{t('favourites')}</span>
       </strong>
       <div ref={row} className="favourites-row">
-        {all.slice(0, fits).map((p) => (
-          <PartButton key={p.id} part={p} sorting={inRow} />
+        {all.slice(0, fits).map((id) => (
+          <Fragment key={id}>{button(id, inRow, false)}</Fragment>
         ))}
         {fits < all.length && width > 0 && (
           <button type="button" className="more" popoverTarget={list} aria-expanded={isOpen}>
@@ -82,17 +90,42 @@ export const Favourites = () => {
         onToggle={(e) => setOpen(e.newState === 'open')}
       >
         {isOpen &&
-          groups.map((g) => (
+          shown.map((g) => (
             <section key={g.title} aria-label={g.title}>
-              {groups.length > 1 && <h3>{g.title}</h3>}
+              {shown.length > 1 && <h3>{g.title}</h3>}
               <div className="cells">
-                {g.parts.map((p) => (
-                  <PartButton key={p.id} part={p} text={shortName(p, lang)} sorting={inList} />
+                {g.ids.map((id) => (
+                  <Fragment key={id}>{button(id, inList, true)}</Fragment>
                 ))}
               </div>
             </section>
           ))}
       </div>
     </div>
+  );
+};
+
+/** Favourite parts above a sheet */
+export const Favourites = () => {
+  const t = useT();
+  const lang = useLang();
+  const all = useFavourites();
+  const domain = useEditor((s) => s.circuit.domain);
+  const idsOf = (parts: readonly PartDef[]): string[] => parts.map((p) => p.id);
+  return (
+    <FavouriteRow
+      all={idsOf(all)}
+      groups={[
+        {
+          title: t(domain === 'hydraulic' ? 'hydraulics' : 'pneumatics'),
+          ids: idsOf(all.filter((p) => !isElectric(p))),
+        },
+        { title: t('electrics'), ids: idsOf(all.filter(isElectric)) },
+      ]}
+      button={(id, sorting, named) => {
+        const part = all.find((p) => p.id === id);
+        return part && <PartButton part={part} text={named ? shortName(part, lang) : undefined} sorting={sorting} />;
+      }}
+    />
   );
 };

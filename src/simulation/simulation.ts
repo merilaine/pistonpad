@@ -4,7 +4,6 @@ import { AIR } from './air.ts';
 import { isOperated, makeElectricPart } from './electric.ts';
 import { amps, ElectricNetwork } from './electricNetwork.ts';
 import type { ElectricPart } from './electricPart.ts';
-import type { Fault } from './fault.ts';
 import { FluidSystem } from './fluidSystem.ts';
 import { GrafcetRunner } from './grafcet.ts';
 import { lineFlows } from './lineFlows.ts';
@@ -59,27 +58,24 @@ export class Simulation {
   readonly #running: { part: PlacedPart; readonly electric: ElectricPart }[];
   readonly #wires: { readonly net: Net; readonly index: number; readonly flows: ReturnType<typeof lineFlows> }[];
   readonly #cables: readonly Wire[];
-  readonly #broken: { readonly line: Line; readonly net: number } | undefined;
   readonly #grafcet: GrafcetRunner | undefined;
   #circuit: Circuit;
 
-  /** "fault" is something broken that the drawing does not show */
-  constructor(circuit: Circuit, fault?: Fault) {
+  constructor(circuit: Circuit) {
     this.#circuit = circuit;
     // a wire with a cross-section has a resistance: its ends are two nets
     const isWire = (l: Line): boolean => l.medium === 'electric' && l.areaMm2 !== undefined;
-    const broken = fault?.kind === 'line' ? fault.id : undefined;
-    const nets = netsOf(circuit, (l) => !isWire(l) && l.id !== broken);
+    const nets = netsOf(circuit, (l) => !isWire(l));
     const parts = (): readonly PlacedPart[] => this.#circuit.parts;
-    this.#fluids = [AIR, OIL].map((kind) => new FluidSystem(kind, circuit, nets, this.#signals, parts, fault));
+    this.#fluids = [AIR, OIL].map((kind) => new FluidSystem(kind, circuit, nets, this.#signals, parts));
     // 0 V and plus come first
     this.#wires = nets
       .filter((n) => n.medium === 'electric')
       .map((net, i) => ({ net, index: i + 2, flows: net.lines.length > 0 ? lineFlows(net) : () => [] }));
-    // the last net belongs to a terminal without contact
-    const nowhere = this.#wires.length + 2;
-    this.#electric = new ElectricNetwork(nowhere + 1);
+    this.#electric = new ElectricNetwork(this.#wires.length + 2);
     const byKey = new Map(this.#wires.flatMap((n) => n.net.ends.map((e) => [e, n.index] as const)));
+    const wired = new Set(this.#wires.filter((n) => n.net.ends.length > 1).flatMap((n) => n.net.ends));
+    for (const l of circuit.lines) if (isWire(l)) for (const end of [l.a, l.b]) wired.add(endKey(end));
     const report = (kind: RunEvent['kind'], part: string, amount: number): void => {
       this.#events = [...this.#events, { timeS: this.#time, kind, part, amount }];
     };
@@ -87,18 +83,14 @@ export class Simulation {
       network: this.#electric,
       signals: this.#signals,
       parts,
-      netOf: (part: string, port: string): number =>
-        fault?.kind === 'terminal' && fault.id === part && fault.port === port
-          ? nowhere
-          : (byKey.get(portKey(part, port)) ?? 0),
+      netOf: (part: string, port: string): number => byKey.get(portKey(part, port)) ?? 0,
+      isWired: (part: string, port: string): boolean => wired.has(portKey(part, port)),
       supply: (): number => this.#circuit.settings.voltageV,
       report: (kind: RunEvent['kind'], part: PlacedPart, amount: number): void => report(kind, part.id, amount),
     };
     this.#cables = circuit.lines
-      .filter((l) => isWire(l) && l.id !== broken)
+      .filter(isWire)
       .map((l) => new Wire(l, this.#electric, [byKey.get(endKey(l.a)) ?? 0, byKey.get(endKey(l.b)) ?? 0], report));
-    const line = circuit.lines.find((l) => l.id === broken);
-    this.#broken = line?.medium === 'electric' ? { line, net: byKey.get(endKey(line.a)) ?? 0 } : undefined;
     this.#patienceS = circuit.parts.some((p) => PROTECTS.test(p.type)) ? PATIENCE_S : 0;
     this.#running = circuit.parts.map((part) => ({ part, electric: makeElectricPart(part, at) }));
     this.#grafcet =
@@ -226,9 +218,6 @@ export class Simulation {
       });
     }
     for (const f of this.#fluids) f.showLines(lines);
-    // a broken wire still has a voltage at its first end
-    const gone = this.#broken;
-    if (gone) lines.set(gone.line.id, this.#lineState(gone.net, 0, 0, 0));
     const chart = this.#grafcet;
     return {
       time: this.#time,

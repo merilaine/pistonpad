@@ -196,3 +196,15 @@ export const renameArrow = (d: Draft<Circuit>, id: string, name: string): void =
   const isTaken = !name || !part.name || same.some((p) => p.id !== id && p.name === name);
   for (const p of isTaken ? [part] : same.filter((q) => q.name === part.name)) p.name = name;
 };
+
+/**
+ * An arrow on an empty place, without a line yet. What goes through it follows the nearest port: air beside the valves,
+ * a current beside the contacts
+ */
+export const addArrow = (s: Draft<Circuit>, at: Point): string => {
+  const here = onSheet(s as Circuit, sheetAt(s as Circuit, at.x)).parts.flatMap((p) => portsOf(p));
+  const distance = (p: Point): number => Math.hypot(p.x - at.x, p.y - at.y);
+  const near = here.toSorted((a, b) => distance(a) - distance(b))[0];
+  const usual = { pneumatic: 'air', hydraulic: 'oil', electric: 'electric' } as const;
+  return addPart(s, TYPES[near?.medium ?? usual[s.domain]], at);
+};

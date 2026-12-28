@@ -91,3 +91,9 @@
     display: none;
   }
 }
+/* the page of a program needs its own place among the tabs */
+@container sheet (max-width: 1240px) {
+  .bottom:has(.tab-program) .gear span {
+    display: none;
+  }
+}

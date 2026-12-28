@@ -1,4 +1,5 @@
 import type { Draft } from 'immer';
+import { isModule } from '../catalog/module.ts';
 import type { Domain } from '../catalog/types.ts';
 import type { Box } from '../geometry.ts';
 import type { Lang } from '../i18n/lang.ts';
@@ -106,9 +107,22 @@ export const sheetsOf = (circuit: Pick<Circuit, 'sheet' | 'sheetName' | 'moreShe
   ...(circuit.moreSheets ?? []).map((s, i) => ({ ...s, number: i + 2 })),
 ];
 
+/** Programs of logic modules have sheets of their own. They do not lie on the table with the others */
+const PROGRAM = 'program:';
+export const programPage = (part: string): string => `${PROGRAM}${part}`;
+/** Id of the module whose program this page shows */
+export const moduleOfPage = (page: string): string | undefined =>
+  page.startsWith(PROGRAM) ? page.slice(PROGRAM.length) : undefined;
+
+const programSheet = (circuit: Circuit, page: string): PlacedSheet | undefined => {
+  const part = circuit.parts.find((p) => p.id === moduleOfPage(page));
+  if (!part || !isModule(part.type)) return undefined;
+  return { ...(part.program?.sheet ?? sheetOf('A4', true)), id: page, name: part.name, x: 0, number: 0 };
+};
+
 /** The sheet with this id, or the first one when it has been removed */
 export const sheetOfId = (circuit: Circuit, id: string): PlacedSheet =>
-  sheetsOf(circuit).find((s) => s.id === id) ?? firstSheet(circuit);
+  programSheet(circuit, id) ?? sheetsOf(circuit).find((s) => s.id === id) ?? firstSheet(circuit);
 
 /** Id of the sheet something at this place belongs to */
 export const sheetAt = (circuit: Pick<Circuit, 'sheet' | 'sheetName' | 'moreSheets'>, x: number): string =>
@@ -146,7 +160,10 @@ export const renameSheet = (d: Draft<Circuit>, id: string, name: string): void =
 
 export const resizeSheet = (d: Draft<Circuit>, id: string, size: Sheet): void => {
   const more = d.moreSheets?.find((s) => s.id === id);
-  if (more) Object.assign(more, size);
+  const module = d.parts.find((p) => p.id === moduleOfPage(id));
+  if (module?.program) module.program.sheet = size;
+  else if (module) module.program = { sheet: size, blocks: [], wires: [] };
+  else if (more) Object.assign(more, size);
   else d.sheet = size;
 };
 

@@ -1,7 +1,6 @@
 import { endKey, type Net, portKey } from '../circuit/nets.ts';
 import { portsOf } from '../circuit/parts.ts';
 import type { Circuit, PlacedPart } from '../circuit/types.ts';
-import type { Fault } from './fault.ts';
 import { type FluidNetwork, type Opening, OUTSIDE } from './fluidNetwork.ts';
 import type { FluidContext, FluidPart, Maker, Tank } from './fluidParts.ts';
 import { lineFlows } from './lineFlows.ts';
@@ -38,7 +37,6 @@ export class FluidSystem {
     nets: readonly Net[],
     signals: Signals,
     parts: () => readonly PlacedPart[],
-    fault?: Fault,
   ) {
     this.#nets = nets
       .filter((n) => n.medium === kind.medium)
@@ -59,7 +57,6 @@ export class FluidSystem {
       isJoined: (part, port) => joined.has(portKey(part, port)),
       spareNet: () => nextSpare++,
       tank: this.#tank,
-      isStuck: (part) => fault?.kind === 'stuck' && fault.id === part,
       addVolume: (part, port, litres) => {
         const net = netOf(part, port);
         this.#volumes[net] = (this.#volumes[net] ?? 0) + litres;

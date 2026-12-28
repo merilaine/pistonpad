@@ -1,5 +1,6 @@
 import { type Draft, produce } from 'immer';
 import { findPart } from '../catalog/index.ts';
+import { isModule } from '../catalog/module.ts';
 import type { FieldId, Medium, ValveSpec } from '../catalog/types.ts';
 import {
   type Box,
@@ -475,7 +476,8 @@ const turnItems = (s: D, ids: ReadonlySet<string>, rotation: Rotation, mirror: b
         const p = transformPoint({ x: part.x - centre.x, y: part.y - centre.y }, rotation, mirror);
         part.x = round(centre.x + p.x);
         part.y = round(centre.y + p.y);
-        if (mirror) {
+        // the terminals of a module are printed on it: it is not turned over
+        if (mirror && !isModule(part.type)) {
           part.mirrored = !part.mirrored;
           part.rotation = ((360 - part.rotation) % 360) as Rotation;
         }

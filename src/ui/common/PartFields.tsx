@@ -1,6 +1,7 @@
 import { CHOICES } from '../../catalog/choices.ts';
 import { findPart } from '../../catalog/index.ts';
 import { isContinuation, isWireMark } from '../../catalog/links.ts';
+import { isModule } from '../../catalog/module.ts';
 import type { FieldId, Fields } from '../../catalog/types.ts';
 import { renameArrow } from '../../circuit/continue.ts';
 import { changeField } from '../../circuit/edit.ts';
@@ -19,6 +20,7 @@ import { portsOf, valveOf } from '../../circuit/parts.ts';
 import { selectivityOf } from '../../circuit/protection.ts';
 import { partTitle } from '../../circuit/title.ts';
 import type { PlacedPart } from '../../circuit/types.ts';
+import { ModuleFields } from '../logic/ModuleFields.tsx';
 import { change, say, useEditor } from '../state/editor.ts';
 import { useLang, useT } from '../state/text.ts';
 import { Choice } from './Choice.tsx';
@@ -208,6 +210,7 @@ export const PartFields = ({ part }: { readonly part: PlacedPart }) => {
       const p = s.parts.find((q) => q.id === part.id);
       if (p) p.name = value;
     }, `name${part.id}`);
+  if (isModule(part.type)) return <ModuleFields part={part} />;
   if (isWireMark(part.type)) return <p className="faint">{t('markNote')}</p>;
   return (
     <div className="fields">

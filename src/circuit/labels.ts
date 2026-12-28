@@ -1,5 +1,7 @@
 import { curveLetter } from '../catalog/choices.ts';
+import { findPart } from '../catalog/index.ts';
 import { isContinuation, isWireMark } from '../catalog/links.ts';
+import { isModule, moduleBody } from '../catalog/module.ts';
 import type { FieldId } from '../catalog/types.ts';
 import { ACTUATOR_WIDTH, bodyEdges } from '../catalog/valve.ts';
 import { type Box, type Point, transformPoint, UNIT_MM } from '../geometry.ts';
@@ -71,6 +73,10 @@ const UNITS: Readonly<Record<FieldId, Readonly<Record<Lang, string>>>> = {
   rampS: { en: 's', ru: 'с', et: 's' },
   rangeBar: { en: 'bar', ru: 'бар', et: 'bar' },
   rangeLpm: { en: 'l/min', ru: 'л/мин', et: 'l/min' },
+  inputs: { en: '', ru: '', et: '' },
+  outputs: { en: '', ru: '', et: '' },
+  analogInputs: { en: '', ru: '', et: '' },
+  analogOutputs: { en: '', ru: '', et: '' },
 };
 export const unitOf = (field: FieldId, lang: Lang): string => UNITS[field][lang];
 
@@ -127,6 +133,7 @@ export const namePlace = (
   const beside = part.y + 1.2 * k;
   const box = partBox(part);
   const valve = valveOf(part);
+  if (isModule(part.type)) return { x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2 - 0.4, anchor: 'middle' };
   if (valve && part.rotation % 180 === 0) {
     const body = bodyOf(part);
     const [left, right] = bodyEdges(valve);
@@ -151,6 +158,8 @@ export const namePlace = (
     const right = ports.some((p) => p.dir === 'r');
     const left = { x: box.x0 - 1, y: beside, anchor: 'end' } as const;
     if (right && !ports.some((p) => p.dir === 'l')) return left;
+    // lines on both sides: the name stands above, beside the upper one
+    if (right) return { x: part.x + 4, y: box.y0 - 0.2, anchor: 'start' };
     // a neighbour on the right pushes the name to the left, if there is room
     const width = part.name.length * NAME_MM * k * 0.66;
     const taken = (x0: number): boolean =>
@@ -177,6 +186,14 @@ export const nameBox = (circuit: Named, part: PlacedPart): Box => {
 /** Symbols with short leads: there is no room beside them, so the number stands at the line that comes to the port */
 const SHORT_LEADS =
   /^oil\.(single|double)-acting-cylinder|proportional-[45]-3-way|back-pressure|pneumatic-timer|time-delay-valve|air\.pressure-sequence|two-hand|vacuum-actuator/;
+
+/** +24V, I1, Q1 in the cells of a logic module. They stay upright when it is turned */
+export const terminalTexts = (part: PlacedPart): TextItem[] =>
+  moduleBody(part.fields).names.map(({ name, x, y }) => {
+    const p = transformPoint({ x, y }, part.rotation, part.mirrored);
+    const size = name.length > 3 ? 1.7 : 2.2;
+    return text(part.x + p.x, part.y + p.y + size * 0.36, name, size, true, 'middle');
+  });
 
 export const portTexts = (circuit: Circuit, part: PlacedPart): TextItem[] => {
   const labels = portLabels(circuit, part);
@@ -227,6 +244,15 @@ export const partTexts = (circuit: Circuit, part: PlacedPart, o: LabelOptions): 
         ? text(part.x + 1.9, part.y - 0.6 + i * 3.2 * k, row, 2.7 * k, false)
         : text(part.x + 1.9, part.y - 1.4 - (rows.length - 1 - i) * 3.1 * k, row, 2.7 * k, false),
     );
+  }
+  if (isModule(part.type)) {
+    const b = partBox(part);
+    const [x, y] = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+    const title = findPart(part.type)?.names[o.lang].toLowerCase() ?? '';
+    out.push(text(x, y - 0.4, part.name, NAME_MM * k, true, 'middle'));
+    // a small module has room for the name alone
+    if (b.x1 - b.x0 > 24) out.push(text(x, y + 3, title, 2.4 * k, false, 'middle', FAINT));
+    return out;
   }
   const at = namePlace(circuit, part);
   const value = isContinuation(part.type)

@@ -1,5 +1,6 @@
 import { formatNumber } from '../../circuit/labels.ts';
 import { Icon } from '../common/Icon.tsx';
+import { useKeyNames } from '../state/keys.ts';
 import { usePrefs } from '../state/prefs.ts';
 import { runStep, SPEEDS, setSpeed, toggleDiagram, togglePause, useRun } from '../state/run.ts';
 import { useLang, useT } from '../state/text.ts';
@@ -7,6 +8,7 @@ import { useLang, useT } from '../state/text.ts';
 /** Pause, speed and time: they stand in place of the drawing tools */
 export const RunTools = () => {
   const t = useT();
+  const keyName = useKeyNames();
   const lang = useLang();
   const paused = useRun((s) => s.paused);
   const stepping = useRun((s) => s.stepping);
@@ -15,15 +17,20 @@ export const RunTools = () => {
   const tenths = useRun((s) => Math.floor((s.frame?.time ?? 0) * 10));
   return (
     <div className="tools wide run-tools">
-      <button type="button" title="P" aria-pressed={paused} onClick={togglePause}>
+      <button type="button" title={keyName('P')} aria-pressed={paused} onClick={togglePause}>
         <Icon name={paused ? 'play' : 'pause'} solid={paused} size={18} />
         {t(paused ? 'resume' : 'pause')}
       </button>
-      <button type="button" title={`${t('step')} (N): ${t('keyStep')}`} aria-pressed={stepping} onClick={runStep}>
+      <button
+        type="button"
+        title={`${t('step')} (${keyName('N')}): ${t('keyStep')}`}
+        aria-pressed={stepping}
+        onClick={runStep}
+      >
         <Icon name="step" size={18} />
         {t('step')}
       </button>
-      <button type="button" title="D" aria-pressed={diagram} onClick={toggleDiagram}>
+      <button type="button" title={keyName('D')} aria-pressed={diagram} onClick={toggleDiagram}>
         <Icon name="diagram" size={18} />
         {t('diagram')}
       </button>

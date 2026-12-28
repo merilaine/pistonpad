@@ -6,12 +6,12 @@ import { LANGS } from '../../src/i18n/lang.ts';
 const onGrid = (v: number): boolean => Math.abs(v / GRID_MM - Math.round(v / GRID_MM)) < 0.01;
 
 describe('catalog', () => {
-  it('has 111 pneumatic, 91 hydraulic and 83 electrical parts', () => {
+  it('has 111 pneumatic, 91 hydraulic and 84 electrical parts', () => {
     const count = (domain: string): number =>
       groups.filter((g) => g.domain === domain).reduce((n, g) => n + partsOfGroup(g.id).length, 0);
-    expect([count('pneumatic'), count('hydraulic'), count('electric')]).toEqual([111, 91, 83]);
-    expect(allParts).toHaveLength(285);
-    expect(new Set(allParts.map((p) => p.id)).size).toBe(285);
+    expect([count('pneumatic'), count('hydraulic'), count('electric')]).toEqual([111, 91, 84]);
+    expect(allParts).toHaveLength(286);
+    expect(new Set(allParts.map((p) => p.id)).size).toBe(286);
   });
 
   it('has a name in every language', () => {

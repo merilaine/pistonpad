@@ -20,6 +20,8 @@ export interface ElectricContext {
   readonly signals: Signals;
   readonly parts: () => readonly PlacedPart[];
   readonly netOf: (part: string, port: string) => number;
+  /** true when a line comes to this port */
+  readonly isWired: (part: string, port: string) => boolean;
   /** Direct voltage of the control circuit, 24 V */
   readonly supply: () => number;
   /** Something the user should read: a breaker has tripped, a coil has burnt */

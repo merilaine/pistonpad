@@ -1,5 +1,7 @@
 import { type Draft, produce } from 'immer';
 import { create } from 'zustand';
+import { WIRE_MARK } from '../../catalog/links.ts';
+import { isModule } from '../../catalog/module.ts';
 import { group, ungroup, withGroups } from '../../circuit/arrange.ts';
 import {
   type Clip,
@@ -12,25 +14,28 @@ import {
   rotateItems,
 } from '../../circuit/edit.ts';
 import { completeLinks } from '../../circuit/links.ts';
+import { modulesOf } from '../../circuit/logic.ts';
 import { keepMarks } from '../../circuit/marks.ts';
 import { fitsDomain } from '../../circuit/parts.ts';
 import {
   addSheet,
   emptyCircuit,
+  moduleOfPage,
   onSheet,
   type PlacedSheet,
+  programPage,
   removeSheet,
   sheetOfId,
   sheetsOf,
 } from '../../circuit/sheet.ts';
-import type { Circuit } from '../../circuit/types.ts';
+import type { Circuit, PlacedPart } from '../../circuit/types.ts';
 import { keepCircuit, type SavedCircuit } from '../../files/browser.ts';
 import { GRID_MM, type Point } from '../../geometry.ts';
 import type { MessageKey } from '../../i18n/index.ts';
 import { usePrefs } from './prefs.ts';
 
 export type Screen = 'start' | 'project' | 'editor' | 'guide' | 'parts' | 'study';
-export type Tool = 'select' | 'tube' | 'wire' | 'link' | 'text' | 'rect' | 'ellipse';
+export type Tool = 'select' | 'tube' | 'wire' | 'mark' | 'link' | 'text' | 'rect' | 'ellipse';
 export type Dialog = 'settings' | 'stamp' | 'pdf' | 'hotkeys' | 'about' | 'part' | 'own' | null;
 
 export interface Notice {
@@ -183,7 +188,8 @@ export const flash = (id: string): void => {
   setTimeout(() => set((s) => (s.shown === id ? { shown: null } : {})), 1600);
 };
 export const setTool = (tool: Tool): void => {
-  set({ tool, placing: null, ...(tool === 'select' ? {} : { selection: [] }) });
+  // the mark of a wire follows the mouse like a part, but stays until another tool is taken
+  set({ tool, placing: tool === 'mark' ? WIRE_MARK : null, ...(tool === 'select' ? {} : { selection: [] }) });
   if (tool === 'link') say('linkWhere');
 };
 export const setDialog = (dialog: Dialog): void => set({ dialog });
@@ -197,6 +203,16 @@ export const currentSheet = (): PlacedSheet => sheetOfId(get().circuit, get().pa
 export const GRAFCET_PAGE = 'grafcet';
 /** true while the GRAFCET is on the screen: what is done to parts has no meaning there */
 export const isChart = (): boolean => get().page === GRAFCET_PAGE && get().circuit.grafcet !== undefined;
+
+/** The module whose program is on the screen */
+export const programModule = (s: Pick<EditorState, 'circuit' | 'page'> = get()): PlacedPart | undefined => {
+  const id = moduleOfPage(s.page);
+  return id ? s.circuit.parts.find((p) => p.id === id && isModule(p.type)) : undefined;
+};
+export const openProgram = (module: string): void => {
+  set({ dialog: null, valveOf: null });
+  showSheet(programPage(module));
+};
 
 export const showSheet = (page: string): void => {
   if (page === get().page) return;
@@ -222,7 +238,11 @@ export const dropSheet = (id: string): void => {
 /** Next or previous sheet */
 export const turnSheet = (by: number): void => {
   const { circuit, page } = get();
-  const all = [...sheetsOf(circuit).map((s) => s.id), ...(circuit.grafcet ? [GRAFCET_PAGE] : [])];
+  const all = [
+    ...sheetsOf(circuit).map((s) => s.id),
+    ...modulesOf(circuit).map((p) => programPage(p.id)),
+    ...(circuit.grafcet ? [GRAFCET_PAGE] : []),
+  ];
   const next = all[Math.max(0, all.indexOf(page)) + by];
   if (next) showSheet(next);
 };

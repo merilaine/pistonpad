@@ -49,6 +49,10 @@ export const FIELD_IDS = [
   'rampS',
   'rangeBar',
   'rangeLpm',
+  'inputs',
+  'outputs',
+  'analogInputs',
+  'analogOutputs',
 ] as const;
 export type FieldId = (typeof FIELD_IDS)[number];
 export type Fields = Readonly<Partial<Record<FieldId, number>>>;

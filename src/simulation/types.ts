@@ -23,8 +23,21 @@ export interface PartState {
   readonly needle?: number;
   /** Measured value with its unit */
   readonly value?: { readonly amount: number; readonly unit: ValueUnit /** Alternating */; readonly ac?: boolean };
+  /** Logic module: terminals that have a signal, "I1 Q2" */
+  readonly lit?: string;
+  /** Logic module: what its program does now */
+  readonly program?: ProgramNow;
   /** Air that leaves the part here, litres per second */
   readonly jets?: Readonly<Record<string, number>>;
+}
+
+/** A running program. It is asked again for every picture */
+export interface ProgramNow {
+  /** The module has its 24 V */
+  readonly works: boolean;
+  isOn(block: string): boolean;
+  /** Time in seconds or a number that a block counts now */
+  reading(block: string): number | undefined;
 }
 
 export interface LineState {

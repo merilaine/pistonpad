@@ -1,4 +1,4 @@
-/* examples, tasks and the search for a fault */
+/* examples and tasks */
 .study main > h1:not(:first-child) {
   margin-top: 44px;
 }
@@ -10,14 +10,35 @@
   font-weight: 600;
   text-align: left;
 }
+.study .saved .study-card .example-name {
+  padding: 0 10px 2px;
+}
 .study .saved .study-card:hover {
   color: #1259c3;
+}
+.topic {
+  margin-top: 34px;
+}
+.study .topic h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 24px;
+}
+.study .topic h2 small {
+  color: #4a5f69;
+  font-size: 15px;
+  font-weight: 400;
+}
+.study .topic h3 {
+  margin-top: 18px;
+  font-size: 17px;
 }
 .tasks {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 14px;
-  margin-top: 18px;
+  margin-top: 12px;
 }
 .tasks button {
   display: grid;
@@ -35,20 +56,17 @@
 .tasks button:hover {
   box-shadow: 0 6px 20px rgb(23 36 43 / 0.16);
 }
+
 .tasks b,
-.tasks small,
 .tasks .about {
   display: block;
 }
 .tasks b {
   font-size: 17px;
 }
-.tasks small {
-  margin: 2px 0 6px;
-  color: #4a5f69;
-  font-size: 14px;
-}
+
 .tasks .about {
+  margin-top: 4px;
   color: #33464f;
   font-size: 15px;
   line-height: 1.45;
@@ -67,16 +85,6 @@
   background: #0f6e4f;
   color: #fff;
 }
-.broken {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 18px;
-}
-.broken .plain {
-  background: #fff;
-}
-
 .study-bar {
   position: relative;
   display: flex;
@@ -152,9 +160,6 @@
 }
 .passed {
   color: #0f6e4f;
-}
-.missed {
-  color: #b3261e;
 }
 .hint {
   margin: 4px 0 10px;

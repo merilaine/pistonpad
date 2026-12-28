@@ -543,6 +543,12 @@ const ROWS: readonly Row[] = [
     'Sulgub, kui relee on sees. Nimi on sama mis releel.',
   ],
   [
+    /logic-module/,
+    'A small controller. Its inputs read the buttons and sensors, its program switches the outputs. A double click opens the program.',
+    'Маленький контроллер. Входы читают кнопки и датчики, программа включает выходы. Двойной щелчок открывает программу.',
+    'Väike kontroller. Sisendid loevad nuppe ja andureid, programm lülitab väljundeid. Topeltklõps avab programmi.',
+  ],
+  [
     /limit-switch|reed-contact|proximity-switch/,
     'Switches when the rod comes to its place. The place is set in percent of the stroke: 0 is in, 100 is out.',
     'Срабатывает, когда шток приходит на своё место. Место задаётся в процентах хода: 0 убран, 100 выдвинут.',

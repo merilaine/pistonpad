@@ -6,7 +6,7 @@ src/
   catalog/          the symbols: how a part looks, what ports and values it has
   circuit/          a circuit on a sheet: data, commands, drawing
   simulation/       a circuit at work: air, oil, current, valves, cylinders
-  study/            examples, tasks that are checked, faults, hints about parts
+  study/            examples, tasks that are checked, hints about parts
   files/            .pstn, PDF, SVG, storage in the browser
   i18n/             texts in English, Russian and Estonian
   ui/               the screen
@@ -31,6 +31,10 @@ ui  →  study  →  simulation  →  circuit  →  catalog  →  geometry, i18n
 | `power.ts` | parts for 230/400 V: mains, breakers, residual current devices, contactors, motors |
 | `links.ts` | the arrow where a line goes on elsewhere, and the mark of a wire |
 | `choices.ts` | values that are chosen from a list: curves of breakers, rated currents |
+| `module.ts` | the logic module, drawn for any number of terminals |
+| `blockKit.ts` | what a block of a program is described with: inputs, settings, pictures |
+| `blocks.ts` | the blocks of its program: names, inputs, settings, pictures |
+| `analogBlocks.ts` | the blocks that work with numbers |
 | `groups.ts` | groups of the library |
 | `make.ts` | turns an entry into a part; draws cylinders |
 | `valve.ts` | draws a directional valve from its description |
@@ -56,6 +60,10 @@ ui  →  study  →  simulation  →  circuit  →  catalog  →  geometry, i18n
 | `linked.ts` | the other places of a device, on every sheet: contacts of a relay, switches of a cylinder |
 | `continue.ts` | takes a line to another sheet: an arrow on both, one name for them |
 | `grafcet.ts` | the GRAFCET: commands for its steps, its words and its drawing |
+| `logic.ts` | the program of a logic module: places, numbers and commands |
+| `logicRoute.ts` | straight lines between its blocks |
+| `logicText.ts` | what is written under the blocks: settings, and the times and numbers while the program runs |
+| `logicDraw.ts` | its drawing for the screen and for paper, and what is wired to the terminals |
 | `drive.ts` | draws the coil and the contact a solenoid needs |
 | `colours.ts` | colours that are offered by name |
 | `names.ts` | automatic names: 1A1, 1V1, K1 |
@@ -92,9 +100,11 @@ Several sheets lie side by side on one large table, 6000 mm apart. So a circuit 
 | `electricPart.ts` | what electrical parts have in common |
 | `wire.ts` | a wire with a cross-section: resistance and heat |
 | `record.ts` | what the parts did, for the diagram and for "Step" |
-| `fault.ts` | something broken that the drawing does not show |
 | `lineFlows.ts` | which way air and current go in every line |
 | `grafcet.ts` | which step of a GRAFCET works, and what it switches |
+| `logic.ts` | the logic module: reads its inputs, runs the program, switches its outputs |
+| `logicBlocks.ts` | what every block of a program does in one cycle |
+| `analogBlocks.ts` | the same for the blocks that work with numbers |
 | `press.ts` | what a click does to a part |
 | `problems.ts` | what is forgotten in the circuit |
 | `types.ts` | what the screen gets |
@@ -105,13 +115,16 @@ Simplifications: air keeps its temperature, all valves of one size let the same 
 
 A GRAFCET is a list of steps, so its drawing follows from the list and nothing has to be placed by hand. It switches solenoids by name after the electrical circuit has been calculated: a solenoid that the chart uses obeys only the chart, and the program says so when a coil is drawn for it too. Its conditions ask whether a button or a sensor is operated, no current is needed for that.
 
+The program of a logic module is worked through every 10 milliseconds, from the inputs to the outputs. The blocks follow the rules of the LOGO! System Manual, chapter “LOGO! functions”: an open input of AND counts as 1 and of a timer as 0, a flag gives the signal of the cycle before, M8 is 1 in the first cycle. When blocks stand in a ring, the first one takes the signal of the cycle before. Numbers in a program are whole: 0…10 V at an analog terminal is 0…1000. The PI controller counts every half a second, the ramp every 0.1 s. The module needs its 24 V: without them the outputs are off and the program begins anew.
+
 ## study
 
 | File | What is in it |
 | --- | --- |
 | `bench.ts` | a circuit on the test bench: presses buttons, watches the rods |
-| `tasks.ts` | the tasks: what must be built and how it is tried out |
-| `faults.ts` | breaks something that can be noticed, and says whether a guess is right |
+| `tasks.ts` | the topics of the tasks |
+| `plcTasks.ts`, `pneumaticTasks.ts`, `hydraulicTasks.ts`, `electricTasks.ts` | what must be built and how it is tried out |
+| `checks.ts` | what the checks have in common: press a button, wait for a rod or a lamp |
 | `hints.ts` | what every part is for |
 | `examples.ts` | the circuits of `examples/` inside the program |
 
@@ -119,12 +132,13 @@ A GRAFCET is a list of steps, so its drawing follows from the list and nothing h
 
 | Folder | What is in it |
 | --- | --- |
-| `state/` | `editor.ts` the open circuit, selection, undo; `run.ts` the simulation; `grafcet.ts` the chosen step; `prefs.ts` settings; `ownParts.ts` my parts and inserting a file; `project.ts` what a new circuit begins with; `study.ts` the open task or fault; `files.ts` open and save; `hotkeys.ts`; `clipboard.ts`; `texts.ts` look of texts |
+| `state/` | `editor.ts` the open circuit, selection, undo; `run.ts` the simulation; `grafcet.ts` the chosen step; `logic.ts` the chosen blocks of a program; `prefs.ts` settings; `ownParts.ts` my parts and inserting a file; `project.ts` what a new circuit begins with; `study.ts` the open task; `files.ts` open and save; `hotkeys.ts` what the keys do; `keys.ts` shortcuts the user has changed; `clipboard.ts`; `texts.ts` look of texts |
 | `common/` | small pieces used in many places: lists, windows, icons |
 | `start/` | start screen |
 | `editor/` | header, tools, the row of favourites, library, panel of the selected part, bottom bar |
 | `sheet/` | the sheet while drawing: mouse, menus, handles, links to other sheets |
 | `grafcet/` | the page of the GRAFCET, the panel of a step, the chart beside the running sheet |
+| `logic/` | the page of a program, its blocks and their settings, the settings of the module, the program beside the running sheet |
 | `simulation/` | the sheet while the circuit works: animation, readings, side panel, row of buttons |
 | `windows/` | valve, cylinder, part, title block, PDF, settings of the circuit and of the program |
 | `study/` | page with examples and tasks, the bar above the sheet |
@@ -132,7 +146,7 @@ A GRAFCET is a list of steps, so its drawing follows from the list and nothing h
 
 ## How to add…
 
-- **a task:** an entry in `TASKS` of `study/tasks.ts` and a right answer in `tests/unit/study.test.ts`
+- **a task:** an entry in the file of its topic in `study/` and a right answer in `tests/unit/study.test.ts`
 - **an example:** a `.pstn` file in `examples/` and its name in `study/examples.ts`
 - **a symbol:** [CONTRIBUTING.md](../CONTRIBUTING.md)
 - **its work in the simulation:** a row in `MAKERS` of `simulation/air.ts`, `oil.ts` or `electric.ts`. Every part of the catalog must have one: a test checks it

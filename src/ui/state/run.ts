@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { type DiagramDrawing, drawDiagram } from '../../circuit/diagram.ts';
+import { sheetAt } from '../../circuit/sheet.ts';
 import { partTitle } from '../../circuit/title.ts';
 import { findProblems, type Problem } from '../../simulation/problems.ts';
 import {
@@ -13,9 +14,9 @@ import {
 } from '../../simulation/record.ts';
 import { Simulation } from '../../simulation/simulation.ts';
 import type { Frame } from '../../simulation/types.ts';
-import { isEmpty, requestFit, say, useEditor } from './editor.ts';
+import { isEmpty, programModule, requestFit, say, showSheet, useEditor } from './editor.ts';
+import { useLogic } from './logic.ts';
 import { setPrefs, usePrefs } from './prefs.ts';
-import { currentFault } from './study.ts';
 
 /* The simulation on the screen: start, stop, pause, speed and the clock that moves it */
 
@@ -158,11 +159,22 @@ const tick = (now: number): void => {
   request = requestAnimationFrame(tick);
 };
 
+/** Page to go back to: the program that was on the screen before the start stands beside the circuit while it runs */
+let before = '';
+const showCircuit = (): void => {
+  const module = programModule();
+  before = module ? useEditor.getState().page : '';
+  if (!module) return;
+  useLogic.setState({ shown: module.id });
+  showSheet(sheetAt(useEditor.getState().circuit, module.x));
+};
+
 export const startRun = (): void => {
   const { circuit } = useEditor.getState();
   if (isEmpty(circuit)) return say('nothingToRun');
-  const simulation = new Simulation(circuit, currentFault());
+  const simulation = new Simulation(circuit);
   if (simulation.short) return say('shortCircuit');
+  showCircuit();
   const { lang } = usePrefs.getState();
   isWire.clear();
   for (const l of circuit.lines) isWire.set(l.id, l.medium === 'electric');
@@ -184,6 +196,8 @@ export const startRun = (): void => {
 export const stopRun = (): void => {
   cancelAnimationFrame(request);
   if (!isRunning()) return;
+  if (before && useEditor.getState().screen === 'editor') showSheet(before);
+  before = '';
   set({ ...IDLE, ...(recorder ? { recording: recorder.recording } : {}) });
   step = null;
 };
