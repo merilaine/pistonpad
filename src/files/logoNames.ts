@@ -35,9 +35,14 @@ export const FOREIGN: readonly BlockType[] = ['NI', 'NQ', 'NAI', 'NAQ', 'OTHER']
 
 export const KEEPS_ADDRESS: readonly BlockType[] = ['NI', 'NAI'];
 
-export const KEYS = ['▲', '▼', '◄', '►'];
+export const KEYS = ['▲', '▼', '◀', '▶'];
 
-export const CLASS_OF = new Map(Object.entries(LOGO_CLASSES).map(([name, c]) => [c.type, name]));
+/** The class of a new block: the first one for its type */
+export const CLASS_OF = new Map(
+  Object.entries(LOGO_CLASSES)
+    .toReversed()
+    .map(([name, c]) => [c.type, name]),
+);
 
 export const isNameless = (type: BlockType): boolean => type === 'HI' || type === 'LO';
 

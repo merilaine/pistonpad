@@ -104,7 +104,8 @@ const rememberingDelay = (): BlockWork => {
   return {
     step: ({ on, param, dt }) => {
       if (runs) waited += dt;
-      if (starts(on('Trg')) && !out) [runs, waited] = [true, 0];
+      // another signal does not change the time that runs
+      if (starts(on('Trg')) && !out && !runs) [runs, waited] = [true, 0];
       if (on('R')) [runs, out] = [false, false];
       if (runs && waited >= param('T') - ENOUGH) [runs, out] = [false, true];
       return out;

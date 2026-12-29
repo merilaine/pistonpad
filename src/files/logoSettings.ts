@@ -7,7 +7,7 @@ import type { LogoClass } from './logoBlocks.ts';
 
 /* Settings of the blocks of LOGO!Soft Comfort: times, thresholds, clocks, texts */
 
-const UNITS: Readonly<Record<string, TimeUnit>> = { Minutes: 'min', Hours: 'h' };
+const UNITS: Readonly<Record<string, TimeUnit>> = { Minutes: 'min', Hours: 'h', UnlimitedHours: 'h' };
 
 /** The block that a setting takes its value from */
 const sourceOf = (v: JavaObject | undefined): JavaObject | undefined =>
@@ -192,6 +192,12 @@ const special = (type: BlockType, own: readonly JavaObject[]): { params: Params;
       const delta = numberOf(having('fDelta')?.get('fDelta')) ?? 0;
       // only files with 0 have been seen
       return { params: { delta }, isUnsure: delta !== 0 };
+    }
+    case 'HOURS': {
+      const own = having('fMI_Timer');
+      // hours that were counted before have no place here
+      const isUsed = (numberOf(at(own, 'fOT_StartTimer', 'fParamTime', 'fTime')) ?? 0) !== 0;
+      return { params: { way: own?.get('fOutputIndependentOfEn') === true ? 0 : 1 }, isUnsure: isUsed };
     }
     case 'FILTER': {
       const Sn = SAMPLES.indexOf(numberOf(having('fSampleNumber')?.get('fSampleNumber')) ?? 0);

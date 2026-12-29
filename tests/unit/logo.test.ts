@@ -390,6 +390,20 @@ describe('a program from LOGO!Soft Comfort', () => {
     expect(made(two.again.program, two.saved.bytes).saved.bytes).toEqual(two.saved.bytes);
   });
 
+  it('writes and reads the hours counter and the threshold switch', () => {
+    const at = { x: 20, y: 20 };
+    const { sheet } = opened(readLogo(ladder(), 'x', 'en')).program;
+    const blocks: LogicProgram['blocks'] = [
+      { ...at, id: 'a', type: 'HOURS', n: 1, params: { T: 1500 * 3600 + 30 * 60, way: 0 }, units: { T: 'h' } },
+      { ...at, id: 'b', type: 'FREQ', n: 2, y: 90, params: { on: 12, off: 4, T: 2 } },
+    ];
+    const saved = writeLogo(undefined, { sheet, blocks, wires: [] }, PARTS);
+    expect(saved).toMatchObject({ missed: [], drawn: [] });
+    const again = opened(readLogo(saved?.bytes ?? new Uint8Array(), 'x', 'en'));
+    expect(again.block('B1').params).toEqual({ T: 1500 * 3600 + 30 * 60, way: 0 });
+    expect(again.block('B2').params).toEqual({ on: 12, off: 4, T: 2 });
+  });
+
   it('says what it does not count, and leaves the output to the hand', () => {
     const bytes = new Program()
       .add('B1', 'DataLogBlock', [30, 30], '')

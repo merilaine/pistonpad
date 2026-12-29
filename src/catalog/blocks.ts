@@ -533,7 +533,11 @@ const DIGITAL: readonly BlockDef[] = [
         pin('Ral', 'Ral', tr('Ral: clear everything', 'Ral: стереть всё', 'Ral: kustuta kõik')),
       ],
       params: [
-        { ...time('T', 3600, tr('Service interval', 'Интервал обслуживания', 'Hooldusintervall')), unit: 'h' },
+        {
+          ...time('T', 3600, tr('Service interval', 'Интервал обслуживания', 'Hooldusintervall')),
+          unit: 'h',
+          most: 9999 * 3600 + 59 * 60,
+        },
         choice('way', 0, tr('The output goes off', 'Выход выключает', 'Väljundi lülitab välja'), [
           tr('Only R', 'Только R', 'Ainult R'),
           tr('R, or En = 0', 'R или En = 0', 'R või En = 0'),

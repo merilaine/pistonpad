@@ -100,7 +100,8 @@ for (const stream of streams) {
     const inputs = own?.get('fInConnectors');
     for (const c of listOf(inputs)) {
       if (c.fields.has('fNegated')) c.set('fNegated', false);
-      objectOf(at(c, 'fParameter', 'fRemanence'))?.set('fRemanence', false);
+      // an hours counter always keeps its hours
+      if (block.name !== 'HoursCounterBlock') objectOf(at(c, 'fParameter', 'fRemanence'))?.set('fRemanence', false);
       for (const text of listOf(at(c, 'fParameter', 'fMessageRTFs')))
         for (const row of listOf(text.get('fMessageLineRTF'))) {
           const codes = row.get('fContents');

@@ -25,7 +25,6 @@ export interface LogoClass extends Settings {
 const T = { times: { fTimer: 'T' } } as const;
 const TWO_TIMES = { times: { fHTimer: 'TH', fLTimer: 'TL' } } as const;
 const LIMITS = { amounts: { fOnTrigger: 'on', fOffTrigger: 'off' }, hasScale: true } as const;
-const UNSURE = { isUnsure: true } as const;
 
 export const LOGO_CLASSES: Readonly<Record<string, LogoClass>> = {
   InputBlock: { type: 'I' },
@@ -73,8 +72,12 @@ export const LOGO_CLASSES: Readonly<Record<string, LogoClass>> = {
   StopWatchBlock: { type: 'STOPW' },
 
   CounterBlock: { type: 'CTUD', amounts: { fOn: 'on', fOff: 'off' }, counts: { fStartValue: 'start' } },
-  HoursCounterBlock: { type: 'HOURS', ...UNSURE },
-  TriggerBlock: { type: 'FREQ', ...UNSURE },
+  HoursCounterBlock: { type: 'HOURS', times: { fMI_Timer: 'T' } },
+  TriggerBlock: {
+    type: 'FREQ',
+    times: { fTimeInterval: 'T' },
+    counts: { fOnThreshold: 'on', fOffThreshold: 'off' },
+  },
 
   LatchingRelayBlock: { type: 'RS' },
   PulseRelayBlock: { type: 'TOGGLE' },
@@ -111,6 +114,10 @@ export const LOGO_CLASSES: Readonly<Record<string, LogoClass>> = {
   Float2IntegerBlock: { type: 'F_TO_I', amounts: { address: 'address', resolution: 'Res' } },
   Integer2FloatBlock: { type: 'I_TO_F', amounts: { address: 'address', resolution: 'Res' } },
   SoftkeyBlock: { type: 'SOFTKEY' },
+
+  // coils B1, B2 … of a ladder diagram hand their signal on. The one that is turned round is turned at its input
+  InternMarkerBlock: { type: 'OR' },
+  NegativInternMarkerBlock: { type: 'OR' },
 };
 
 /** Blocks that PistonPad does not count, with a name for people */

@@ -288,6 +288,14 @@ export const formulaOf = (p: Target, b: LogicBlock): string => {
   );
 };
 
+/** The hours counter goes far beyond 99 hours, and counts in minutes: "MI= 100h30m" */
+const writeHours = (words: Words, timer: JavaObject | undefined, ms: number): boolean => {
+  if (ms % 60_000 !== 0 || !objectOf(timer?.get('fParamTime'))?.set('fTime', ms)) return false;
+  const [h, m] = [Math.floor(ms / 3_600_000), (ms % 3_600_000) / 60_000];
+  relabel(words, 'MI', `${String(h).padStart(4)}h${String(m).padStart(2)}m`);
+  return true;
+};
+
 /** Writes one setting. False when it is not known how */
 export const write = (p: Target, id: ParamId): boolean => {
   const { known, block, words } = p;
@@ -297,6 +305,7 @@ export const write = (p: Target, id: ParamId): boolean => {
   if (timeField) {
     const timer = objectOf(having(p, timeField)?.get(timeField));
     const ms = Math.round(value * 1000);
+    if (type === 'HOURS') return writeHours(words, timer, ms);
     const isSameUnit = block.units?.[id] === p.before.units?.[id];
     const shown = timer && writeTime(timer, ms, isSameUnit ? undefined : (block.units?.[id] ?? 's'));
     if (!shown) return false;
@@ -322,7 +331,7 @@ export const write = (p: Target, id: ParamId): boolean => {
     const own = having(p, countField);
     if (!own?.set(countField, value)) return false;
     for (const twin of TWINS[type]?.[id] ?? []) if (own.get(twin) === paramOf(p.before, id)) own.set(twin, value);
-    const label = LABELS[id];
+    const label = type === 'FREQ' ? LABELS[id]?.toUpperCase() : LABELS[id];
     if (label) relabel(words, label, String(value));
     // the number of pulses stands alone in its row
     else words.text = words.text.replace(/^\d+$/m, String(value));
@@ -371,6 +380,10 @@ export const write = (p: Target, id: ParamId): boolean => {
       if (id !== 'way') return false;
       words.text = words.text.replace(/^(RS|SR)$/m, value === 1 ? 'SR' : 'RS');
       return having(p, 'fPreference')?.set('fPreference', value === 1 ? 'SR' : 'RS') ?? false;
+    case 'HOURS':
+      if (id !== 'way') return false;
+      words.text = words.text.replace(/^Q->0=R(\+En)?$/m, value === 1 ? 'Q->0=R+En' : 'Q->0=R');
+      return having(p, 'fOutputIndependentOfEn')?.set('fOutputIndependentOfEn', value === 0) ?? false;
     case 'FILTER': {
       const samples = SAMPLES[value];
       if (samples === undefined) return false;

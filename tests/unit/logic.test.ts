@@ -210,6 +210,12 @@ describe('blocks of the program', () => {
     tonr.put();
     expect([tonr.wait(0.9), tonr.wait(0.2), tonr.wait(5)]).toEqual([false, true, true]);
     expect(tonr.put(2)).toBe(false);
+    // another pulse does not start the time again
+    tonr.put(1);
+    tonr.put();
+    tonr.wait(0.6);
+    tonr.put(1);
+    expect(tonr.wait(0.5)).toBe(true);
 
     const wipe = bench('WIPE', { T: 1 });
     expect(wipe.put(1)).toBe(true);
