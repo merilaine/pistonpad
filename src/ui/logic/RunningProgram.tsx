@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import type { ParamDef } from '../../catalog/blocks.ts';
 import { RUNNING } from '../../circuit/colours.ts';
 import { commentItems } from '../../circuit/comments.ts';
+import { elementBox, ladderItems, ladderSize, powered } from '../../circuit/ladder.ts';
 import {
   blockBox,
   defOf,
@@ -16,7 +17,8 @@ import { blockItems, carriesNumber, dotPath, LOGIC_LINE_MM, terminalNames, wayPa
 import { branchPoints, routeProgram } from '../../circuit/logicRoute.ts';
 import { namesIn, runningLines } from '../../circuit/logicText.ts';
 import { INK } from '../../circuit/shapes.ts';
-import type { LogicBlock, PlacedPart } from '../../circuit/types.ts';
+import type { Ladder, LogicBlock, LogicProgram, PlacedPart } from '../../circuit/types.ts';
+import type { Box, Point } from '../../geometry.ts';
 import { isPressable, logicKey, staysPressed } from '../../simulation/logic.ts';
 import { CommentSigns } from '../comments/CommentSigns.tsx';
 import { blockSigns } from '../comments/signs.ts';
@@ -27,16 +29,24 @@ import { useLogic } from '../state/logic.ts';
 import { PROGRAM_LEAST, PROGRAM_MOST, PROGRAM_PCT, setPrefs, usePrefs } from '../state/prefs.ts';
 import { useRun } from '../state/run.ts';
 import { useLang, useT } from '../state/text.ts';
+import { LadderSwitch, useLadder } from './LadderSwitch.tsx';
 import { WirePath } from './WirePath.tsx';
 
 const [LEAST, MOST] = [1, 9];
 
 /** A button of the module or a switch inside the program: pressed right on its block */
-const PressPlace = ({ module, block }: { readonly module: PlacedPart; readonly block: LogicBlock }) => {
+const PressPlace = ({
+  module,
+  block,
+  box = blockBox(block),
+}: {
+  readonly module: PlacedPart;
+  readonly block: LogicBlock;
+  readonly box?: Box;
+}) => {
   const mode = usePrefs((s) => s.buttonsMode);
   const simulation = useRun((s) => s.simulation);
   const isHeld = useRef(false);
-  const box = blockBox(block);
   const key = logicKey(module.id, block);
   const down = (): void => {
     if (mode === 'press' || staysPressed(block) || simulation?.isLatched(key, 'main'))
@@ -84,10 +94,17 @@ export const liveParams = (block: LogicBlock): readonly ParamDef[] =>
   defOf(block).params.filter((p) => p.id !== 'pins' && p.kind !== 'block');
 
 /** A block with settings: a click opens them beside the sheet */
-const PickPlace = ({ module, block }: { readonly module: PlacedPart; readonly block: LogicBlock }) => {
+const PickPlace = ({
+  module,
+  block,
+  box = blockBox(block),
+}: {
+  readonly module: PlacedPart;
+  readonly block: LogicBlock;
+  readonly box?: Box;
+}) => {
   const t = useT();
   const isPicked = useLogic((s) => s.picked?.block === block.id);
-  const box = blockBox(block);
   const pick = (): void => useLogic.setState({ picked: isPicked ? null : { module: module.id, block: block.id } });
   return (
     // biome-ignore lint/a11y/useSemanticElements: a place in a drawing cannot be an HTML button
@@ -128,11 +145,17 @@ export const RunningProgram = () => {
   const [width, setWidth] = useState(560);
   const pct = usePrefs((s) => s.programPct);
   const program = module?.program;
+  const ladder = useLadder(program);
   const drawn = useMemo(() => {
     if (!program || !module) return undefined;
+    if (ladder) {
+      const { widthMm, heightMm } = ladderSize(ladder);
+      const box = { x0: 14, y0: 9, x1: widthMm - 14, y1: heightMm - 26 };
+      return { ways: new Map<string, Point[]>(), dots: [], names: new Map<string, string>(), box };
+    }
     const ways = routeProgram(program);
     return { ways, dots: branchPoints(program, ways), names: terminalNames(circuit, module), box: programBox(program) };
-  }, [program, module, circuit]);
+  }, [program, module, circuit, ladder]);
   if (!program || !module || !drawn?.box) return null;
   const { box, ways, names } = drawn;
   const [x, y] = [box.x0 - 8, box.y0 - 9];
@@ -172,6 +195,7 @@ export const RunningProgram = () => {
           ) : (
             <b>{t('programOf', module.name)}</b>
           )}
+          <LadderSwitch program={program} />
           <span>
             <button type="button" aria-label={t('zoomOut')} title={t('zoomOut')} onClick={() => zoom(0.8)}>
               −
@@ -197,50 +221,56 @@ export const RunningProgram = () => {
             role="img"
             aria-label={t('programOf', module.name)}
           >
-            {program.wires
-              // lines with a signal lie over the others
-              .toSorted((a, b) => Number(isOn(a.from)) - Number(isOn(b.from)))
-              .map((wire) => (
-                <WirePath
-                  key={wire.id}
-                  d={wayPath(ways.get(wire.id) ?? [])}
-                  isNumber={carriesNumber(program, wire)}
-                  ink={isOn(wire.from) ? RUNNING.current : INK}
-                  width={isOn(wire.from) ? 0.7 : LOGIC_LINE_MM}
-                />
-              ))}
-            {drawn.dots.map((p) => {
-              const lit = program.wires.some(
-                (q) => isOn(q.from) && ways.get(q.id)?.some((r) => r.x === p.x && r.y === p.y),
-              );
-              return <path key={`${p.x}/${p.y}`} d={dotPath(p)} fill={lit ? RUNNING.current : INK} />;
-            })}
-            {program.blocks.map((b) => (
-              <Items
-                key={b.id}
-                items={blockItems(b, {
-                  lang,
-                  nameOf: namesIn(program),
-                  wired: names.get(nameOfBlock(b)),
-                  joined: new Set(isFlag(b.type) && wiresTo(program, b.id).size === 0 ? ['1'] : pinned(program, b)),
-                  ...(isOn(b.id) ? { fill: RUNNING.coil } : {}),
-                  reading: now?.reading(b.id),
-                  readingInk: RUNNING.current,
-                  isShown: b.type === 'TEXT' && isOn(b.id),
-                  currentOf,
+            {ladder ? (
+              <RunningLadder module={module} program={program} ladder={ladder} currentOf={currentOf} />
+            ) : (
+              <>
+                {program.wires
+                  // lines with a signal lie over the others
+                  .toSorted((a, b) => Number(isOn(a.from)) - Number(isOn(b.from)))
+                  .map((wire) => (
+                    <WirePath
+                      key={wire.id}
+                      d={wayPath(ways.get(wire.id) ?? [])}
+                      isNumber={carriesNumber(program, wire)}
+                      ink={isOn(wire.from) ? RUNNING.current : INK}
+                      width={isOn(wire.from) ? 0.7 : LOGIC_LINE_MM}
+                    />
+                  ))}
+                {drawn.dots.map((p) => {
+                  const lit = program.wires.some(
+                    (q) => isOn(q.from) && ways.get(q.id)?.some((r) => r.x === p.x && r.y === p.y),
+                  );
+                  return <path key={`${p.x}/${p.y}`} d={dotPath(p)} fill={lit ? RUNNING.current : INK} />;
                 })}
-              />
-            ))}
-            {program.blocks
-              .filter((b) => !isPressable(b) && liveParams(b).length > 0)
-              .map((b) => (
-                <PickPlace key={b.id} module={module} block={b} />
-              ))}
-            {program.blocks.filter(isPressable).map((b) => (
-              <PressPlace key={b.id} module={module} block={b} />
-            ))}
-            <Items items={program.blocks.flatMap((b) => commentItems(b))} />
-            <CommentSigns signs={blockSigns(program.blocks)} />
+                {program.blocks.map((b) => (
+                  <Items
+                    key={b.id}
+                    items={blockItems(b, {
+                      lang,
+                      nameOf: namesIn(program),
+                      wired: names.get(nameOfBlock(b)),
+                      joined: new Set(isFlag(b.type) && wiresTo(program, b.id).size === 0 ? ['1'] : pinned(program, b)),
+                      ...(isOn(b.id) ? { fill: RUNNING.coil } : {}),
+                      reading: now?.reading(b.id),
+                      readingInk: RUNNING.current,
+                      isShown: b.type === 'TEXT' && isOn(b.id),
+                      currentOf,
+                    })}
+                  />
+                ))}
+                {program.blocks
+                  .filter((b) => !isPressable(b) && liveParams(b).length > 0)
+                  .map((b) => (
+                    <PickPlace key={b.id} module={module} block={b} />
+                  ))}
+                {program.blocks.filter(isPressable).map((b) => (
+                  <PressPlace key={b.id} module={module} block={b} />
+                ))}
+                <Items items={program.blocks.flatMap((b) => commentItems(b))} />
+                <CommentSigns signs={blockSigns(program.blocks)} />
+              </>
+            )}
           </svg>
         </div>
       </section>
@@ -258,6 +288,53 @@ export const RunningProgram = () => {
         onChange={(programPct) => setPrefs({ programPct })}
         onReset={() => setPrefs({ programPct: PROGRAM_PCT })}
       />
+    </>
+  );
+};
+
+/** The contacts and coils of a ladder diagram: the current is green where it flows */
+const RunningLadder = ({
+  module,
+  program,
+  ladder,
+  currentOf,
+}: {
+  readonly module: PlacedPart;
+  readonly program: LogicProgram;
+  readonly ladder: Ladder;
+  readonly currentOf: (name: string) => string | undefined;
+}) => {
+  const lang = useLang();
+  const picked = useLogic((s) => s.picked?.block);
+  const now = useRun((s) => s.frame?.parts.get(module.id)?.program);
+  useRun((s) => s.frame);
+  const works = now?.works ?? false;
+  const isOn = (id: string): boolean => (works && now?.isOn(id)) || false;
+  const blocks = new Map(program.blocks.map((b) => [b.id, b]));
+  return (
+    <>
+      <Items
+        items={ladderItems(program, ladder, {
+          lang,
+          chosen: new Set(picked ? [picked] : []),
+          live: {
+            colour: RUNNING.current,
+            fill: RUNNING.coil,
+            power: powered(ladder, isOn, works),
+            isOn,
+            reading: (id) => now?.reading(id),
+            currentOf,
+          },
+        })}
+      />
+      {ladder.elements.map((e) => {
+        const block = blocks.get(e.block);
+        if (!block) return null;
+        if (isPressable(block)) return <PressPlace key={e.id} module={module} block={block} box={elementBox(e)} />;
+        return e.kind === 'box' && liveParams(block).length > 0 ? (
+          <PickPlace key={e.id} module={module} block={block} box={elementBox(e)} />
+        ) : null;
+      })}
     </>
   );
 };

@@ -1,10 +1,12 @@
+import { PROGRAM_MOST_MM } from '../../circuit/logicPlace.ts';
 import { isLandscape, resizeSheet, sheetOf, sheetOfId } from '../../circuit/sheet.ts';
 import { SHEET_FORMATS, type SheetFormat } from '../../circuit/types.ts';
 import { Choice } from '../common/Choice.tsx';
 import { Icon } from '../common/Icon.tsx';
 import { NumberInput } from '../common/NumberInput.tsx';
+import { LadderSwitch } from '../logic/LadderSwitch.tsx';
 import { zoomBy } from '../sheet/view.ts';
-import { change, GRAFCET_PAGE, goTo, REAL_SCALE, requestFit, useEditor } from '../state/editor.ts';
+import { change, GRAFCET_PAGE, goTo, programModule, REAL_SCALE, requestFit, useEditor } from '../state/editor.ts';
 import { chartPct, resetChart, useGrafcet, zoomChart } from '../state/grafcet.ts';
 import { useRun } from '../state/run.ts';
 import { useT } from '../state/text.ts';
@@ -15,6 +17,7 @@ export const BottomBar = () => {
   const circuit = useEditor((s) => s.circuit);
   const page = useEditor((s) => s.page);
   const sheet = sheetOfId(circuit, page);
+  const module = useEditor(programModule);
   const editing = useEditor((s) => s.editing);
   const running = useRun((s) => s.simulation !== null);
   const view = useEditor((s) => s.view);
@@ -34,6 +37,7 @@ export const BottomBar = () => {
   return (
     <div className="bottom">
       <SheetTabs />
+      {!running && <LadderSwitch program={module?.program} />}
       {editing && !running && !chart && (
         <>
           <div className="chooser">
@@ -62,7 +66,7 @@ export const BottomBar = () => {
                 label={t('height')}
                 value={sheet.heightMm}
                 min={20}
-                max={5000}
+                max={module ? PROGRAM_MOST_MM : 5000}
                 onChange={(v) => setSize(sheet.widthMm, v)}
               />
             </>

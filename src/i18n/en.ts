@@ -723,8 +723,24 @@ export const en = {
   logoStand:
     'On the sheet there is a module with a switch at every input and a lamp at every output. Start the simulation and try the program out.',
   logoLadder:
-    'The program was a ladder diagram. Here it is made of blocks: contacts in a row are AND, branches are OR. Timers and counters have new numbers, the old name stands below them.',
+    'This is a ladder diagram. PistonPad shows it as in LOGO! (LAD) and as blocks, the switch stands beside the program. A timer T3 is the block B3.',
   logoOpened: 'Own blocks (UDF) were opened, the blocks inside them now stand in the program:',
+  saveLogo: 'Save as a LOGO! program…',
+  saveLogoTitle: 'Save for LOGO!Soft Comfort',
+  saveLogoNone:
+    'This program did not come from a LOGO! file, so there is no file to put it into. Open an .lsc or .lld file first: “File”, “Open a LOGO! program”. A program that was opened before version 1.5 has to be opened once more.',
+  saveLogoWritten: 'These settings will be new in the file. Blocks and lines stay as they were:',
+  saveLogoSame: 'No setting has changed: the file will be the same as before.',
+  saveLogoMissed: 'These settings cannot be put into the file. Change them by hand in LOGO!Soft Comfort:',
+  saveLogoDrawn: 'Blocks, lines and texts that you changed in PistonPad are not in the file. It is about:',
+  saveLogoCheck:
+    'Before the program goes into a real LOGO!, open the file in LOGO!Soft Comfort, compare it and run the simulation there (F3). Your first file stays as it is.',
+  saveLogoDo: 'Save the file',
+  ladderView: 'Picture of the program',
+  ladderText: 'Ladder diagram, as in LOGO!Soft Comfort',
+  ladderOld: 'The blocks were changed, so the ladder diagram is not true any more. Undo brings it back',
+  ladderBlocks: 'Blocks',
+  ladderOf: 'Ladder diagram {0}',
   logoForeign: 'These blocks PistonPad does not count. In the simulation click a block to switch its output by hand:',
   logoUnread: 'Not all settings of these blocks could be read. Compare them with LOGO!Soft Comfort:',
   logoKept: 'In LOGO! these blocks keep their state without voltage (Rem = on), here they begin anew:',

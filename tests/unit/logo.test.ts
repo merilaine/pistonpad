@@ -1,24 +1,29 @@
 import { describe, expect, it } from 'vitest';
+import { ladderOf, powered } from '../../src/circuit/ladder.ts';
 import { blockBox, nameOfBlock, outPlace } from '../../src/circuit/logic.ts';
 import { routeProgram } from '../../src/circuit/logicRoute.ts';
 import { crossesBox, segmentsOf } from '../../src/circuit/route.ts';
-import type { LogicProgram } from '../../src/circuit/types.ts';
+import type { LogicBlock, LogicProgram } from '../../src/circuit/types.ts';
 import { JavaObject, readJavaStream } from '../../src/files/javaStream.ts';
+import { writeJavaStream } from '../../src/files/javaWriter.ts';
 import { type LogoResult, readLogo } from '../../src/files/logo.ts';
+import { timeWords, writeLogo } from '../../src/files/logoSave.ts';
 import { readText, writeCircuit } from '../../src/files/pstn.ts';
 import { logicKey } from '../../src/simulation/logic.ts';
 import { findProblems } from '../../src/simulation/problems.ts';
 import { Simulation } from '../../src/simulation/simulation.ts';
 import { javaFile, type Made, made, type Value } from './javaFile.ts';
-import { amount, holding, ladder, OPEN, ownBlock, Program, time } from './logoFile.ts';
+import { amount, holding, ladder, OPEN, ownBlock, Program, signals, time } from './logoFile.ts';
 
 const opened = (result: LogoResult) => {
   if (!result.ok) throw new Error(result.problem);
   const program = result.circuit.parts.find((p) => p.program)?.program as LogicProgram;
   const block = (name: string) => {
     const [, letter = '', n = ''] = /^([A-Z]+)(\d+)$/.exec(name) ?? [];
-    const isIo = ['I', 'Q', 'M'].includes(letter);
-    const found = program.blocks.find((b) => b.n === Number(n) && (isIo ? b.type === letter : !/^[IQM]$/.test(b.type)));
+    const isIo = letter !== 'B';
+    const found = program.blocks.find(
+      (b) => b.n === Number(n) && (isIo ? b.type === letter : !/^(A?[IQM])$/.test(b.type)),
+    );
     if (!found) throw new Error(name);
     return found;
   };
@@ -119,7 +124,7 @@ describe('a program from LOGO!Soft Comfort', () => {
       fMinMeasuredValue: -50,
       fMaxMeasuredValue: 450,
     });
-    const rows = [row('   '), row('  Oil low'), row(' min', [21, 13, 0, 0])];
+    const rows = [row('   '), row('  Oil\0low'), row(' min', [21, 13, 0, 0])];
     const bytes = new Program()
       .add('B1', 'CounterBlock', [30, 30], 'R Cnt Dir', { fOn: amount(8), fOff: amount(3), fStartValue: 2 })
       .add('B2', 'OnOffDelayBlock', [130, 30], 'Trg', { fHTimer: time(90_000, 'Minutes'), fLTimer: time(250) })
@@ -169,6 +174,14 @@ describe('a program from LOGO!Soft Comfort', () => {
         fLoopGain: whole(3),
         fIntegralTimer: time(120_000, 'Minutes'),
         fDirection: 45,
+        fMeasurement: made('x.Measurement', {
+          fSensor: made('x.Sensor0to10V', {
+            fMinInternalValue: 0,
+            fMaxInternalValue: 1000,
+            fMinMeasuredValue: 0,
+            fMaxMeasuredValue: 1000,
+          }),
+        }),
       })
       .add('B4', 'YearClockBlock', [30, 130], '', {
         fStartYear: 2025,
@@ -193,11 +206,10 @@ describe('a program from LOGO!Soft Comfort', () => {
       pulse: 0,
     });
     expect(block('B2').params).toEqual({ V1: 4, V2: 5, V3: 6, V4: 7, op1: 1, op2: 2, op3: 3, order: 3, hold: 0 });
-    expect(block('B3').params).toEqual({ SP: 700, Mq: 90, KC: 3, TI: 120, way: 1 });
+    expect(block('B3').params).toMatchObject({ SP: 700, Mq: 90, KC: 3, TI: 120, way: 1, A: 1, B: 0 });
     expect(block('B4').params).toMatchObject({ from: 520, to: 903, every: 0, year1: 2025, year2: 2030 });
     expect(program.blocks.filter((b) => b.type.startsWith('N')).map(nameOfBlock)).toEqual(['NI3', 'NQ5']);
-    // nobody has seen a yearly timer with real dates yet
-    expect(report.unread).toEqual(['B4, YEAR']);
+    expect(report.unread).toEqual([]);
   });
 
   it('opens own blocks of the user: the blocks inside them work in the program', () => {
@@ -218,15 +230,15 @@ describe('a program from LOGO!Soft Comfort', () => {
     const { lines, program, circuit, report } = opened(readLogo(ladder(), 'x', 'en'));
     expect(report).toMatchObject({ isLadder: true, lost: 0, inputs: 2, outputs: 2 });
     expect(lines.toSorted()).toEqual([
-      'AND2 Q1.1',
-      'I1 OR1.1',
-      'I2 AND2.2',
-      'OR1 AND2.1',
-      'Q1 OR1.2',
-      'Q1 TON3.Trg',
-      'TON3 Q2.1',
+      'AND3 Q1.1',
+      'I1 OR2.1',
+      'I2 AND3.2',
+      'OR2 AND3.1',
+      'Q1 OR2.2',
+      'Q1 TON1.Trg',
+      'TON1 Q2.1',
     ]);
-    expect(program.blocks.find((b) => b.type === 'TON')).toMatchObject({ note: 'T1', params: { T: 2 } });
+    expect(program.blocks.find((b) => b.type === 'TON')).toMatchObject({ n: 1, params: { T: 2 } });
     const sim = new Simulation(circuit);
     const id = (name: string): string => circuit.parts.find((p) => p.name === name)?.id ?? '';
     const lit = (): string => ['H1', 'H2'].map((h) => Number((sim.states().get(id(h))?.on ?? 0) > 0.5)).join('');
@@ -244,6 +256,69 @@ describe('a program from LOGO!Soft Comfort', () => {
     expect(lit()).toBe('10');
     tap('S2');
     expect(lit()).toBe('01');
+  });
+
+  it('shows the ladder diagram as it was, with the current that flows through it', () => {
+    const { program } = opened(readLogo(ladder(), 'x', 'en'));
+    const diagram = ladderOf(program);
+    if (!diagram) throw new Error('no diagram');
+    expect(diagram.elements.map((e) => `${e.kind}${e.not ? '!' : ''} ${e.name}`)).toEqual([
+      'contact I1',
+      'contact Q1',
+      'contact! I2',
+      'coil Q1',
+      'contact Q1',
+      'box T1',
+      'contact T1',
+      'coil! Q2',
+    ]);
+    const flows = (on: readonly string[]): string => {
+      const names = new Map(program.blocks.map((b) => [b.id, nameOfBlock(b)]));
+      const { into } = powered(diagram, (id) => on.includes(names.get(id) ?? ''), true);
+      return diagram.elements
+        .filter((e) => into.has(e.id) && e.kind !== 'contact')
+        .map((e) => e.name)
+        .join();
+    };
+    expect([flows([]), flows(['I1']), flows(['I1', 'I2']), flows(['Q1', 'B1'])]).toEqual(['', 'Q1', '', 'Q1,T1,Q2']);
+    // the diagram is true only as long as the blocks are the same
+    expect(ladderOf({ ...program, wires: program.wires.slice(1) })).toBeUndefined();
+    expect(ladderOf({ ...program, blocks: program.blocks.map((b) => ({ ...b, params: {} })) })).toBeDefined();
+  });
+
+  it('puts changed settings back into the file, everything else stays byte for byte', () => {
+    for (const bytes of [signals().bytes(), holding().bytes(), ladder(), ownBlock()])
+      expect(writeJavaStream(readJavaStream(bytes))).toEqual(bytes);
+    const bytes = signals().bytes();
+    const { program } = opened(readLogo(bytes, 'x', 'en'));
+    const change = (type: string, params: object) => (b: LogicBlock) =>
+      b.type === type ? { ...b, params: { ...b.params, ...params } } : b;
+    expect(writeLogo(bytes, program)).toMatchObject({ bytes, written: [], missed: [], drawn: [] });
+    const now = {
+      ...program,
+      blocks: program.blocks
+        .map(change('TRIG', { on: 640, A: 2 }))
+        .map(change('WEEK', { from1: 455, days1: 33, pulse: 1 })),
+    };
+    const saved = writeLogo(bytes, now);
+    if (!saved) throw new Error('not saved');
+    expect(saved.written.map((c) => `${c.block}.${c.param} ${c.from}>${c.to}`)).toEqual([
+      'B1.on 600>640',
+      'B1.A 1>2',
+      'B2.days1 31>33',
+      'B2.from1 480>455',
+    ]);
+    expect(saved.missed.map((c) => `${c.block}.${c.param}`)).toEqual(['B2.pulse']);
+    const again = opened(readLogo(saved.bytes, 'x', 'en'));
+    expect(again.block('B1').params).toMatchObject({ on: 640, off: 500, A: 2 });
+    expect(again.block('B2').params).toMatchObject({ days1: 33, from1: 455, to1: 960 });
+    // lines that were drawn here are not in the file, and that is said
+    expect(writeLogo(bytes, { ...program, wires: program.wires.slice(1) })?.drawn).toEqual(['B1']);
+    expect([
+      timeWords(5000, 'HighResolutionSeconds'),
+      timeWords(150_000, 'Minutes'),
+      timeWords(120_000, 'HighResolutionSeconds'),
+    ]).toEqual(['05:00s', '02:30m', undefined]);
   });
 
   it('says what it does not count, and leaves the output to the hand', () => {

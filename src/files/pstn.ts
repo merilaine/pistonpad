@@ -8,6 +8,7 @@ import { cleanNodes } from '../circuit/edit.ts';
 import { TEXT_PCT } from '../circuit/labels.ts';
 import { completeLinks } from '../circuit/links.ts';
 import { cleanProgram } from '../circuit/logic.ts';
+import { PROGRAM_MOST_MM } from '../circuit/logicPlace.ts';
 import { MESSAGE_MAX } from '../circuit/logicText.ts';
 import { endPlace } from '../circuit/parts.ts';
 import { type Circuit, GRAFCET_MODES, LINE_DASHES, SHEET_FORMATS, TEXT_FONTS, TIME_UNITS } from '../circuit/types.ts';
@@ -58,11 +59,36 @@ const sheetSize = {
   widthMm: number.min(20).max(5000),
   heightMm: number.min(20).max(5000),
 };
+/** A large ladder diagram is many metres long */
+const programSheet = z.object({ ...sheetSize, heightMm: number.min(20).max(PROGRAM_MOST_MM) });
+const name = z.string().max(40);
+const ladder = z.object({
+  of: z.string().max(40),
+  elements: z
+    .array(
+      z.object({
+        id: name,
+        kind: z.enum(['contact', 'coil', 'number', 'numberCoil', 'box']),
+        block: name,
+        name,
+        not: z.boolean().exactOptional(),
+        x: number,
+        y: number,
+        height: number.min(0).max(200),
+        outY: number,
+      }),
+    )
+    .max(5000),
+  wires: z.array(z.object({ from: name, to: name, pin: name, points: z.array(point).max(20) })).max(10_000),
+});
+const origin = z.object({ name: z.string().max(250), data: z.string().max(8_000_000) });
 const pinName = z.string().max(8);
 const comment = z.object({ text: z.string().max(COMMENT_MAX), at: point.exactOptional() });
 
 const program = z.object({
-  sheet: z.object(sheetSize),
+  ladder: ladder.exactOptional(),
+  origin: origin.exactOptional(),
+  sheet: programSheet,
   blocks: z
     .array(
       z.object({

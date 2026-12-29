@@ -31,6 +31,7 @@ import { saveCopy, saveFile, savePng, saveSvg } from '../state/files.ts';
 import { dropStep } from '../state/grafcet.ts';
 import { COPY_SUFFIX, chooseCircuit, chooseInsert, chooseLogo } from '../state/hotkeys.ts';
 import { chooseAll, copyChosen, doubleChosen, pasteBlocks, removeChosen } from '../state/logic.ts';
+import { saveLogo } from '../state/logo.ts';
 import { type Prefs, setPrefs, usePrefs } from '../state/prefs.ts';
 import { toggleDiagram, useRun } from '../state/run.ts';
 import { DOMAIN_NAMES, useLang, useT } from '../state/text.ts';
@@ -69,6 +70,7 @@ const useMenus = (): readonly { readonly key: MessageKey; readonly items: readon
         { key: 'insertFile', run: chooseInsert, off },
         { key: 'save', hotkey: 'Ctrl+S', run: saveFile, line: true },
         { key: 'saveCopy', hotkey: 'Ctrl+Shift+S', run: () => void saveCopy(COPY_SUFFIX) },
+        { key: 'saveLogo', run: () => void saveLogo() },
         { key: 'savePdf', hotkey: 'Ctrl+P', run: () => setDialog('pdf'), line: true },
         { key: 'savePng', run: () => void savePng() },
         { key: 'saveSvg', run: () => void saveSvg() },

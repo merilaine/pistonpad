@@ -1,21 +1,10 @@
 import { blockDef } from '../catalog/blocks.ts';
 import { isContinuation, isWireMark } from '../catalog/links.ts';
-import { translate } from '../i18n/index.ts';
 import type { Lang } from '../i18n/lang.ts';
 import { commentItems } from './comments.ts';
 import { titleOf } from './defaults.ts';
 import { isCoilOfValve } from './links.ts';
-import {
-  BLOCK_W,
-  blockBox,
-  emptyProgram,
-  givesNumber,
-  isTerminal,
-  nameOfBlock,
-  outPlace,
-  pinPlaces,
-  wiresTo,
-} from './logic.ts';
+import { BLOCK_W, blockBox, givesNumber, isTerminal, nameOfBlock, outPlace, pinPlaces, wiresTo } from './logic.ts';
 import { branchPoints, routeProgram } from './logicRoute.ts';
 import { isTimeInside, type NameOf, namesIn, runningLines, settingsLines } from './logicText.ts';
 import { netsOf, portKey } from './nets.ts';
@@ -184,16 +173,6 @@ export const terminalNames = (circuit: Circuit, module: PlacedPart): Map<string,
     }
   }
   return out;
-};
-
-/** The page of a program as it is printed: with the name of the module and of the circuit in the corner */
-export const programItems = (circuit: Circuit, module: PlacedPart, lang: Lang): DrawItem[] => {
-  const program = module.program ?? emptyProgram();
-  const title = [translate(lang, 'programOf', module.name), titleOf(circuit, lang)].join(', ');
-  return [
-    text(5, program.sheet.heightMm - 5, title, 3.2, false, 'start', FAINT),
-    ...drawProgram(program, terminalNames(circuit, module), lang),
-  ];
 };
 
 /** Stands above the GRAFCET on its page */

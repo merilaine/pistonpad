@@ -84,6 +84,8 @@ const schema = z.object({
   /** Buttons of the circuit under the running sheet, and whether they are held or go in with a click */
   buttonsPanel: z.boolean().default(true),
   buttonsMode: z.enum(['hold', 'press']).default('hold'),
+  /** A program that came as a ladder diagram is shown as one, not as blocks */
+  ladder: z.boolean().default(true),
   /** Height of the diagram, percent of the place it shares with the sheet, and the size of its drawing */
   programPct: z.number().min(PROGRAM_LEAST).max(PROGRAM_MOST).default(PROGRAM_PCT),
   diagramPct: z.number().min(DIAGRAM_LEAST).max(DIAGRAM_MOST).default(DIAGRAM_PCT),

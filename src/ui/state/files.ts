@@ -7,6 +7,7 @@ import type { Circuit } from '../../circuit/types.ts';
 import { keepCircuit, listCircuits } from '../../files/browser.ts';
 import { download } from '../../files/download.ts';
 import { FONT_FILES, fontsOf } from '../../files/fonts.ts';
+import { pack } from '../../files/pack.ts';
 import type { PdfInput } from '../../files/pdf.ts';
 import { EXTENSION, fileName, type ReadResult, readText, writeCircuit, writeCollection } from '../../files/pstn.ts';
 import { circuitSvg, grafcetSvg, programSvg } from '../../files/svg.ts';
@@ -85,12 +86,19 @@ export const saveAllCircuits = async (): Promise<void> => {
 const openLogoFile = async (file: File): Promise<void> => {
   const { readLogo } = await import('../../files/logo.ts');
   const name = file.name.replace(/\.[^.]+$/, '').slice(0, 200);
-  const result = readLogo(new Uint8Array(await file.arrayBuffer()), name, usePrefs.getState().lang);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const result = readLogo(bytes, name, usePrefs.getState().lang);
   if (!result.ok) {
     useLogo.setState({ name: file.name, report: null, problem: result.problem });
     return setDialog('logo');
   }
-  const { circuit, report } = result;
+  const { report } = result;
+  // the file itself goes along, so that changed settings can be put back into it
+  const origin = { name: file.name.slice(-250), data: await pack(bytes) };
+  const circuit: Circuit = {
+    ...result.circuit,
+    parts: result.circuit.parts.map((p) => (p.program ? { ...p, program: { ...p.program, origin } } : p)),
+  };
   await saveNow();
   openCircuit(circuit);
   await keepCircuit({ id: useEditor.getState().fileId, updatedAt: Date.now(), circuit }).catch(() => undefined);
@@ -159,7 +167,7 @@ const svgText = async (): Promise<string> => {
   const style = `<style>${(await Promise.all(faces)).join('')}</style>`;
   if (isChart()) return grafcetSvg(circuit, usePrefs.getState().lang, style);
   const module = programModule();
-  if (module) return programSvg(circuit, module, usePrefs.getState().lang, style);
+  if (module) return programSvg(circuit, module, usePrefs.getState().lang, style, usePrefs.getState().ladder);
   return circuitSvg(circuit, drawOptions(), style, currentSheet());
 };
 
@@ -208,6 +216,7 @@ export const pdfInput = (): PdfInput => {
     paths: p.pathNumbers,
     tables: p.contactTables,
     today: new Date(),
+    ladder: p.ladder,
     drawing: recording && shownTracks(recording, hiddenTracks).length > 0 ? diagramOf : undefined,
   };
 };

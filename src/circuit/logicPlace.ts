@@ -11,7 +11,10 @@ const EDGE_MM = 15;
 /** Between two blocks in one row, so that lines can turn between them */
 const GAP_X = 10;
 const GAP_Y = 2.5;
-const ROUNDS = 400;
+/** Each round moves one pair apart */
+const ROUNDS = 3000;
+/** The longest sheet of a program */
+export const PROGRAM_MOST_MM = 20_000;
 
 /** A block with its name above and its settings below */
 const areaOf = (b: LogicBlock): Box => {
@@ -55,7 +58,7 @@ export const paperFor = (widthMm: number, heightMm: number, most: (typeof FORMAT
   FORMATS.slice(0, FORMATS.indexOf(most) + 1)
     .map((f) => sheetOf(f, true))
     .find((s) => s.widthMm >= widthMm && s.heightMm >= heightMm) ??
-  sheetOf('custom', true, Math.min(5000, up(widthMm)), Math.min(5000, up(heightMm)));
+  sheetOf('custom', true, Math.min(5000, up(widthMm)), Math.min(PROGRAM_MOST_MM, up(heightMm)));
 
 /**
  * x and y of the blocks are here the place of the output, in the units of the other program.

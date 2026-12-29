@@ -18,6 +18,11 @@ export const within = (type: BlockType, id: ParamId, value: number): number => {
   return def ? Math.min(def.most, Math.max(def.least, value)) : value;
 };
 
+/** A row of a message is so long, and an empty place in it is 0 or a space */
+const ROW_LETTERS = 32;
+/** The sign for degrees in the letters of LOGO! */
+const DEGREES = 143;
+
 /** Text of a message: up to six rows with codes for values between the letters */
 export const messageOf = (settings: JavaObject | undefined): string => {
   const rows = listOf(settings?.get('fMessageRTFs') ?? null).map((m) =>
@@ -25,7 +30,7 @@ export const messageOf = (settings: JavaObject | undefined): string => {
       const codes = row.get('fContents');
       if (!Array.isArray(codes)) return '';
       let line = '';
-      for (let i = 0; i < codes.length; i++) {
+      for (let i = 0; i < Math.min(codes.length, ROW_LETTERS); i++) {
         const code = numberOf(codes[i] ?? null) ?? 0;
         const next = (n: number): number => numberOf(codes[i + n] ?? null) ?? 0;
         if (code === 20) {
@@ -35,10 +40,13 @@ export const messageOf = (settings: JavaObject | undefined): string => {
         } else if (code === 21) {
           line += `[B${next(1) - 9}]`;
           i += 3;
-        } else if (code >= 32) line += String.fromCharCode(code);
-        else if (code === 0) break;
+        } else if (code === 18) {
+          // a bar whose length is a number
+          line += '…';
+          i += 1;
+        } else line += code === DEGREES ? '°' : code >= 32 ? String.fromCharCode(code) : ' ';
       }
-      return line.trimEnd();
+      return line.replace(/ {2,}/g, ' ');
     }),
   );
   const [first] = rows.filter((r) => r.some((l) => l.trim()));
@@ -103,7 +111,8 @@ const readYear = (own: JavaObject | undefined): { params: Params; isUnsure: bool
       year2: numberOf(own?.get('fEndYear')) ?? 2099,
       pulse: at(own, 'fOnTime', 'fPulse') === true ? 1 : 0,
     },
-    isUnsure: true,
+    // a file with a monthly timer has not been seen yet
+    isUnsure: isMonthly || !from || !to,
   };
 };
 const readAstro = (own: JavaObject | undefined): { params: Params; isUnsure: boolean } => {
@@ -122,7 +131,8 @@ const readAstro = (own: JavaObject | undefined): { params: Params; isUnsure: boo
       rise: whole('sunriseOffset'),
       set: whole('sunsetOffset'),
     },
-    isUnsure: true,
+    // south and west have not been seen in a file yet
+    isUnsure: at(own, 'fLatitude', 'dir') !== 0 || at(own, 'fLongitude', 'dir') !== 0,
   };
 };
 
@@ -167,12 +177,22 @@ const special = (type: BlockType, own: readonly JavaObject[]): { params: Params;
       return readAstro(having('fLatitude'));
     case 'MATH':
       return readMath(having('operator'));
+    case 'STOPW': {
+      const way = numberOf(at(having('fOutputTimeBase'), 'fOutputTimeBase', 'fTimeBaseKey'));
+      return { params: way === undefined ? {} : { way }, isUnsure: way === undefined };
+    }
     case 'PI':
       return readPi(having('fLoopGain'));
     default:
       return undefined;
   }
 };
+
+/** The object that keeps the number of a setting */
+export const amountHolder = (holder: JavaObject | undefined): JavaObject | undefined =>
+  [objectOf(holder?.get('fIntValueProperties')), objectOf(holder?.get('fProperties')), holder].find(
+    (o) => numberOf(o?.get('currentValue')) !== undefined,
+  );
 
 /** Settings of a block. Those that are not known stay as usual, and the block is named in the report */
 export const settingsOf = (
@@ -197,22 +217,25 @@ export const settingsOf = (
   };
   for (const [field, id] of Object.entries(known.times ?? {})) {
     const timer = objectOf(read(field));
-    const time = objectOf(timer?.get('fParamTime') ?? null);
-    const isTaken = refer(id, time) || refer(id, timer);
-    const ms = numberOf(time?.get('fTime') ?? null);
+    const time = objectOf(timer?.get('fParamTime'));
+    // a time that comes from another block has the unit in an object of its own
+    const other = objectOf(at(time, 'fReference', 'fParameter', 'fBlock'));
+    const from = other && idOf(other);
+    if (from) refs[id] = from;
+    const own = other ? objectOf(time?.get('fTimeUnit')) : time;
+    const isTaken = other !== undefined || refer(id, time) || refer(id, timer);
+    const ms = numberOf(own?.get('fTime'));
+    const unit = UNITS[own?.name ?? ''];
+    if (unit) units[id] = unit;
     if (ms === undefined) isUnsure ||= !isTaken;
-    else {
-      params[id] = within(known.type, id, ms / 1000);
-      const unit = UNITS[time?.name ?? ''];
-      if (unit) units[id] = unit;
-    }
+    else params[id] = within(known.type, id, ms / 1000);
+    // the unit was seen in one file only, and the words under the block said another one
+    if (other) isUnsure = true;
   }
   for (const [field, id] of Object.entries(known.amounts ?? {})) {
     const holder = objectOf(read(field));
     const isTaken = refer(id, holder);
-    const value = ['fIntValueProperties', 'fProperties']
-      .map((f) => numberOf(objectOf(holder?.get(f) ?? null)?.get('currentValue') ?? null))
-      .find((v) => v !== undefined);
+    const value = numberOf(amountHolder(holder)?.get('currentValue'));
     if (value === undefined) isUnsure ||= !isTaken;
     else params[id] = within(known.type, id, value);
   }

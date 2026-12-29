@@ -1,6 +1,6 @@
 import { type DrawOptions, drawCircuit } from '../circuit/draw.ts';
 import { grafcetItems, layoutGrafcet } from '../circuit/grafcet.ts';
-import { programItems } from '../circuit/logicDraw.ts';
+import { programItems } from '../circuit/programPage.ts';
 import type { DrawItem } from '../circuit/shapes.ts';
 import { firstSheet, programPage, sheetOfId } from '../circuit/sheet.ts';
 import { FONT_FAMILIES, weightOf } from '../circuit/textFigure.ts';
@@ -43,9 +43,9 @@ export const grafcetSvg = (circuit: Circuit, lang: Lang, style = ''): string => 
 };
 
 /** The program of a logic module */
-export const programSvg = (circuit: Circuit, module: PlacedPart, lang: Lang, style = ''): string => {
+export const programSvg = (circuit: Circuit, module: PlacedPart, lang: Lang, style = '', isLadder = false): string => {
   const { widthMm: w, heightMm: h } = sheetOfId(circuit, programPage(module.id));
-  return page(0, w, h, programItems(circuit, module, lang), style);
+  return page(0, w, h, programItems(circuit, module, lang, isLadder), style);
 };
 
 const page = (x: number, w: number, h: number, items: readonly DrawItem[], style: string): string =>

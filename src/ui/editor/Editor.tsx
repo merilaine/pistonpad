@@ -4,7 +4,7 @@ import { SizeEdge } from '../common/SizeEdge.tsx';
 import { Chart, RunningChart } from '../grafcet/Chart.tsx';
 import { StepPanel } from '../grafcet/StepPanel.tsx';
 import { BlockLibrary, FavouriteBlocks } from '../logic/BlockLibrary.tsx';
-import { ProgramSheet } from '../logic/ProgramSheet.tsx';
+import { ProgramArea } from '../logic/ProgramArea.tsx';
 import { RunningProgram } from '../logic/RunningProgram.tsx';
 import { Sheet } from '../sheet/Sheet.tsx';
 import { ButtonsPanel } from '../simulation/ButtonsPanel.tsx';
@@ -57,7 +57,7 @@ export const Editor = () => {
           ) : chart ? (
             <Chart />
           ) : program ? (
-            <ProgramSheet />
+            <ProgramArea />
           ) : (
             <Sheet />
           )}

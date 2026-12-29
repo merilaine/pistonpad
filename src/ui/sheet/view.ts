@@ -7,6 +7,8 @@ import { currentSheet, MAX_ZOOM, MIN_ZOOM, REAL_SCALE, setView, useEditor, type 
 /** The view the program chose itself: until the user moves or zooms the sheet, it stays fitted when its window changes */
 let fittedView: View | null = null;
 
+/** So many times higher than wide */
+const STRIP = 3;
 const clampZoom = (scale: number): number =>
   Math.min(MAX_ZOOM * REAL_SCALE, Math.max(MIN_ZOOM * REAL_SCALE * 0.15, scale));
 
@@ -58,13 +60,17 @@ export const useSheetView = () => {
       fitted.current = fit;
       const sheet = currentSheet();
       const pad = element.clientWidth < 700 ? 10 : 28;
-      const scale = clampZoom(
-        Math.min((element.clientWidth - 2 * pad) / sheet.widthMm, (element.clientHeight - 2 * pad) / sheet.heightMm),
-      );
+      const [wide, high] = [
+        (element.clientWidth - 2 * pad) / sheet.widthMm,
+        (element.clientHeight - 2 * pad) / sheet.heightMm,
+      ];
+      // a strip of many metres fills the width and is seen from its beginning
+      const isStrip = sheet.heightMm > STRIP * sheet.widthMm;
+      const scale = clampZoom(isStrip ? Math.min(wide, 2.4) : Math.min(wide, high));
       setView({
         scale,
         x: (element.clientWidth - sheet.widthMm * scale) / 2 - sheet.x * scale,
-        y: (element.clientHeight - sheet.heightMm * scale) / 2,
+        y: isStrip ? pad : (element.clientHeight - sheet.heightMm * scale) / 2,
       });
       fittedView = useEditor.getState().view;
     };

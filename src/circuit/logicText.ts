@@ -1,4 +1,4 @@
-import { blockDef, type ParamId } from '../catalog/blocks.ts';
+import { blockDef, type ParamDef, type ParamId } from '../catalog/blocks.ts';
 import type { Lang, Translated } from '../i18n/lang.ts';
 import { formatNumber } from './labels.ts';
 import { givesNumber, nameOfBlock, paramOf } from './logic.ts';
@@ -129,6 +129,23 @@ const camLines = (b: LogicBlock, lang: Lang): string[] =>
     const [days, from, to] = [paramOf(b, `days${n}`), paramOf(b, `from${n}`), paramOf(b, `to${n}`)];
     return days === 0 || (from < 0 && to < 0) ? [] : [daysText(days, lang), `${clockText(from)}–${clockText(to)}`];
   });
+
+/** The value of one setting in words: "5 s", "Mo–Fr", "On" */
+export const settingWords = (b: LogicBlock, param: ParamDef, value: number, lang: Lang): string => {
+  if (param.choices) return param.choices[value]?.[lang] ?? String(value);
+  switch (param.kind) {
+    case 'time':
+      return timeText(value, unitOf(b, param.id), lang);
+    case 'days':
+      return daysText(value, lang) || '—';
+    case 'clock':
+      return clockText(value);
+    case 'date':
+      return dateText(value);
+    default:
+      return formatNumber(value, lang).replace('-', '−');
+  }
+};
 
 /** Settings worth seeing on paper, line by line */
 export const settingsLines = (b: LogicBlock, lang: Lang, nameOf: NameOf): string[] => {

@@ -91,6 +91,9 @@ A part `el.logic-module` can have a `program`. `fields.inputs` and `fields.outpu
 - Types: `I Q M LO HI C F S X AND AND_EDGE NAND NAND_EDGE OR NOR XOR NOT TON TOF TONOF TONR WIPE TP CLK RANDOM STAIR MULTI STOPW CTUD HOURS FREQ RS TOGGLE SHIFT SOFTKEY TEXT OTHER WEEK YEAR ASTRO NI NQ NAI NAQ AI AQ AM TRIG DIFF CMP WATCH AMP MATH MUX RAMP PI PWM FILTER MAXMIN AVG ERROR I_TO_F F_TO_I`.
 - `OTHER` stands for a block from another program that PistonPad does not count, `note` says which one. Its output is switched by hand.
 - `days1` of `WEEK` has a bit for every day, 1 is Monday and 64 is Sunday. `from1` and `to1` are minutes after midnight, −1 is none. `from` and `to` of `YEAR` are the month times 100 and the day: 501 is the 1st of May. `lat` and `lon` of `ASTRO` are degrees, north and east are positive.
+- `ladder` is there when the program came as a ladder diagram. `elements` are its symbols, each with the `block` it reads or switches, `wires` its lines, an empty `from` is the rail on the left. `of` is a number made of the blocks and lines: when it does not fit any more, the diagram is not shown.
+- `origin` is the file of LOGO!Soft Comfort the program came from, packed with “deflate” and written as base64. Changed settings are written into it.
+- The sheet of a program can be up to 20 000 mm high since version 1.5, older versions cannot open such a file.
 - Versions before 1.4 cannot open a file with `WEEK`, `YEAR`, `ASTRO`, `NI`, `NQ`, `NAI` or `NAQ`.
 - Versions before 1.3 cannot open a file with `TEXT` or `OTHER`, and leave out lines that begin at `Q` or `AQ`.
 - Versions before 1.1 do not know the module and leave it out when they open the file.

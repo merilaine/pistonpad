@@ -3,9 +3,10 @@ import { titleOf } from '../../circuit/defaults.ts';
 import { drawCircuit } from '../../circuit/draw.ts';
 import { grafcetItems, layoutGrafcet } from '../../circuit/grafcet.ts';
 import { modulesOf } from '../../circuit/logic.ts';
-import { grafcetTitle, programItems } from '../../circuit/logicDraw.ts';
+import { grafcetTitle } from '../../circuit/logicDraw.ts';
+import { programPages } from '../../circuit/programPage.ts';
 import { blackAndWhite, type DrawItem } from '../../circuit/shapes.ts';
-import { programPage, sheetOfId, sheetsOf } from '../../circuit/sheet.ts';
+import { programPage, sheetsOf } from '../../circuit/sheet.ts';
 import type { MessageKey } from '../../i18n/index.ts';
 import { Dialog } from '../common/Dialog.tsx';
 import { Icon } from '../common/Icon.tsx';
@@ -78,11 +79,16 @@ export const PdfWindow = () => {
         ),
     })),
     ...(prefs.pdf.programs
-      ? programs.map((module) => ({
-          ...sheetOfId(circuit, programPage(module.id)),
-          name: t('programOf', module.name),
-          draw: () => programItems(circuit, module, lang),
-        }))
+      ? programs.flatMap((module) =>
+          programPages(circuit, module, lang, prefs.ladder).map((page, i) => ({
+            id: i === 0 ? programPage(module.id) : `${programPage(module.id)}/${i + 1}`,
+            name: t('programOf', module.name),
+            x: 0,
+            widthMm: page.widthMm,
+            heightMm: page.heightMm,
+            draw: () => page.items,
+          })),
+        )
       : []),
     ...(chart && prefs.pdf.programs
       ? [

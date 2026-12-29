@@ -211,11 +211,51 @@ export interface LogicWire {
   readonly x?: number | undefined;
 }
 
+/** One symbol of a ladder diagram. x and y are the upper left corner of the symbol in millimetres */
+export interface LadderElement {
+  readonly id: string;
+  /** "number" and "numberCoil" pass a number on. "box" is a timer, a counter and the like */
+  readonly kind: 'contact' | 'coil' | 'number' | 'numberCoil' | 'box';
+  /** The block of the program whose signal it reads, or switches */
+  readonly block: string;
+  /** What it is called in the diagram: I1, T3, SF12 */
+  readonly name: string;
+  readonly not?: boolean | undefined;
+  readonly x: number;
+  readonly y: number;
+  readonly height: number;
+  /** Height of the output */
+  readonly outY: number;
+}
+/** From an element, or from the rail on the left when "from" is empty */
+export interface LadderWire {
+  readonly from: string;
+  readonly to: string;
+  readonly pin: string;
+  readonly points: readonly { readonly x: number; readonly y: number }[];
+}
+/** The ladder diagram a program was made of. It is only looked at, the blocks are what works */
+export interface Ladder {
+  /** What the blocks and lines looked like then. When they are changed, the diagram is not true any more */
+  readonly of: string;
+  readonly elements: readonly LadderElement[];
+  readonly wires: readonly LadderWire[];
+}
+
+/** The file of LOGO!Soft Comfort a program came from, so that it can go back there */
+export interface LogoOrigin {
+  readonly name: string;
+  /** Packed with "deflate" and written as base64 */
+  readonly data: string;
+}
+
 /** Program of a logic module with its own sheet */
 export interface LogicProgram {
   readonly sheet: Sheet;
   readonly blocks: readonly LogicBlock[];
   readonly wires: readonly LogicWire[];
+  readonly ladder?: Ladder | undefined;
+  readonly origin?: LogoOrigin | undefined;
 }
 
 /** What a step switches: only while it works, or on and off until another step says so */

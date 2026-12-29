@@ -18,7 +18,8 @@ import { drawCircuit } from '../circuit/draw.ts';
 import { grafcetItems, layoutGrafcet } from '../circuit/grafcet.ts';
 import { formatNumber } from '../circuit/labels.ts';
 import { modulesOf, nameOfBlock } from '../circuit/logic.ts';
-import { grafcetTitle, programItems } from '../circuit/logicDraw.ts';
+import { grafcetTitle } from '../circuit/logicDraw.ts';
+import { programPages } from '../circuit/programPage.ts';
 import { blackAndWhite, type DrawItem, moveItem, text } from '../circuit/shapes.ts';
 import { sheetsOf } from '../circuit/sheet.ts';
 import { partTitle } from '../circuit/title.ts';
@@ -49,6 +50,8 @@ export interface PdfInput extends PdfOptions {
   readonly tables: boolean;
   readonly portLabels: boolean;
   readonly today: Date;
+  /** Programs that came as a ladder diagram are printed as one */
+  readonly ladder?: boolean;
   /** Displacement-step diagram of the last run */
   readonly drawing?: ((width: number) => DiagramDrawing) | undefined;
 }
@@ -297,9 +300,10 @@ export const writePdf = async (circuit: Circuit, input: PdfInput): Promise<Uint8
   }
   for (const module of input.programs ? modulesOf(circuit) : []) {
     if (!module.program?.blocks.length) continue;
-    const { widthMm, heightMm } = module.program.sheet;
-    const page = doc.addPage([widthMm * PT, heightMm * PT]);
-    for (const item of programItems(circuit, module, input.lang)) await drawItem(doc, page, item, fonts, 0);
+    for (const { widthMm, heightMm, items } of programPages(circuit, module, input.lang, input.ladder ?? false)) {
+      const page = doc.addPage([widthMm * PT, heightMm * PT]);
+      for (const item of items) await drawItem(doc, page, item, fonts, 0);
+    }
   }
   if (circuit.grafcet && input.programs) {
     const { widthMm, heightMm } = layoutGrafcet(circuit.grafcet);

@@ -945,16 +945,24 @@ const openLogo = async (page: Page, name: string, bytes: Uint8Array): Promise<vo
 test('times, the analog signal and the clock change while the program works', async ({ page }) => {
   await start(page);
   await openLogo(page, 'Steps.lld', ladder());
-  await expect(page.getByRole('dialog')).toContainText('The program was a ladder diagram');
+  await expect(page.getByRole('dialog')).toContainText('This is a ladder diagram');
   await page.getByRole('dialog').getByRole('button', { name: 'Simulation' }).click();
   const program = page.getByRole('region', { name: 'Program A1' });
-  await program.getByRole('button', { name: 'Settings of B3' }).click();
+  await expect(program.getByRole('button', { name: 'LAD' })).toHaveAttribute('aria-pressed', 'true');
+  await program.getByRole('button', { name: 'Settings of B1' }).click();
   await page.getByLabel('Time T', { exact: true }).fill('40');
   await page.getByLabel('Time T', { exact: true }).press('Enter');
   await page.locator('.buttons').getByRole('button', { name: /^S1/ }).click();
   // with the old time it would have stopped at 2 s
   await expect(program.getByText(/^[34]\.\d s$/)).toBeVisible();
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
+  // the new time goes back into a file for LOGO!Soft Comfort
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Save as a LOGO! program…' }).click();
+  await expect(page.getByRole('dialog')).toContainText('2 s → 40 s');
+  const { path, name } = await saved(page, () => page.getByRole('button', { name: 'Save the file' }).click());
+  expect(name).toBe('Steps PistonPad.lld');
+  expect((await readFile(path)).length).toBe(ladder().length);
 
   await openLogo(page, 'Signals.lsc', signals().bytes());
   await page.getByRole('dialog').getByRole('button', { name: 'Simulation' }).click();

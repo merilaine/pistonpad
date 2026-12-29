@@ -62,6 +62,8 @@ ui  →  study  →  simulation  →  circuit  →  catalog  →  geometry, i18n
 | `grafcet.ts` | the GRAFCET: commands for its steps, its words and its drawing |
 | `logic.ts` | the program of a logic module: places, numbers and commands |
 | `logicRoute.ts` | straight lines between its blocks |
+| `ladder.ts` | the ladder diagram a program came from, and where the current flows in it |
+| `programPage.ts` | the page of a program on paper, a long one is cut into several |
 | `logicPlace.ts` | finds room for a program that was drawn somewhere else |
 | `stand.ts` | a test stand around a program: switches at the inputs, lamps at the outputs |
 | `logicText.ts` | what is written under the blocks: settings, and the times and numbers while the program runs |
@@ -136,7 +138,9 @@ The program of a logic module is worked through every 10 milliseconds, from the 
 
 An `.lsc` or `.lld` file is a stream of Java objects. `files/javaStream.ts` turns it into plain data: nothing in it is run, every length is checked, and the steps of reading wait in a list, because objects lie thousands of levels deep in each other. `files/logoBlocks.ts` says which class is which block here and where its settings are. `files/logoNet.ts` finds what is joined with what: it opens own blocks of the user (UDF) and turns a ladder diagram into AND and OR. `files/logoSettings.ts` reads times, clocks, numbers and texts. `files/logo.ts` puts the program together, `circuit/logicPlace.ts` finds room for it, `circuit/stand.ts` builds the test stand.
 
-The format is not described by Siemens. A setting that is not known for sure stays as usual, and the block is named in the window that opens. Classes that are not in the table become the block `OTHER`. Encrypted files, those for LOGO! 8.3 and newer, are only recognised by the length of their head.
+The format is not described by Siemens. A setting that is not known for sure stays as usual, and the block is named in the window that opens. Classes that are not in the table become the block `OTHER`. `files/logoLadder.ts` reads where the symbols and lines of a ladder diagram stand. It is only looked at: what works are the blocks.
+
+The way back: `files/javaWriter.ts` writes the objects again, and an unchanged file comes out byte for byte the same. `files/logoSave.ts` compares the program with the file it came from, changes only the settings that are different, together with the words under the blocks, and reads the result once more to be sure. Encrypted files, those for LOGO! 8.3 and newer, are only recognised by the length of their head.
 
 ## ui
 

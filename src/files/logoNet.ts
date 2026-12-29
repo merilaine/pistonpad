@@ -30,7 +30,21 @@ export interface Cell {
   /** "B5, Pump": the own block it was inside */
   readonly own?: string;
 }
+/** A symbol of the ladder diagram and the block here that it reads or switches */
+export interface Rung {
+  readonly source: JavaObject;
+  readonly kind: 'contact' | 'coil' | 'number' | 'numberCoil' | 'box';
+  readonly not: boolean;
+  readonly cell: Cell;
+  /** Where its inputs come from. Nothing: from the rail on the left */
+  readonly inputs: readonly {
+    readonly pin: string;
+    readonly input: JavaObject;
+    readonly from: readonly (JavaObject | undefined)[];
+  }[];
+}
 export interface Net {
+  readonly rungs: readonly Rung[];
   readonly cells: readonly Cell[];
   readonly isLadder: boolean;
   /** Own blocks of the user that were opened */
@@ -149,7 +163,7 @@ const blockNet = (sources: readonly JavaObject[], places: ReadonlyMap<JavaObject
       const now = inner.get(c) ?? c.at;
       if (home && now) c.at = { x: now.x + before(wide, home.x), y: now.y + before(high, home.y) };
     }
-  return { cells: all, isLadder: false, opened: opened.map((u) => u.name), lost };
+  return { rungs: [], cells: all, isLadder: false, opened: opened.map((u) => u.name), lost };
 };
 
 // ---- ladder diagram -----------------------------------------------------------------
@@ -274,6 +288,36 @@ const ladderNet = (sources: readonly JavaObject[], places: ReadonlyMap<JavaObjec
     }
   }
 
+  const kinds: Readonly<Record<string, Rung['kind']>> = {
+    ContactBlock: 'contact',
+    NegativContactBlock: 'contact',
+    AnalogContactBlock: 'number',
+    CoilBlock: 'coil',
+    NegativCoilBlock: 'coil',
+    AnalogCoilBlock: 'numberCoil',
+  };
+  const rungs = sources.flatMap((o): Rung[] => {
+    if (isRail(o)) return [];
+    const value = objectOf(
+      objectOf(objectOf(o.get('fValueSourceInConnector'))?.get('fPreviousConnector'))?.get('fOwner'),
+    );
+    const maker = CONTACTS.includes(o.name) ? value : o;
+    if (!maker) return [];
+    return [
+      {
+        source: o,
+        kind: kinds[o.name] ?? 'box',
+        not: o.name.startsWith('Negativ'),
+        cell: makerOf(maker, places.get(o)),
+        inputs: inputsOf(o).map((input) => ({
+          pin: pinName(input),
+          input,
+          from: previousOf(input).map((p) => (isRail(p) ? undefined : p)),
+        })),
+      },
+    ];
+  });
+
   // rungs keep their height, and inside them everything goes from left to right
   const columns = columnsOf(cells);
   const taken = new Map<string, number>();
@@ -284,7 +328,7 @@ const ladderNet = (sources: readonly JavaObject[], places: ReadonlyMap<JavaObjec
     taken.set(key, below + 1);
     c.at = { x: column * COLUMN, y: y + below * (ROW / 2) };
   }
-  return { cells, isLadder: true, opened: [], lost };
+  return { rungs, cells, isLadder: true, opened: [], lost };
 };
 
 export const netOf = (diagram: JavaObject, isLadder: boolean, places: ReadonlyMap<JavaObject, Place>): Net => {

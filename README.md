@@ -94,7 +94,9 @@ At school and at work a circuit is first drawn, then built, and only then does i
 
 ### Programs from LOGO!
 
-- **Open a program made in LOGO!Soft Comfort:** **File → Open a LOGO! program** reads an `.lsc` file for LOGO! 8.1 and 8.2: blocks, lines, times, thresholds, comments and message texts. A ladder diagram, `.lld`, is turned into blocks, and own blocks (UDF) are opened
+- **Open a program made in LOGO!Soft Comfort:** **File → Open a LOGO! program** reads an `.lsc` file for LOGO! 8.1 and 8.2: blocks, lines, times, thresholds, comments and message texts. Own blocks (UDF) are opened
+- **Ladder diagrams (LAD)** from an `.lld` file look as in LOGO!Soft Comfort: contacts, coils and branches at the same places. While the program runs, the current is green where it flows. A switch shows the same program as blocks
+- **Back to LOGO!:** times, thresholds and other settings you have changed go back into your file with **File → Save as a LOGO! program**. Blocks and lines in the file stay as they were. A window lists what changes, and what has to be set by hand. Open the file in LOGO!Soft Comfort and simulate it there before it goes into a real device
 - **Try it out at once:** the program comes with a module that has a switch at every input and a lamp at every output, named as in your program
 - The program tells what it could not read. A block it does not count, a data log for example, is grey, and a click switches its output by hand
 - Files for LOGO! 8.3 and newer are encrypted by LOGO!Soft Comfort. Choose the device type **LOGO! 8.1 & 8.2** there and save a copy, then it opens
