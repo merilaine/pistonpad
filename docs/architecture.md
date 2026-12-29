@@ -152,7 +152,7 @@ The way back: `files/javaWriter.ts` writes the objects again, and an unchanged f
 | `editor/` | header, tools, the row of favourites, library, panel of the selected part, bottom bar |
 | `sheet/` | the sheet while drawing: mouse, menus, handles, links to other sheets |
 | `grafcet/` | the page of the GRAFCET, the panel of a step, the chart beside the running sheet |
-| `logic/` | the page of a program, its blocks and their settings, the settings of the module, the program beside the running sheet |
+| `logic/` | the page of a program, its blocks and their settings, the settings of the module, the ladder diagram, the program beside the running sheet |
 | `comments/` | the field, the small sign and its text for comments of parts and blocks |
 | `simulation/` | the sheet while the circuit works: animation, readings, side panel, row of buttons |
 | `windows/` | valve, cylinder, part, title block, PDF, settings of the circuit and of the program, what came over from a LOGO! file |

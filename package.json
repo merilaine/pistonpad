@@ -1,6 +1,6 @@
 {
   "name": "pistonpad",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Open-source editor and simulator for pneumatic, hydraulic and electrical circuits in the browser",
   "license": "MIT",
   "homepage": "https://merilaine.github.io/pistonpad/",

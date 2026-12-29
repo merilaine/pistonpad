@@ -46,6 +46,7 @@ At school and at work a circuit is first drawn, then built, and only then does i
 - **Your own shortcuts:** press `F1`, click the keys of a command and press other ones
 - **Marks of wires:** the **Mark** tool puts a stroke on a wire, its colour and cross-section stand beside it
 - **Several sheets:** a relay and its contacts on different sheets work together. The **Continuation** tool takes any wire or tube to another sheet, and the link “→ Sheet 2” brings you there
+- **Numbers by themselves:** current paths, and under every relay a table of its contacts with the paths they stand in
 - Groups, lining up, equal gaps, search by name
 - **Comments:** write at any part or block of a program what it is there for. A small sign shows it when you point at it, or it is written under the name, on the sheet and in the PDF
 - Squares, circles and pictures with an outline: solid, dashed, dash-dot or dotted
@@ -86,13 +87,15 @@ At school and at work a circuit is first drawn, then built, and only then does i
 - **Its program is drawn from blocks** on a sheet of its own: AND, OR, XOR, on- and off-delays, pulses, counters, weekly and yearly timers, an astronomical clock, RS, shift register, message text and more, 62 kinds. The search knows the short code `TON` and the full name
 - **Analog blocks** count with numbers: thresholds, comparator, arithmetic, ramp, PI controller, pulse width, filter, average. A setting can take its value from another block
 - Lines are always straight: an output is joined with an input, the way is found by itself
-- While it runs, the program stands beside the circuit: a signal 1 is green, times and counts are shown in the blocks. The buttons `C1`–`C4` and `F1`–`F4` are pressed right on the block
+- While it runs, the program stands beside the circuit: a signal 1 is green, times and counts are shown in the blocks. The buttons `C1`–`C4` and `F1`–`F4` are pressed right on the block. `Ctrl` and the wheel make it larger, a cross hides it when the sheet needs the room
 - **Change it while it runs:** a click on a block opens its times and thresholds, the new value works at once. Analog inputs have sliders of 0–10 V, and the clock of the module can be set or jump to the next switching
 - Several modules in one circuit, each with its own program. The network inputs `NI` and `NAI` take what `NQ` and `NAQ` of another module give
 
 ![A PI controller in the program holds the pressure in a tank: numbers go along double lines](docs/images/analog.png)
 
 ### Programs from LOGO!
+
+![A ladder diagram at work: the contacts that conduct and the current through them are green](docs/images/ladder.png)
 
 - **Open a program made in LOGO!Soft Comfort:** **File → Open a LOGO! program** reads an `.lsc` file for LOGO! 8.1 and 8.2: blocks, lines, times, thresholds, comments and message texts. Own blocks (UDF) are opened
 - **Ladder diagrams (LAD)** from an `.lld` file look as in LOGO!Soft Comfort: contacts, coils and branches at the same places. While the program runs, the current is green where it flows. A switch shows the same program as blocks
@@ -112,9 +115,10 @@ At school and at work a circuit is first drawn, then built, and only then does i
 
 ### Keep and share
 
-- PDF in real size with a list of parts and the GRAFCET. The circuit is stored inside, so **the PDF can be opened and changed again**
+- PDF in real size with a list of parts, the comments, the programs of the modules and the GRAFCET. A window shows every page before it is saved, a long program is cut into pages between its rungs. The circuit is stored inside, so **the PDF can be opened and changed again**
 - PNG, SVG and the open text format [`.pstn`](docs/file-format.md)
-- Circuits stay in your browser. Nothing is sent anywhere
+- Put a circuit from another file onto the open sheet: **File → Insert from a file**
+- Circuits stay in your browser. Nothing is sent anywhere. The start page saves all of them into one file
 - The program speaks English, Russian and Estonian
 
 ## Run it on your computer
@@ -147,9 +151,9 @@ Then open the address it prints, usually `http://localhost:5173`.
 ```
 src/catalog/      the symbols
 src/circuit/      a circuit on a sheet: data, commands, drawing
-src/simulation/   a circuit at work: air, oil, current
+src/simulation/   a circuit at work: air, oil, current, programs
 src/study/        examples, tasks, hints
-src/files/        .pstn, PDF, SVG, storage in the browser
+src/files/        .pstn, PDF, SVG, programs from LOGO!, storage in the browser
 src/i18n/         texts in three languages
 src/ui/           the screen (React)
 tests/            tests without and with a browser
@@ -175,4 +179,4 @@ A wrong symbol, a wrong Estonian word or a circuit that behaves differently from
 
 The symbols are drawn for this project. PistonPad is not connected with Festo or Siemens; FluidSIM and LOGO! are trademarks of their owners.
 
-The names of the blocks inside `.lsc` files were compared with two free projects, [logo-lsc-toolkit](https://github.com/ivan73/logo-lsc-toolkit) and [plc-programming](https://github.com/SmailG/plc-programming), both under the MIT licence.
+The names of the blocks inside `.lsc` files were compared with two free projects, [logo-lsc-toolkit](https://github.com/ivan73/logo-lsc-toolkit) and [plc-programming](https://github.com/SmailG/plc-programming), both under the MIT licence. What the first one found out about times, texts and the ladder diagram helped to write the files back.

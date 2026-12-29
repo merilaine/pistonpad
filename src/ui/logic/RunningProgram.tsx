@@ -22,6 +22,7 @@ import type { Box, Point } from '../../geometry.ts';
 import { isPressable, logicKey, staysPressed } from '../../simulation/logic.ts';
 import { CommentSigns } from '../comments/CommentSigns.tsx';
 import { blockSigns } from '../comments/signs.ts';
+import { Icon } from '../common/Icon.tsx';
 import { Items } from '../common/Items.tsx';
 import { SizeEdge } from '../common/SizeEdge.tsx';
 import { useEditor } from '../state/editor.ts';
@@ -31,8 +32,7 @@ import { useRun } from '../state/run.ts';
 import { useLang, useT } from '../state/text.ts';
 import { LadderSwitch, useLadder } from './LadderSwitch.tsx';
 import { WirePath } from './WirePath.tsx';
-
-const [LEAST, MOST] = [1, 9];
+import { useZoomPaper } from './zoomPaper.ts';
 
 /** A button of the module or a switch inside the program: pressed right on its block */
 const PressPlace = ({
@@ -141,7 +141,7 @@ export const RunningProgram = () => {
   const now = useRun((s) => s.frame?.parts.get(module?.id ?? '')?.program);
   // the program is asked anew for every picture
   useRun((s) => s.frame);
-  const [own, setScale] = useState<number | null>(null);
+  const isShown = usePrefs((s) => s.programPanel);
   const [width, setWidth] = useState(560);
   const pct = usePrefs((s) => s.programPct);
   const program = module?.program;
@@ -156,11 +156,19 @@ export const RunningProgram = () => {
     const ways = routeProgram(program);
     return { ways, dots: branchPoints(program, ways), names: terminalNames(circuit, module), box: programBox(program) };
   }, [program, module, circuit, ladder]);
+  const wide = drawn?.box ? drawn.box.x1 - drawn.box.x0 + 16 : 100;
+  const { scale, zoom, setPaper } = useZoomPaper(Math.min(3.6, Math.max(1.7, (width - 34) / wide)));
   if (!program || !module || !drawn?.box) return null;
+  if (!isShown)
+    return (
+      <button type="button" className="program-show" onClick={() => setPrefs({ programPanel: true })}>
+        <Icon name="logic" size={17} />
+        <span>{t('programOf', module.name)}</span>
+      </button>
+    );
   const { box, ways, names } = drawn;
   const [x, y] = [box.x0 - 8, box.y0 - 9];
   const [w, h] = [box.x1 - x + 8, box.y1 - y + 20];
-  const scale = own ?? Math.min(3.6, Math.max(1.7, (width - 34) / w));
   const isOn = (id: string): boolean => (now?.works && now.isOn(id)) || false;
   /** For the values inside a text: "B3" is a time or a number, "I1" is 0 or 1 */
   const currentOf = (name: string): string | undefined => {
@@ -169,7 +177,6 @@ export const RunningProgram = () => {
     const reading = now.reading(block.id);
     return reading === undefined ? String(Number(isOn(block.id))) : runningLines(block, reading, lang, () => '')[0];
   };
-  const zoom = (k: number): void => setScale(Math.min(MOST, Math.max(LEAST, scale * k)));
   return (
     <>
       <section
@@ -197,17 +204,26 @@ export const RunningProgram = () => {
           )}
           <LadderSwitch program={program} />
           <span>
-            <button type="button" aria-label={t('zoomOut')} title={t('zoomOut')} onClick={() => zoom(0.8)}>
+            <button type="button" aria-label={t('zoomOut')} title={t('zoomOutWheel')} onClick={() => zoom(0.8)}>
               −
             </button>
-            <button type="button" aria-label={t('zoomIn')} title={t('zoomIn')} onClick={() => zoom(1.25)}>
+            <button type="button" aria-label={t('zoomIn')} title={t('zoomInWheel')} onClick={() => zoom(1.25)}>
               +
+            </button>
+            <button
+              type="button"
+              aria-label={t('programHide')}
+              title={t('programHide')}
+              onClick={() => setPrefs({ programPanel: false })}
+            >
+              <Icon name="close" size={16} />
             </button>
           </span>
         </div>
         {now && !now.works && <p className="no-power">{t('moduleNoPower', module.name)}</p>}
         <div
           ref={(el) => {
+            setPaper(el);
             if (el && Math.abs(el.clientWidth - width) > 8) setWidth(el.clientWidth);
           }}
           className="run-chart-paper"

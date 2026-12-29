@@ -55,7 +55,14 @@ const useMenus = (): readonly { readonly key: MessageKey; readonly items: readon
     (
       key: keyof Pick<
         Prefs,
-        'library' | 'grid' | 'portNumbers' | 'partNames' | 'pathNumbers' | 'contactTables' | 'buttonsPanel'
+        | 'library'
+        | 'grid'
+        | 'portNumbers'
+        | 'partNames'
+        | 'pathNumbers'
+        | 'contactTables'
+        | 'buttonsPanel'
+        | 'programPanel'
       >,
     ): (() => void) =>
     () =>
@@ -136,6 +143,7 @@ const useMenus = (): readonly { readonly key: MessageKey; readonly items: readon
         },
         { key: 'diagram', hotkey: 'D', run: toggleDiagram, checked: prefs.diagram },
         { key: 'buttonsPanel', run: flip('buttonsPanel'), checked: prefs.buttonsPanel },
+        { key: 'programPanel', run: flip('programPanel'), checked: prefs.programPanel },
         { key: 'grid', run: flip('grid'), checked: prefs.grid },
         { key: 'portNumbers', run: flip('portNumbers'), checked: prefs.portNumbers },
         { key: 'partNames', run: flip('partNames'), checked: prefs.partNames },

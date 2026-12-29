@@ -83,6 +83,8 @@ const schema = z.object({
   favouritesRow: z.boolean().default(true),
   /** Buttons of the circuit under the running sheet, and whether they are held or go in with a click */
   buttonsPanel: z.boolean().default(true),
+  /** The program of a module beside the running sheet */
+  programPanel: z.boolean().default(true),
   buttonsMode: z.enum(['hold', 'press']).default('hold'),
   /** A program that came as a ladder diagram is shown as one, not as blocks */
   ladder: z.boolean().default(true),

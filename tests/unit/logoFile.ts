@@ -132,14 +132,15 @@ const input = (pin: string, from?: Made, not = false): Made =>
   });
 const settings = (fields: Record<string, Value>): Made =>
   made(`${MODEL}ParameterInBlockConnector`, { fConnectorName: 'Par', fParameter: made('x.P', fields) });
-const fileOf = (blocks: readonly Made[], kind = ''): Uint8Array =>
+const fileOf = (blocks: readonly Made[], kind = '', places: readonly (readonly [number, number])[] = []): Uint8Array =>
   javaFile(OPEN, [
-    ...blocks.map((fBlock, i) =>
-      made('DE.siemens.ad.pdraw.figures.BlockFigure', {
+    ...blocks.map((fBlock, i) => {
+      const [column, row] = places[i] ?? [i % 4, Math.floor(i / 4)];
+      return made('DE.siemens.ad.pdraw.figures.BlockFigure', {
         fBlock,
-        fDisplayBox: made('java.awt.Rectangle', { x: 100 * (i % 4), y: 100 * Math.floor(i / 4), width: 0, height: 0 }),
-      }),
-    ),
+        fDisplayBox: made('java.awt.Rectangle', { x: 100 * column, y: 100 * row, width: 0, height: 0 }),
+      });
+    }),
     made(`${MODEL}WiringDiagram${kind}`, { fBlockVector: made('java.util.Vector', { elementData: blocks }) }),
   ]);
 
@@ -182,5 +183,14 @@ export const ladder = (): Uint8Array => {
   const turned = block('NegativCoilBlock', 0, [after('1', [done])], {
     fReferencedOutputBlock: block('OutputBlock', 2),
   });
-  return fileOf([start, hold, stop, coil, run, delay, done, turned], 'Kop');
+  return fileOf([start, hold, stop, coil, run, delay, done, turned], 'Kop', [
+    [1, 0],
+    [1, 1],
+    [2, 0],
+    [3, 0],
+    [1, 2],
+    [3, 2],
+    [1, 3],
+    [3, 3],
+  ]);
 };
