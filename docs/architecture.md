@@ -67,6 +67,7 @@ ui  →  study  →  simulation  →  circuit  →  catalog  →  geometry, i18n
 | `drive.ts` | draws the coil and the contact a solenoid needs |
 | `colours.ts` | colours that are offered by name |
 | `names.ts` | automatic names: 1A1, 1V1, K1 |
+| `comments.ts` | what the user writes about parts and blocks: its rows, its place on the sheet |
 | `labels.ts` | names, port numbers, values, marks of limit switches |
 | `paths.ts` | current path numbers and tables of contacts |
 | `sheet.ts` | sizes of paper, several sheets, title block |
@@ -139,6 +140,7 @@ The program of a logic module is worked through every 10 milliseconds, from the 
 | `sheet/` | the sheet while drawing: mouse, menus, handles, links to other sheets |
 | `grafcet/` | the page of the GRAFCET, the panel of a step, the chart beside the running sheet |
 | `logic/` | the page of a program, its blocks and their settings, the settings of the module, the program beside the running sheet |
+| `comments/` | the field, the small sign and its text for comments of parts and blocks |
 | `simulation/` | the sheet while the circuit works: animation, readings, side panel, row of buttons |
 | `windows/` | valve, cylinder, part, title block, PDF, settings of the circuit and of the program |
 | `study/` | page with examples and tasks, the bar above the sheet |

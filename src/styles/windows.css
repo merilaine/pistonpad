@@ -590,3 +590,20 @@ dialog h3 {
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 10px 16px;
 }
+
+.outside-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+.outside-links a {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.outside-links a:hover {
+  text-decoration: underline;
+}

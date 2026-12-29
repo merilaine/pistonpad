@@ -25,6 +25,7 @@ const PDF_PARTS: readonly (readonly [keyof Prefs['pdf'], MessageKey, MessageKey]
   ['frame', 'pdfFrame', 'pdfFrameText'],
   ['settings', 'pdfSettings', 'pdfSettingsText'],
   ['partsList', 'pdfList', 'pdfListText'],
+  ['comments', 'pdfComments', 'pdfCommentsText'],
   ['programs', 'pdfPrograms', 'pdfProgramsText'],
   ['diagram', 'pdfDiagram', 'pdfDiagramText'],
   ['embed', 'pdfEmbed', 'pdfEmbedText'],
@@ -52,6 +53,8 @@ export const PdfWindow = () => {
   const hasDiagram = useRun((s) => !!s.recording && shownTracks(s.recording, s.hiddenTracks).length > 0);
   const programs = modulesOf(circuit).filter((m) => m.program?.blocks.length);
   const hasPrograms = programs.length > 0 || circuit.grafcet !== undefined;
+  const hasComments =
+    circuit.parts.some((p) => p.comment) || programs.some((m) => m.program?.blocks.some((b) => b.comment));
   const chart = circuit.grafcet && layoutGrafcet(circuit.grafcet);
   const { lang } = prefs;
   const pages: readonly Page[] = [
@@ -158,20 +161,22 @@ export const PdfWindow = () => {
         </div>
         <div className="pdf-side">
           <h3>{t('pdfWhat')}</h3>
-          {PDF_PARTS.filter(([id]) => id !== 'programs' || hasPrograms).map(([id, name, text]) => (
-            <label key={id} className="check big">
-              <input
-                type="checkbox"
-                checked={prefs.pdf[id] && (id !== 'diagram' || hasDiagram)}
-                disabled={id === 'diagram' && !hasDiagram}
-                onChange={(e) => setPrefs({ pdf: { ...prefs.pdf, [id]: e.target.checked } })}
-              />
-              <span>
-                {t(name)}
-                <small>{t(id === 'diagram' && !hasDiagram ? 'pdfNoDiagram' : text)}</small>
-              </span>
-            </label>
-          ))}
+          {PDF_PARTS.filter(([id]) => (id !== 'programs' || hasPrograms) && (id !== 'comments' || hasComments)).map(
+            ([id, name, text]) => (
+              <label key={id} className="check big">
+                <input
+                  type="checkbox"
+                  checked={prefs.pdf[id] && (id !== 'diagram' || hasDiagram)}
+                  disabled={id === 'diagram' && !hasDiagram}
+                  onChange={(e) => setPrefs({ pdf: { ...prefs.pdf, [id]: e.target.checked } })}
+                />
+                <span>
+                  {t(name)}
+                  <small>{t(id === 'diagram' && !hasDiagram ? 'pdfNoDiagram' : text)}</small>
+                </span>
+              </label>
+            ),
+          )}
           <p className="faint">{t('pdfRemember')}</p>
           <div className="dialog-end">
             {CAN_PRINT && (

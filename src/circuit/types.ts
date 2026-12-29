@@ -11,6 +11,13 @@ export interface CoilNames {
   readonly right?: string;
 }
 
+/** What the user has written about a part or a block */
+export interface Comment {
+  readonly text: string;
+  /** Where it is written on the sheet, from the part or the block. Without it there is only a sign */
+  readonly at?: Point | undefined;
+}
+
 export interface PlacedPart {
   readonly id: string;
   /** Id of the part in the catalog, e.g. "air.double-acting-cylinder" */
@@ -36,6 +43,7 @@ export interface PlacedPart {
   readonly group?: string | undefined;
   /** Program of a logic module */
   readonly program?: LogicProgram | undefined;
+  readonly comment?: Comment | undefined;
 }
 
 export interface PortEnd {
@@ -176,7 +184,9 @@ export interface LogicBlock {
   readonly y: number;
   /** I3, Q1, M2: the number of the terminal or of the flag. For the other blocks B7 */
   readonly n: number;
+  /** A short name that stands at the block */
   readonly note?: string | undefined;
+  readonly comment?: Comment | undefined;
   /** What differs from the usual settings. Times are in seconds */
   readonly params?: Readonly<Partial<Record<ParamId, number>>> | undefined;
   /** Times that are written in minutes or hours */

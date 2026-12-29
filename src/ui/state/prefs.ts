@@ -93,6 +93,8 @@ const schema = z.object({
       frame: z.boolean(),
       settings: z.boolean(),
       partsList: z.boolean(),
+      /** What the user has written about parts and blocks */
+      comments: z.boolean().default(true),
       diagram: z.boolean().default(false),
       /** Programs of logic modules and the GRAFCET, every one on its own page */
       programs: z.boolean().default(true),
@@ -103,6 +105,7 @@ const schema = z.object({
       frame: true,
       settings: true,
       partsList: false,
+      comments: true,
       diagram: false,
       programs: true,
       embed: true,

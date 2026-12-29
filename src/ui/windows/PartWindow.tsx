@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import { isCylinder } from '../../circuit/links.ts';
 import { partTitle } from '../../circuit/title.ts';
+import { CommentField } from '../comments/CommentField.tsx';
 import { Dialog } from '../common/Dialog.tsx';
 import { PartFields } from '../common/PartFields.tsx';
+import { partComment } from '../state/comments.ts';
 import { setDialog, useEditor } from '../state/editor.ts';
 import { useLang, useT } from '../state/text.ts';
 import { CylinderWindow } from './CylinderWindow.tsx';
@@ -23,6 +25,7 @@ export const PartWindow = () => {
   return (
     <Dialog title={part.name ? `${part.name}: ${partTitle(part, lang)}` : partTitle(part, lang)} onClose={close}>
       <PartFields part={part} />
+      <CommentField {...partComment(part)} />
       <div className="dialog-end">
         <button type="button" className="main" onClick={close}>
           {t('done')}

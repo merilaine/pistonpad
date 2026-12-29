@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { BLOCK_TYPES, PARAM_IDS } from '../catalog/blocks.ts';
 import { findPart } from '../catalog/index.ts';
 import { ACTUATORS, FIELD_IDS, VENT_KINDS } from '../catalog/types.ts';
+import { COMMENT_MAX } from '../circuit/comments.ts';
 import { cleanNodes } from '../circuit/edit.ts';
 import { TEXT_PCT } from '../circuit/labels.ts';
 import { completeLinks } from '../circuit/links.ts';
@@ -57,6 +58,8 @@ const sheetSize = {
   heightMm: number.min(20).max(5000),
 };
 const pinName = z.string().max(8);
+const comment = z.object({ text: z.string().max(COMMENT_MAX), at: point.exactOptional() });
+
 const program = z.object({
   sheet: z.object(sheetSize),
   blocks: z
@@ -68,6 +71,7 @@ const program = z.object({
         y: number,
         n: z.number().int().min(0).max(9999),
         note: z.string().max(120).exactOptional(),
+        comment: comment.exactOptional(),
         params: z.partialRecord(z.enum(PARAM_IDS), number.min(-1_000_000).max(1_000_000)).exactOptional(),
         units: z.partialRecord(z.enum(PARAM_IDS), z.enum(TIME_UNITS)).exactOptional(),
         refs: z.partialRecord(z.enum(PARAM_IDS), z.string()).exactOptional(),
@@ -150,6 +154,7 @@ const circuitSchema = z.object({
       textPct: textPct.exactOptional(),
       group: z.string().exactOptional(),
       program: program.exactOptional(),
+      comment: comment.exactOptional(),
     }),
   ),
   nodes: z.array(z.object({ id: z.string(), medium, x: number, y: number })),

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { RUNNING } from '../../circuit/colours.ts';
+import { commentItems } from '../../circuit/comments.ts';
 import { blockBox, isFlag, modulesOf, nameOfBlock, pinPlaces, programBox, wiresTo } from '../../circuit/logic.ts';
 import { blockItems, carriesNumber, dotPath, LOGIC_LINE_MM, terminalNames, wayPath } from '../../circuit/logicDraw.ts';
 import { branchPoints, routeProgram } from '../../circuit/logicRoute.ts';
@@ -7,6 +8,8 @@ import { namesIn } from '../../circuit/logicText.ts';
 import { INK } from '../../circuit/shapes.ts';
 import type { LogicBlock, PlacedPart } from '../../circuit/types.ts';
 import { isPressable, logicKey, staysPressed } from '../../simulation/logic.ts';
+import { CommentSigns } from '../comments/CommentSigns.tsx';
+import { blockSigns } from '../comments/signs.ts';
 import { Items } from '../common/Items.tsx';
 import { SizeEdge } from '../common/SizeEdge.tsx';
 import { useEditor } from '../state/editor.ts';
@@ -178,6 +181,8 @@ export const RunningProgram = () => {
             {program.blocks.filter(isPressable).map((b) => (
               <PressPlace key={b.id} module={module} block={b} />
             ))}
+            <Items items={program.blocks.flatMap((b) => commentItems(b))} />
+            <CommentSigns signs={blockSigns(program.blocks)} />
           </svg>
         </div>
       </section>

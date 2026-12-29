@@ -2,9 +2,10 @@ import { findPart } from '../catalog/index.ts';
 import { isModule } from '../catalog/module.ts';
 import { type Point, transformBox, UNIT_MM } from '../geometry.ts';
 import type { Lang } from '../i18n/lang.ts';
+import { commentItems } from './comments.ts';
 import { stampLabel } from './defaults.ts';
 import { linePoints } from './edit.ts';
-import { coilTexts, type LabelOptions, markItems, partTexts, terminalTexts } from './labels.ts';
+import { coilTexts, type LabelOptions, markItems, partTexts, terminalTexts, textScale } from './labels.ts';
 import { bodyOf } from './parts.ts';
 import { pathItems } from './paths.ts';
 import { type DrawItem, FAINT, INK, LINE_MM, type Matrix, text } from './shapes.ts';
@@ -137,7 +138,12 @@ export const drawCircuit = (circuit: Circuit, o: DrawOptions, sheet = firstSheet
       fill: INK,
     });
   }
-  for (const part of here.parts) out.push(...partTexts(circuit, part, o), ...(o.names ? coilTexts(circuit, part) : []));
+  for (const part of here.parts)
+    out.push(
+      ...partTexts(circuit, part, o),
+      ...(o.names ? coilTexts(circuit, part) : []),
+      ...commentItems(part, textScale(circuit, part)),
+    );
   if (o.names) for (const part of here.parts) out.push(...markItems(circuit, part));
   out.push(...pathItems(circuit, sheet.id, o));
   if (o.frame) out.push(...frameItems(circuit, o.today, o.lang, sheet));

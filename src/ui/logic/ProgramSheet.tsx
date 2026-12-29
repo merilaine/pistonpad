@@ -1,5 +1,6 @@
 import { type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { type BlockType, blockDef } from '../../catalog/blocks.ts';
+import { commentItems } from '../../circuit/comments.ts';
 import { nearestOnPath } from '../../circuit/edit.ts';
 import { blockBox, LOGIC_GRID, nameOfBlock, outPlace, pinPlaces, takesNumber, wiresTo } from '../../circuit/logic.ts';
 import { blockItems, carriesNumber, dotPath, LOGIC_LINE_MM, terminalNames, wayPath } from '../../circuit/logicDraw.ts';
@@ -8,11 +9,14 @@ import { namesIn } from '../../circuit/logicText.ts';
 import { INK } from '../../circuit/shapes.ts';
 import { sheetOfId } from '../../circuit/sheet.ts';
 import type { Circuit, LogicBlock } from '../../circuit/types.ts';
-import { boxesTouch, type Point, snap } from '../../geometry.ts';
+import { boxesTouch, type Point, round, snap } from '../../geometry.ts';
+import { CommentSigns } from '../comments/CommentSigns.tsx';
+import { blockSigns } from '../comments/signs.ts';
 import { Items } from '../common/Items.tsx';
+import { hitComment } from '../sheet/hit.ts';
 import { Paper } from '../sheet/Paper.tsx';
 import { useSheetView } from '../sheet/view.ts';
-import { preview, programModule, settle, setView, useEditor, type View } from '../state/editor.ts';
+import { preview, programModule, setDialog, settle, setView, useEditor, type View } from '../state/editor.ts';
 import { choose, cornerAt, joinBlocks, placeBlock, putBlock, useLogic, useProgram } from '../state/logic.ts';
 import { usePrefs } from '../state/prefs.ts';
 import { useLang, useT } from '../state/text.ts';
@@ -32,6 +36,13 @@ interface Pin {
 type Drag =
   | { readonly kind: 'pan'; readonly x: number; readonly y: number; readonly view: View }
   | { readonly kind: 'move'; readonly from: Circuit; readonly start: Point; readonly ids: ReadonlySet<string> }
+  | {
+      readonly kind: 'comment';
+      readonly from: Circuit;
+      readonly block: string;
+      readonly start: Point;
+      readonly at: Point;
+    }
   | { readonly kind: 'column'; readonly from: Circuit; readonly wire: string }
   | { readonly kind: 'frame'; readonly start: Point };
 
@@ -92,6 +103,8 @@ export const ProgramSheet = () => {
     const [a, b] = [found.points[found.hit.index], found.points[found.hit.index + 1]];
     return { id: found.id, isUpright: found.points.length === 4 && a !== undefined && a.x === b?.x };
   };
+
+  const commentAt = (p: Point): LogicBlock | undefined => hitComment(program.blocks, p, () => 1);
 
   const finish = (from: Pin, to: Pin): void => {
     setLine(null);
@@ -169,6 +182,13 @@ export const ProgramSheet = () => {
       drag.current = { kind: 'move', from: circuit, start: p, ids: new Set(ids) };
       return;
     }
+    // a comment is dragged to where it reads well, its block stays
+    const written = commentAt(p);
+    if (written?.comment?.at) {
+      choose([written.id]);
+      drag.current = { kind: 'comment', from: circuit, block: written.id, start: p, at: written.comment.at };
+      return;
+    }
     const wire = wireAt(p);
     if (wire) {
       choose([wire.id]);
@@ -193,6 +213,15 @@ export const ProgramSheet = () => {
         const w = s.parts.find((q) => q.id === module?.id)?.program?.wires.find((q) => q.id === d.wire);
         if (w) w.x = snap(p.x, LOGIC_GRID / 2);
       });
+    if (d.kind === 'comment') {
+      const at = { x: round(d.at.x + p.x - d.start.x), y: round(d.at.y + p.y - d.start.y) };
+      if (!moved.current && Math.hypot(p.x - d.start.x, p.y - d.start.y) < 0.6) return;
+      moved.current = true;
+      return preview(d.from, (s) => {
+        const b = s.parts.find((q) => q.id === module?.id)?.program?.blocks.find((q) => q.id === d.block);
+        if (b?.comment) b.comment.at = at;
+      });
+    }
     const blocks = module?.program ? d.from.parts.find((q) => q.id === module.id)?.program?.blocks : undefined;
     const held = blocks?.filter((b) => d.ids.has(b.id)) ?? [];
     // nothing leaves the paper to the left or upwards
@@ -263,8 +292,21 @@ export const ProgramSheet = () => {
           setPanning(false);
         }}
         onDoubleClick={(e) => {
-          const pin = editing ? pinAt(toSheet(e.clientX, e.clientY), 'in') : undefined;
+          if (!editing) return;
+          const p = toSheet(e.clientX, e.clientY);
           setLine(null);
+          const written = commentAt(p);
+          if (written) {
+            choose([written.id]);
+            return setDialog('comment');
+          }
+          // on the edge it is the input that is meant, inside it is the block
+          const inner = blockAt(p);
+          if (inner && p.x > blockBox(inner).x0 + 1.5 && p.x < blockBox(inner).x1 - 1.5) {
+            choose([inner.id]);
+            return setDialog('block');
+          }
+          const pin = pinAt(p, 'in');
           const block = program.blocks.find((b) => b.id === pin?.block);
           if (pin?.pin && block && !takesNumber(block, pin.pin)) turnPin(pin.block, pin.pin);
         }}
@@ -308,6 +350,18 @@ export const ProgramSheet = () => {
               />
             </g>
           ))}
+          <Items items={program.blocks.flatMap((b) => commentItems(b))} />
+          <CommentSigns
+            signs={blockSigns(program.blocks)}
+            onOpen={
+              editing && !placing && !line
+                ? (id) => {
+                    choose([id]);
+                    setDialog('comment');
+                  }
+                : undefined
+            }
+          />
           {editing &&
             view.scale > 1.2 &&
             pins.map((p) => (

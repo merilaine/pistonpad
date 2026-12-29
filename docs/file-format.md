@@ -34,6 +34,7 @@ A `.pstn` file is JSON in UTF-8. Lengths are millimetres, `x` goes right and `y`
 - `group` is the same text in all parts that are moved together.
 - `fields.startPct` of a cylinder is where its rod stands when the simulation starts, percent of the stroke.
 - `fields.lampColour` of a lamp: 0 white, 1 yellow, 2 red, 3 green, 4 blue, 5 orange.
+- `comment` is what the user has written about the part: `{"text":"Clamps the part","at":{"x":12,"y":-4}}`. With `at` it is written on the sheet, so far from the centre of the part; without it there is a small sign. A block of a program can have the same `comment`, there `at` is counted from its upper left corner.
 - `textPct` is the size of the name and the numbers of this part, percent of the usual one, 50 to 500. The same value beside `settings` is for the whole circuit.
 - `target` is the `id` of the cylinder whose rod a limit switch, a sensor or a roller valve watches. Without it the first cylinder is taken. `fields.positionPct` is the place on the stroke.
 

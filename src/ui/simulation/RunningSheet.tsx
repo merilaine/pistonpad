@@ -1,8 +1,9 @@
 import { type KeyboardEvent, type PointerEvent as ReactPointerEvent, useMemo, useRef, useState } from 'react';
 import type { Medium } from '../../catalog/types.ts';
+import { commentItems } from '../../circuit/comments.ts';
 import { figureItems, frameItems, pathOf } from '../../circuit/draw.ts';
 import { linePoints } from '../../circuit/edit.ts';
-import { coilTexts, markItems, partTexts, portTexts } from '../../circuit/labels.ts';
+import { coilTexts, markItems, partTexts, portTexts, textScale } from '../../circuit/labels.ts';
 import { bodyOf, partBox } from '../../circuit/parts.ts';
 import { pathItems } from '../../circuit/paths.ts';
 import { onSheet, sheetOfId } from '../../circuit/sheet.ts';
@@ -11,6 +12,8 @@ import { type Box, type Point, transformPoint, UNIT_MM } from '../../geometry.ts
 import type { Lang } from '../../i18n/lang.ts';
 import { pressOf } from '../../simulation/press.ts';
 import type { LineState, PartState } from '../../simulation/types.ts';
+import { CommentSigns } from '../comments/CommentSigns.tsx';
+import { signsOf } from '../comments/signs.ts';
 import { Items } from '../common/Items.tsx';
 import { Jumps } from '../sheet/Jumps.tsx';
 import { Paper } from '../sheet/Paper.tsx';
@@ -90,6 +93,8 @@ export const RunningSheet = () => {
             ...markItems(circuit, p),
           ])
         : [],
+      comments: here.parts.flatMap((p) => commentItems(p, textScale(circuit, p))),
+      signs: signsOf(here.parts),
       supply: highestPressure(circuit.parts),
     }),
     [
@@ -214,6 +219,7 @@ export const RunningSheet = () => {
             <RunningPart key={p.id} part={p} state={stateOf(p.id)} />
           ))}
           <Items items={drawn.names} />
+          <Items items={drawn.comments} />
           {prefs.partNames &&
             here.parts
               .filter((p) => p.coils)
@@ -302,6 +308,7 @@ export const RunningSheet = () => {
               />
             );
           })}
+          <CommentSigns signs={drawn.signs} />
         </g>
       </svg>
       {over && hovered && reading && (

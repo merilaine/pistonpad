@@ -1,5 +1,6 @@
 import { isWireMark } from '../../catalog/links.ts';
 import type { Medium } from '../../catalog/types.ts';
+import { type Commented, commentBox } from '../../circuit/comments.ts';
 import { linePoints, nearestOnPath } from '../../circuit/edit.ts';
 import { type Mark, marksOf, namePlace, partTexts, textScale } from '../../circuit/labels.ts';
 import { isCylinder } from '../../circuit/links.ts';
@@ -148,3 +149,14 @@ export const hitWireMark = (
   // marks of wires side by side can touch: the nearest one is meant
   return under.toSorted((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
 };
+
+/** A comment that is written on the sheet: the part or the block it belongs to */
+export const hitComment = <T extends Commented>(
+  list: readonly T[],
+  p: Point,
+  scale: (of: T) => number,
+): T | undefined =>
+  list.findLast((of) => {
+    const box = commentBox(of, scale(of));
+    return box !== undefined && inside(p, box, 0.6);
+  });

@@ -79,6 +79,7 @@ export const ContextMenu = ({
               key: 'partSettings',
               run: () => (valveOf(part) ? useEditor.setState({ valveOf: id }) : setDialog('part')),
             },
+            { key: 'commentMenu', run: () => setDialog('comment') },
           ] as const)
         : []),
       ...further,

@@ -11,6 +11,7 @@ import { sheetAt } from '../../circuit/sheet.ts';
 import { partTitle } from '../../circuit/title.ts';
 import { type Figure, LINE_DASHES, type Line, type LineDash, type PlacedPart } from '../../circuit/types.ts';
 import { hintOf } from '../../study/hints.ts';
+import { CommentField } from '../comments/CommentField.tsx';
 import { Choice } from '../common/Choice.tsx';
 import { ColourChoice, useColours } from '../common/ColourChoice.tsx';
 import { NumberInput } from '../common/NumberInput.tsx';
@@ -19,6 +20,7 @@ import { SizeEdge } from '../common/SizeEdge.tsx';
 import { WirePanel } from '../common/WirePanel.tsx';
 import { goToPart, sheetName } from '../sheet/jump.ts';
 import { bringIntoView } from '../sheet/view.ts';
+import { partComment } from '../state/comments.ts';
 import { change, flash, select, showSheet, useEditor } from '../state/editor.ts';
 import { PANEL_LEAST, PANEL_MOST, PANEL_PCT, setPrefs, usePrefs } from '../state/prefs.ts';
 import { useLang, useT } from '../state/text.ts';
@@ -301,6 +303,7 @@ export const Panel = () => {
             <p className="what">{partTitle(part, lang)}</p>
             <Hint part={part} />
             <PartFields key={part.id} part={part} />
+            <CommentField key={`comment${part.id}`} {...partComment(part)} />
             <Linked part={part} />
             {valveOf(part) && (
               <button type="button" className="plain" onClick={() => useEditor.setState({ valveOf: part.id })}>

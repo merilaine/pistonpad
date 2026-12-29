@@ -738,6 +738,62 @@ test('the outline of a square can be dashed, it is saved with the circuit', asyn
   expect((await saveCircuit(page)).figures[0]).not.toHaveProperty('dash');
 });
 
+test('a part has a comment: a sign tells it, and it can be written on the sheet and dragged', async ({ page }) => {
+  await start(page);
+  await place(page, 'air.double-acting-cylinder', [100, 60]);
+  await page.mouse.click(...(await toScreen(page, [100, 60])), { button: 'right' });
+  await page.getByRole('menuitem', { name: 'Comment…' }).click();
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Comment' }).fill('Clamps the part');
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  const sign = page.getByRole('button', { name: 'Comment 1A1: Clamps the part' });
+  await sign.hover();
+  await expect(page.locator('.comment-tip')).toHaveText('Clamps the part');
+  await sign.click();
+  await page.getByRole('dialog').getByLabel('Write it on the sheet').check();
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  await expect(sign).toHaveCount(0);
+  const written = page.locator('.sheet').getByText('Clamps the part');
+  const before = await written.boundingBox();
+  if (!before) throw new Error('no comment');
+  await page.mouse.move(before.x + 10, before.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(before.x + 40, before.y + 65, { steps: 4 });
+  await page.mouse.up();
+  const after = await written.boundingBox();
+  expect([Math.round((after?.x ?? 0) - before.x), Math.round((after?.y ?? 0) - before.y)]).toEqual([30, 60]);
+  const { parts } = await saveCircuit(page);
+  expect([parts[0].x, parts[0].comment.text]).toEqual([100, 'Clamps the part']);
+});
+
+test('a double click on a block opens its settings, a comment is written there', async ({ page }) => {
+  await page.goto('/');
+  await chooseFile(page, () => page.getByRole('button', { name: 'Open file' }).click(), 'examples/logic-module.pstn');
+  await page.getByRole('tab', { name: 'Program A1' }).click();
+  const box = await page.locator('[data-block]').filter({ hasText: 'TON' }).locator('path').first().boundingBox();
+  if (!box) throw new Error('no block');
+  await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+  const window = page.getByRole('dialog');
+  await expect(window.getByRole('heading')).toContainText('TON');
+  await window.getByRole('textbox', { name: 'Comment' }).fill('Waits at the end');
+  await window.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('button', { name: 'Comment B3: Waits at the end' })).toBeVisible();
+  // and it is read while the program runs
+  await page.getByRole('button', { name: 'Simulation' }).click();
+  await page.getByRole('button', { name: 'Comment B3: Waits at the end' }).hover();
+  await expect(page.locator('.comment-tip')).toHaveText('Waits at the end');
+});
+
+test('the start screen and the About window lead to the source code', async ({ page }) => {
+  await page.goto('/');
+  const address = 'https://github.com/merilaine/pistonpad';
+  await expect(page.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', address);
+  await page.getByRole('button', { name: 'Pneumatics' }).click();
+  await page.getByRole('button', { name: 'Help' }).click();
+  await page.getByRole('menuitem', { name: 'About' }).click();
+  await expect(page.getByRole('link', { name: 'Source code on GitHub' })).toHaveAttribute('href', address);
+  await expect(page.getByRole('link', { name: 'Report a problem' })).toHaveAttribute('href', `${address}/issues`);
+});
+
 test('a double click on the mark above a cylinder opens the settings of its limit switch', async ({ page }) => {
   await page.goto('/');
   await chooseFile(page, () => page.getByRole('button', { name: 'Open file' }).click(), 'examples/two-cylinders.pstn');

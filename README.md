@@ -47,6 +47,7 @@ At school and at work a circuit is first drawn, then built, and only then does i
 - **Marks of wires:** the **Mark** tool puts a stroke on a wire, its colour and cross-section stand beside it
 - **Several sheets:** a relay and its contacts on different sheets work together. The **Continuation** tool takes any wire or tube to another sheet, and the link “→ Sheet 2” brings you there
 - Groups, lining up, equal gaps, search by name
+- **Comments:** write at any part or block of a program what it is there for. A small sign shows it, or it is written on the sheet and in the PDF
 - Squares, circles and pictures with an outline: solid, dashed, dash-dot or dotted
 - Size of names and numbers in pixels, for one part or for the whole circuit
 - Sheets from A4 to A0, frame and a title block of your own
@@ -128,7 +129,7 @@ Then open the address it prints, usually `http://localhost:5173`.
 1. Put the project into a repository of your own, branch `main`.
 2. Open **Settings → Pages** and choose **GitHub Actions** as the source.
 3. Every push to `main` is checked, and when everything passes the site is updated.
-4. The picture under a link needs the address of your site: change it in `index.html`.
+4. The picture under a link needs the address of your site: change it in `index.html`. The link to GitHub is in `src/ui/common/site.ts`.
 
 ## Where things are
 

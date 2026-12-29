@@ -9,6 +9,7 @@ import {
   rgb,
 } from '@cantoo/pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
+import { blockDef, blockName } from '../catalog/blocks.ts';
 import { CHOICES } from '../catalog/choices.ts';
 import type { FieldId } from '../catalog/types.ts';
 import { titleOf } from '../circuit/defaults.ts';
@@ -16,7 +17,7 @@ import { type DiagramDrawing, NAMES_MM } from '../circuit/diagram.ts';
 import { drawCircuit } from '../circuit/draw.ts';
 import { grafcetItems, layoutGrafcet } from '../circuit/grafcet.ts';
 import { formatNumber } from '../circuit/labels.ts';
-import { modulesOf } from '../circuit/logic.ts';
+import { modulesOf, nameOfBlock } from '../circuit/logic.ts';
 import { grafcetTitle, programItems } from '../circuit/logicDraw.ts';
 import { blackAndWhite, type DrawItem, moveItem, text } from '../circuit/shapes.ts';
 import { sheetsOf } from '../circuit/sheet.ts';
@@ -33,6 +34,7 @@ export interface PdfOptions {
   readonly frame: boolean;
   readonly settings: boolean;
   readonly partsList: boolean;
+  readonly comments: boolean;
   readonly diagram: boolean;
   readonly embed: boolean;
 }
@@ -135,6 +137,8 @@ const drawItem = async (
 type Table = {
   readonly title: string;
   readonly head: readonly string[];
+  /** Widths of the columns, parts of the whole */
+  readonly shares: readonly number[];
   readonly rows: readonly (readonly string[])[];
 };
 
@@ -149,6 +153,7 @@ const settingText = (field: FieldId, value: number, lang: Lang, unit: PressureUn
 export const settingsTable = (circuit: Circuit, lang: Lang, unit: PressureUnit = 'bar'): Table => ({
   title: translate(lang, 'pdfSettings'),
   head: [translate(lang, 'part'), translate(lang, 'setting')],
+  shares: [0.28, 0.72],
   rows: circuit.parts
     .filter((p) => Object.keys(p.fields).length > 0)
     .toSorted((p, q) => p.name.localeCompare(q.name, lang, { numeric: true }))
@@ -167,6 +172,7 @@ export const partsTable = (circuit: Circuit, lang: Lang): Table => {
   return {
     title: translate(lang, 'pdfList'),
     head: [translate(lang, 'name'), translate(lang, 'part'), translate(lang, 'quantity')],
+    shares: [0.28, 0.54, 0.18],
     rows: [...byTitle]
       .map(([title, names]) => [
         [...new Set(names.filter(Boolean))].toSorted((a, b) => a.localeCompare(b, lang, { numeric: true })).join(', '),
@@ -177,7 +183,29 @@ export const partsTable = (circuit: Circuit, lang: Lang): Table => {
   };
 };
 
-const wrap = (value: string, font: PDFFont, size: number, width: number): string[] => {
+/** Everything the user has written about parts, and about blocks of the programs: "A1, B7" */
+export const commentsTable = (circuit: Circuit, lang: Lang): Table => ({
+  title: translate(lang, 'pdfComments'),
+  head: [translate(lang, 'name'), translate(lang, 'part'), translate(lang, 'comment')],
+  shares: [0.16, 0.32, 0.52],
+  rows: [
+    ...circuit.parts
+      .filter((p) => p.comment)
+      .toSorted((p, q) => p.name.localeCompare(q.name, lang, { numeric: true }))
+      .map((p) => [p.name, partTitle(p, lang), p.comment?.text ?? '']),
+    ...modulesOf(circuit).flatMap((m) =>
+      (m.program?.blocks ?? [])
+        .filter((b) => b.comment)
+        .map((b) => [
+          [m.name, nameOfBlock(b)].filter(Boolean).join(', '),
+          blockName(blockDef(b.type), lang),
+          b.comment?.text ?? '',
+        ]),
+    ),
+  ],
+});
+
+const wrapLine = (value: string, font: PDFFont, size: number, width: number): string[] => {
   const rows: string[] = [];
   let row = '';
   for (const word of value.split(' ')) {
@@ -190,6 +218,9 @@ const wrap = (value: string, font: PDFFont, size: number, width: number): string
   rows.push(row);
   return rows;
 };
+
+const wrap = (value: string, font: PDFFont, size: number, width: number): string[] =>
+  value.split('\n').flatMap((line) => wrapLine(line, font, size, width));
 
 /** Tables go on their own A4 pages, as many as needed */
 const drawTables = (doc: PDFDocument, tables: readonly Table[], fonts: Fonts): void => {
@@ -209,7 +240,7 @@ const drawTables = (doc: PDFDocument, tables: readonly Table[], fonts: Fonts): v
     if (table.rows.length === 0) continue;
     need(60).drawText(table.title, { x: m, y: y - 14, size: 14, font: fonts.bold, color: ink });
     y -= 26;
-    const shares = table.head.length === 3 ? [0.28, 0.54, 0.18] : [0.28, 0.72];
+    const { shares } = table;
     const inner = w - 2 * m;
     for (const [i, row] of [table.head, ...table.rows].entries()) {
       const font = i === 0 ? fonts.bold : fonts.regular;
@@ -288,6 +319,7 @@ export const writePdf = async (circuit: Circuit, input: PdfInput): Promise<Uint8
   const tables = [
     ...(input.settings ? [settingsTable(circuit, input.lang, input.unit)] : []),
     ...(input.partsList ? [partsTable(circuit, input.lang)] : []),
+    ...(input.comments ? [commentsTable(circuit, input.lang)] : []),
   ];
   drawTables(doc, tables, fonts.onest);
   if (input.embed) {

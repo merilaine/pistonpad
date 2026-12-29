@@ -7,6 +7,7 @@ import { Dialog } from '../common/Dialog.tsx';
 import { Icon } from '../common/Icon.tsx';
 import { LangChoice } from '../common/LangChoice.tsx';
 import { PartSymbol } from '../common/PartSymbol.tsx';
+import { REPOSITORY } from '../common/site.ts';
 import { goTo, openCircuit, useEditor } from '../state/editor.ts';
 import { downloadCircuit, openFiles, saveAllCircuits } from '../state/files.ts';
 import { chooseCircuit } from '../state/hotkeys.ts';
@@ -56,6 +57,10 @@ export const Start = () => {
         <button type="button" className="link" onClick={() => goTo('guide')}>
           {t('howToUse')}
         </button>
+        <a className="link" href={REPOSITORY} target="_blank" rel="noreferrer">
+          GitHub
+          <Icon name="outside" size={16} />
+        </a>
         <LangChoice />
       </header>
       <main>

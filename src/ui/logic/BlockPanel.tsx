@@ -1,4 +1,5 @@
 import type { Draft } from 'immer';
+import { Fragment } from 'react';
 import { blockName, type ParamDef } from '../../catalog/blocks.ts';
 import {
   canReferTo,
@@ -16,8 +17,10 @@ import {
 import { terminalNames } from '../../circuit/logicDraw.ts';
 import { secondsIn, UNIT_NAMES, unitOf } from '../../circuit/logicText.ts';
 import { type LogicBlock, type LogicWire, TIME_UNITS, type TimeUnit } from '../../circuit/types.ts';
+import { CommentField } from '../comments/CommentField.tsx';
 import { Choice } from '../common/Choice.tsx';
 import { NumberInput } from '../common/NumberInput.tsx';
+import { blockComment } from '../state/comments.ts';
 import { programModule, useEditor } from '../state/editor.ts';
 import { changeProgram, removeChosen, useLogic, useProgram } from '../state/logic.ts';
 import { useLang, useT } from '../state/text.ts';
@@ -158,19 +161,28 @@ const NumberChoice = ({ block }: { readonly block: LogicBlock }) => {
   );
 };
 
-const BlockFields = ({ block }: { readonly block: LogicBlock }) => {
-  const t = useT();
+/** "B7, TON: On-delay" */
+export const BlockTitle = ({ block }: { readonly block: LogicBlock }) => {
   const lang = useLang();
   const def = defOf(block);
   const name = nameOfBlock(block);
+  const code = name === def.code || def.group === 'io' ? '' : def.code;
+  return (
+    <>
+      <b>{[name, code].filter(Boolean).join(', ') || def.code}</b>: {blockName(def, lang)}
+    </>
+  );
+};
+
+/** What can be set at a block, for the panel and for its window */
+export const BlockFields = ({ block }: { readonly block: LogicBlock }) => {
+  const t = useT();
+  const lang = useLang();
+  const def = defOf(block);
   // a number cannot be turned round
   const pins = pinsOf(block).filter((p) => !p.isNumber);
   return (
     <>
-      <p className="what">
-        <b>{[name, name === def.code || def.group === 'io' ? '' : def.code].filter(Boolean).join(', ') || def.code}</b>:{' '}
-        {blockName(def, lang)}
-      </p>
       <p className="hint">{def.hint[lang]}</p>
       <div className="fields">
         <NumberChoice block={block} />
@@ -268,7 +280,16 @@ export const BlockPanel = () => {
   const wire = program.wires.find((w) => w.id === chosen[0]);
   const [block] = blocks;
   if (blocks.length > 1) return <p className="what">{t('manySelected', blocks.length)}</p>;
-  if (block) return <BlockFields key={block.id} block={block} />;
+  if (block)
+    return (
+      <Fragment key={block.id}>
+        <p className="what">
+          <BlockTitle block={block} />
+        </p>
+        <BlockFields block={block} />
+        <CommentField {...blockComment(block)} />
+      </Fragment>
+    );
   if (wire) return <WireFields wire={wire} />;
   return (
     <p className="what">

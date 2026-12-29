@@ -3,6 +3,7 @@ import { isWireMark, WIRE_MARK } from '../../catalog/links.ts';
 import { isModule } from '../../catalog/module.ts';
 import type { Medium } from '../../catalog/types.ts';
 import { withGroups } from '../../circuit/arrange.ts';
+import { commentItems } from '../../circuit/comments.ts';
 import { addArrow, type Start } from '../../circuit/continue.ts';
 import { frameItems, lineItems, partPaths, pathOf } from '../../circuit/draw.ts';
 import {
@@ -19,7 +20,7 @@ import {
   splitLine,
   squareBends,
 } from '../../circuit/edit.ts';
-import { coilTexts, markItems, marksOf, partTexts, strokeAt } from '../../circuit/labels.ts';
+import { coilTexts, markItems, marksOf, partTexts, strokeAt, textScale } from '../../circuit/labels.ts';
 import { isCylinder, joinCylinder } from '../../circuit/links.ts';
 import { holdMark } from '../../circuit/marks.ts';
 import { endPlace, isPortEnd, partBox, portsOf, sameEnd, valveOf } from '../../circuit/parts.ts';
@@ -29,6 +30,8 @@ import { FONT_FAMILIES, weightOf } from '../../circuit/textFigure.ts';
 import type { Circuit, LineEnd, PlacedPart } from '../../circuit/types.ts';
 import { wireUnder } from '../../circuit/wires.ts';
 import { type Box, boxOf, type Point, round, snap, transformPoint } from '../../geometry.ts';
+import { CommentSigns } from '../comments/CommentSigns.tsx';
+import { signsOf } from '../comments/signs.ts';
 import { Items } from '../common/Items.tsx';
 import {
   change,
@@ -53,6 +56,7 @@ import { ContextMenu, type ContextTarget } from './ContextMenu.tsx';
 import { FigureView } from './FigureView.tsx';
 import {
   figureBox,
+  hitComment,
   hitFigure,
   hitLine,
   hitMark,
@@ -99,6 +103,13 @@ const markWire = (at: Point): void => {
 
 type Drag =
   | { readonly kind: 'pan'; readonly x: number; readonly y: number; readonly view: View }
+  | {
+      readonly kind: 'comment';
+      readonly from: Circuit;
+      readonly part: string;
+      readonly start: Point;
+      readonly at: Point;
+    }
   | {
       readonly kind: 'move';
       readonly from: Circuit;
@@ -325,6 +336,8 @@ export const Sheet = () => {
   const wireMarkAt = (p: Point): PlacedPart | undefined =>
     hitWireMark(circuit, p, near * 0.5, prefs.partNames ? lang : undefined);
 
+  const commentAt = (p: Point): PlacedPart | undefined => hitComment(here.parts, p, (part) => textScale(circuit, part));
+
   /** What is under the mouse when it belongs to several chosen things: all of them are dragged by it, a wire or a name too */
   const heldBy = (p: Point): string | undefined => {
     if (tool !== 'select' || !isMany) return undefined;
@@ -421,6 +434,13 @@ export const Sheet = () => {
       selection.length === 1 ? circuit.figures.find((f) => f.id === selection[0] && f.kind !== 'text') : undefined;
     if (corner && Math.hypot(corner.x + corner.w - p.x, corner.y + corner.h - p.y) < near * 1.4) {
       drag.current = { kind: 'resize', from: circuit, id: corner.id };
+      return;
+    }
+    // a comment is dragged to where it reads well, its part stays
+    const written = commentAt(p);
+    if (written?.comment?.at) {
+      select([written.id]);
+      drag.current = { kind: 'comment', from: circuit, part: written.id, start: p, at: written.comment.at };
       return;
     }
     // the mark of a limit switch is dragged along the stroke
@@ -520,6 +540,16 @@ export const Sheet = () => {
         }
         break;
       }
+      case 'comment': {
+        const at = { x: round(d.at.x + p.x - d.start.x), y: round(d.at.y + p.y - d.start.y) };
+        moved.current = moved.current || Math.hypot(p.x - d.start.x, p.y - d.start.y) > 0.6;
+        if (moved.current)
+          preview(d.from, (s) => {
+            const part = s.parts.find((q) => q.id === d.part);
+            if (part?.comment) part.comment.at = at;
+          });
+        break;
+      }
       case 'segment':
         moved.current = true;
         preview(d.from, (s) => dragSegment(s, d.line, d.points, d.index, p, step));
@@ -615,6 +645,11 @@ export const Sheet = () => {
   const twice = (e: ReactPointerEvent<SVGSVGElement> | React.MouseEvent): void => {
     if (!editing || wire) return;
     const p = toSheet(e.clientX, e.clientY);
+    const written = commentAt(p);
+    if (written) {
+      select([written.id]);
+      return setDialog('comment');
+    }
     // the mark above a cylinder opens the limit switch it stands for
     const above = prefs.partNames ? hitMark(circuit, p, 1.2)?.mark.ids[0] : undefined;
     const part =
@@ -722,7 +757,10 @@ export const Sheet = () => {
 
   const cursor = panning
     ? 'grab'
-    : isHolding || hoveredWireMark || (drag.current?.kind === 'move' && moved.current)
+    : isHolding ||
+        hoveredWireMark ||
+        (free && mouse && commentAt(mouse)) ||
+        (drag.current?.kind === 'move' && moved.current)
       ? 'move'
       : placing || connecting || tool !== 'select' || hovered || wire
         ? 'crosshair'
@@ -812,12 +850,24 @@ export const Sheet = () => {
                   portLabels: prefs.portNumbers,
                 }),
                 ...(prefs.partNames ? [...coilTexts(circuit, p), ...markItems(circuit, p)] : []),
+                ...commentItems(p, textScale(circuit, p)),
               ]}
               ink={chosen.has(p.id) ? 'var(--accent)' : undefined}
             />
           ))}
           {paths.length > 0 && <Items items={paths} />}
           {prefs.partNames && <Jumps circuit={circuit} parts={here.parts} />}
+          <CommentSigns
+            signs={signsOf(here.parts)}
+            onOpen={
+              free
+                ? (id) => {
+                    select([id]);
+                    setDialog('comment');
+                  }
+                : undefined
+            }
+          />
           {here.figures
             .filter((f) => !f.below)
             .map((f) => (

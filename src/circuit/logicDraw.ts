@@ -2,6 +2,7 @@ import { blockDef } from '../catalog/blocks.ts';
 import { isContinuation, isWireMark } from '../catalog/links.ts';
 import { translate } from '../i18n/index.ts';
 import type { Lang } from '../i18n/lang.ts';
+import { commentItems } from './comments.ts';
 import { titleOf } from './defaults.ts';
 import { isCoilOfValve } from './links.ts';
 import {
@@ -139,6 +140,7 @@ export const drawProgram = (program: LogicProgram, names: ReadonlyMap<string, st
     ...program.blocks.flatMap((b) =>
       blockItems(b, { lang, nameOf, wired: names.get(nameOfBlock(b)), joined: new Set(wiresTo(program, b.id).keys()) }),
     ),
+    ...program.blocks.flatMap((b) => commentItems(b)),
   ];
 };
 

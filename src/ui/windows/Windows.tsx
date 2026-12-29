@@ -1,5 +1,7 @@
 import { useEditor } from '../state/editor.ts';
 import { AboutWindow } from './AboutWindow.tsx';
+import { BlockWindow } from './BlockWindow.tsx';
+import { CommentWindow } from './CommentWindow.tsx';
 import { HotkeysWindow } from './HotkeysWindow.tsx';
 import { OwnPartWindow } from './OwnPartWindow.tsx';
 import { PartWindow } from './PartWindow.tsx';
@@ -23,6 +25,10 @@ export const Windows = () => {
       return <PdfWindow />;
     case 'part':
       return <PartWindow />;
+    case 'block':
+      return <BlockWindow />;
+    case 'comment':
+      return <CommentWindow />;
     case 'own':
       return <OwnPartWindow />;
     default:

@@ -23,6 +23,7 @@ const ICONS = {
   close: 'M5 5l12 12M17 5L5 17',
   check: 'M4 11l5 5L18 6',
   arrow: 'M3 11h16M13 5l6 6-6 6',
+  outside: 'M6 16L16 6M8 6h8v8',
   play: 'M6 3l13 8-13 8z',
   stop: 'M5 5h12v12H5z',
   pause: 'M7 4v14M15 4v14',
