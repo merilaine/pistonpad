@@ -3,6 +3,7 @@ import { AboutWindow } from './AboutWindow.tsx';
 import { BlockWindow } from './BlockWindow.tsx';
 import { CommentWindow } from './CommentWindow.tsx';
 import { HotkeysWindow } from './HotkeysWindow.tsx';
+import { LogoWindow } from './LogoWindow.tsx';
 import { OwnPartWindow } from './OwnPartWindow.tsx';
 import { PartWindow } from './PartWindow.tsx';
 import { PdfWindow } from './PdfWindow.tsx';
@@ -29,6 +30,8 @@ export const Windows = () => {
       return <BlockWindow />;
     case 'comment':
       return <CommentWindow />;
+    case 'logo':
+      return <LogoWindow />;
     case 'own':
       return <OwnPartWindow />;
     default:

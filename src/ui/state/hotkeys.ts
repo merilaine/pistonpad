@@ -50,7 +50,9 @@ export const chooseFile = (accept: string, done: (files: FileList) => void): voi
 export const chooseInsert = (): void =>
   chooseFile('.pstn,.json,application/pdf,.pdf', (files) => void insertFile(files));
 export const chooseCircuit = (): void =>
-  chooseFile('.pstn,.json,application/pdf,.pdf', (files) => void openFiles(files));
+  chooseFile('.pstn,.json,application/pdf,.pdf,.lsc', (files) => void openFiles(files));
+/** Programs made in LOGO!Soft Comfort */
+export const chooseLogo = (): void => chooseFile('.lsc,.lld', (files) => void openFiles(files));
 
 const TOOLS: Readonly<Record<string, Tool>> = {
   v: 'select',

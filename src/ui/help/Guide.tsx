@@ -546,6 +546,18 @@ const pictures = (circuit: Circuit, t: ReturnType<typeof useT>, lang: Lang): Rea
         <Items items={drawProgram(NUMBERS, new Map([['AI1', '1B1']]), lang)} />
       </g>
     ),
+    w7t: (
+      <>
+        <path className="ink" d="M9 12h11l5 5v19H9zM20 12v5h5" />
+        <text x="17" y="28.5" textAnchor="middle" fontSize="4.4" fontWeight="600">
+          .lsc
+        </text>
+        <path className="path" d="M28 24h7" />
+        <g transform="translate(57 24) scale(.72)">
+          <Items items={partPaths(MODULE_PART)} />
+        </g>
+      </>
+    ),
     w5t: (
       <>
         <path d="M23 20H37" fill="none" stroke={RUNNING.current} strokeWidth=".8" />
@@ -930,6 +942,7 @@ const TOPICS: readonly { readonly title: MessageKey; readonly lead: MessageKey; 
       ['w4t', 'w4'],
       ['w6t', 'w6'],
       ['w5t', 'w5'],
+      ['w7t', 'w7'],
     ],
   },
   {

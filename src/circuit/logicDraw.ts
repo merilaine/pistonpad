@@ -44,6 +44,10 @@ export interface BlockLook {
   readonly joined: ReadonlySet<string>;
   readonly reading?: number | undefined;
   readonly readingInk?: string;
+  /** The text of this block is shown now */
+  readonly isShown?: boolean;
+  /** What "B3" or "I1" is now, for the values inside a text */
+  readonly currentOf?: (name: string) => string | undefined;
 }
 
 const line = (d: string, stroke: string, width = LOGIC_LINE_MM, fill = ''): DrawItem => ({
@@ -55,6 +59,8 @@ const line = (d: string, stroke: string, width = LOGIC_LINE_MM, fill = ''): Draw
 });
 const circle = (x: number, y: number, r: number): string =>
   `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+/** A block that is not counted is grey */
+const FOREIGN_FILL = '#E3E8EA';
 /** Small circle of an input or output that is turned round */
 const NOT_R = 0.9;
 
@@ -62,7 +68,14 @@ export const blockItems = (b: LogicBlock, o: BlockLook): DrawItem[] => {
   const def = blockDef(b.type);
   const { x0, y0, x1, y1 } = blockBox(b);
   const { ink = INK, lang, nameOf = () => '?' } = o;
-  const out: DrawItem[] = [line(`M${x0} ${y0}H${x1}V${y1}H${x0}z`, ink, LOGIC_LINE_MM, o.fill ?? '#ffffff')];
+  const out: DrawItem[] = [
+    line(
+      `M${x0} ${y0}H${x1}V${y1}H${x0}z`,
+      ink,
+      LOGIC_LINE_MM,
+      o.fill ?? (b.type === 'OTHER' ? FOREIGN_FILL : '#ffffff'),
+    ),
+  ];
   const middle = (y0 + y1) / 2;
   const isIo = def.group === 'io';
   const name = nameOfBlock(b);
@@ -104,8 +117,12 @@ export const blockItems = (b: LogicBlock, o: BlockLook): DrawItem[] => {
     below.shift();
   }
   if (!isIo && b.note) below.push(b.note);
+  const { currentOf } = o;
+  if (b.type === 'TEXT' && currentOf)
+    for (const [i, words] of below.entries())
+      below[i] = words.replace(/\[([A-Z]+\d+)\]/g, (all, name: string) => currentOf(name) ?? all);
   below.forEach((words, i) => {
-    const isReading = isRunning && i === 0 && words !== b.note;
+    const isReading = (isRunning && i === 0 && words !== b.note) || (o.isShown === true && words !== b.note);
     const paint = isReading ? (o.readingInk ?? INK) : FAINT;
     out.push(text(middleX, y1 + 3.8 + i * LOGIC_TEXT_ROW, words, 3, isReading, 'middle', paint));
   });

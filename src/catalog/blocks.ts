@@ -6,9 +6,13 @@ import {
   type BlockType,
   block,
   choice,
+  clock,
   DIR,
+  date,
+  days,
   EN,
   IN,
+  MOST_PINS,
   number,
   numbered,
   OFF_TIME,
@@ -16,6 +20,7 @@ import {
   ONE,
   ONE_PIN,
   OUT,
+  type ParamDef,
   PINS,
   pin,
   REGISTER,
@@ -76,11 +81,11 @@ const DIGITAL: readonly BlockDef[] = [
     'Q',
     tr('Output', 'Выход', 'Väljund'),
     tr(
-      'Gives +24 V to the terminal of the module while its input is 1.',
-      'Даёт +24 В на клемму модуля, пока на входе 1.',
-      'Annab mooduli klemmile +24 V, kuni sisendil on 1.',
+      'Gives +24 V to the terminal of the module while its input is 1. Its signal can go on into the program.',
+      'Даёт +24 В на клемму модуля, пока на входе 1. Его сигнал можно вести дальше в программу.',
+      'Annab mooduli klemmile +24 V, kuni sisendil on 1. Selle signaali saab viia programmis edasi.',
     ),
-    { pins: ONE_PIN, out: 'none', d: IN, t: 'Q' },
+    { pins: ONE_PIN, d: ONE, t: 'Q' },
   ),
   block(
     'io',
@@ -151,6 +156,30 @@ const DIGITAL: readonly BlockDef[] = [
       'Sulgeb väljundi, mida ei vajata. Ei tee midagi.',
     ),
     { pins: ONE_PIN, out: 'none', mark: 'X', d: IN, t: 'X' },
+  ),
+  block(
+    'io',
+    'NI',
+    'NI',
+    tr('Network input', 'Сетевой вход', 'Võrgusisend'),
+    tr(
+      'Takes the signal of the network output with the same number in another module: NI3 is NQ3 there. In the simulation it can also be clicked.',
+      'Берёт сигнал сетевого выхода с тем же номером в другом модуле: NI3 это NQ3 там. В симуляции по нему можно и щёлкнуть.',
+      'Võtab teise mooduli sama numbriga võrguväljundi signaali: NI3 on seal NQ3. Simulatsioonis saab sellel ka klõpsata.',
+    ),
+    { d: OUT, t: 'NI', size: 12 },
+  ),
+  block(
+    'io',
+    'NQ',
+    'NQ',
+    tr('Network output', 'Сетевой выход', 'Võrguväljund'),
+    tr(
+      'Gives its signal to the network inputs with the same number in the other modules of the circuit.',
+      'Отдаёт сигнал сетевым входам с тем же номером в других модулях схемы.',
+      'Annab signaali skeemi teiste moodulite sama numbriga võrgusisenditele.',
+    ),
+    { pins: ONE_PIN, d: ONE, t: 'NQ', size: 12 },
   ),
 
   // ---- logic
@@ -618,14 +647,142 @@ const DIGITAL: readonly BlockDef[] = [
       d: `${ONE}M16 23h5l9-8M30 23h4`,
     },
   ),
+  block(
+    'other',
+    'TEXT',
+    'TEXT',
+    tr('Message text', 'Текст сообщения', 'Teatetekst'),
+    tr(
+      'Shows its text while En is 1, the output is 1 for as long. With a confirmation it stays until you click the block.',
+      'Показывает свой текст, пока на En 1, столько же на выходе 1. С подтверждением остаётся, пока не щёлкнешь по блоку.',
+      'Näitab oma teksti, kuni En on 1, sama kaua on väljund 1. Kinnitusega jääb alles, kuni klõpsad plokil.',
+    ),
+    {
+      pins: [EN],
+      params: [
+        choice('ack', 0, tr('Confirmation', 'Подтверждение', 'Kinnitus'), [
+          tr('Not needed', 'Не нужно', 'Pole vaja'),
+          tr('Click the block', 'Щелчок по блоку', 'Klõps plokil'),
+        ]),
+      ],
+      icon: 'M12 24h36M12 36h36M12 48h22',
+      d: `${ONE}M17 11h16M17 17h16M17 23h10`,
+    },
+  ),
 ];
+
+const cam = (n: 1 | 2 | 3, usual: readonly [days: number, from: number, to: number]): ParamDef[] => [
+  days(`days${n}`, usual[0], tr(`Days ${n}`, `Дни ${n}`, `Päevad ${n}`)),
+  clock(`from${n}`, usual[1], tr(`On ${n}`, `Включить ${n}`, `Sisse ${n}`)),
+  clock(`to${n}`, usual[2], tr(`Off ${n}`, `Выключить ${n}`, `Välja ${n}`)),
+];
+const PULSE = choice('pulse', 0, tr('Output', 'Выход', 'Väljund'), [
+  tr('Stays on', 'Остаётся включён', 'Jääb sisse'),
+  tr('Short pulse', 'Короткий импульс', 'Lühike impulss'),
+]);
+const WHOLE_DEGREES = { digits: 2 } as const;
+
+/** Blocks that look at the clock of the module */
+const CLOCKS: readonly BlockDef[] = [
+  block(
+    'timers',
+    'WEEK',
+    'WEEK',
+    tr('Weekly timer', 'Недельный таймер', 'Nädalataimer'),
+    tr(
+      'Switches on and off at set times on the chosen days. There are three pairs of times, the last switching counts. The clock is set in the simulation on the right.',
+      'Включает и выключает в заданное время по выбранным дням. Есть три пары времён, действует последнее переключение. Часы ставятся в симуляции справа.',
+      'Lülitab valitud päevadel määratud ajal sisse ja välja. Aegu on kolm paari, kehtib viimane lülitus. Kella saab seada simulatsioonis paremal.',
+    ),
+    {
+      params: [...cam(1, [31, 480, 960]), ...cam(2, [0, -1, -1]), ...cam(3, [0, -1, -1]), PULSE],
+      icon: 'M12 18h36v34H12zM12 27h36M21 12v10M39 12v10M30 32v8h7',
+      d: `${OUT}M17 11h16v15H17zM17 15h16M25 18v4h4`,
+    },
+  ),
+  block(
+    'timers',
+    'YEAR',
+    'YEAR',
+    tr('Yearly timer', 'Годовой таймер', 'Aastataimer'),
+    tr(
+      'Is on from one date to another, from 0:00 to 0:00. Every year, every month, or once from the first year to the last one.',
+      'Включён от одной даты до другой, с 0:00 до 0:00. Каждый год, каждый месяц или один раз от первого года до последнего.',
+      'On sees ühest kuupäevast teiseni, kella 0.00-st kella 0.00-ni. Igal aastal, iga kuu või üks kord esimesest aastast viimaseni.',
+    ),
+    {
+      params: [
+        date('from', 501, tr('On from', 'Включить с', 'Sisse alates')),
+        date('to', 1001, tr('Off from', 'Выключить с', 'Välja alates')),
+        choice('every', 0, tr('Repeats', 'Повторять', 'Kordub'), [
+          tr('Every year', 'Каждый год', 'Igal aastal'),
+          tr('Every month', 'Каждый месяц', 'Iga kuu'),
+          tr('Once', 'Один раз', 'Üks kord'),
+        ]),
+        number('year1', 2000, 2000, 2099, tr('First year', 'Первый год', 'Esimene aasta')),
+        number('year2', 2099, 2000, 2099, tr('Last year', 'Последний год', 'Viimane aasta')),
+        PULSE,
+      ],
+      icon: 'M12 18h36v34H12zM12 27h36M21 12v10M39 12v10M19 34h5M28 34h5M37 34h5M19 43h5M28 43h5',
+      d: `${OUT}M17 11h16v15H17zM17 15h16M20 19h3M26 19h3M20 23h3`,
+    },
+  ),
+  block(
+    'timers',
+    'ASTRO',
+    'ASTRO',
+    tr('Astronomical clock', 'Астрономические часы', 'Astronoomiline kell'),
+    tr(
+      'Is on from sunrise to sunset at a place on the Earth. Both can be moved by up to 59 minutes. Tallinn at first.',
+      'Включён от восхода до заката в точке на Земле. Оба времени можно сдвинуть до 59 минут. Сначала стоит Таллинн.',
+      'On sees päikesetõusust loojanguni valitud kohas Maal. Mõlemat aega saab nihutada kuni 59 minutit. Alguses on Tallinn.',
+    ),
+    {
+      params: [
+        {
+          ...number('lat', 59.44, -90, 90, tr('Latitude, north is +', 'Широта, север это +', 'Laius, põhi on +')),
+          ...WHOLE_DEGREES,
+        },
+        {
+          ...number('lon', 24.75, -180, 180, tr('Longitude, east is +', 'Долгота, восток это +', 'Pikkus, ida on +')),
+          ...WHOLE_DEGREES,
+        },
+        number('zone', 2, -11, 14, tr('Time zone, hours', 'Часовой пояс, часы', 'Ajavöönd, tunnid')),
+        number('rise', 0, -59, 59, tr('Move sunrise, minutes', 'Сдвиг восхода, минуты', 'Päikesetõusu nihe, minutid')),
+        number('set', 0, -59, 59, tr('Move sunset, minutes', 'Сдвиг заката, минуты', 'Loojangu nihe, minutid')),
+      ],
+      icon: 'M10 46h40M18 46a12 12 0 0 1 24 0M30 24v6M14 30l4 4M46 30l-4 4',
+      d: `${OUT}M16 24h18M20 24a5 5 0 0 1 10 0M25 13v3M18 16l2 2M32 16l-2 2`,
+    },
+  ),
+];
+
+/** Stands for a block of another program that this one cannot count. It is not in the library */
+const FOREIGN: BlockDef = block(
+  'other',
+  'OTHER',
+  '?',
+  tr('Block without a calculation', 'Блок без расчёта', 'Arvutuseta plokk'),
+  tr(
+    'PistonPad does not count this block. In the simulation click it to switch its output on and off by hand.',
+    'Этот блок PistonPad не считает. В симуляции щёлкай по нему, чтобы включать и выключать его выход рукой.',
+    'Seda plokki PistonPad ei arvuta. Simulatsioonis klõpsa sellel, et väljundit käsitsi sisse ja välja lülitada.',
+  ),
+  {
+    pins: numbered,
+    params: [number('pins', 0, 0, MOST_PINS, PINS.names)],
+    mark: '?',
+    d: TWO,
+    t: '?',
+  },
+);
 
 /** Every block of the library, group by group */
 export const BLOCKS: readonly BlockDef[] = BLOCK_GROUPS.flatMap((g) =>
-  [...DIGITAL, ...ANALOG].filter((b) => b.group === g.id),
+  [...DIGITAL, ...CLOCKS, ...ANALOG].filter((b) => b.group === g.id),
 );
 
-const byType = new Map(BLOCKS.map((b) => [b.type, b]));
+const byType = new Map([...BLOCKS, FOREIGN].map((b) => [b.type, b]));
 export const blockDef = (type: BlockType): BlockDef => byType.get(type) as BlockDef;
 
 const plain = (s: string): string => s.replaceAll('\u00AD', '').toLowerCase();

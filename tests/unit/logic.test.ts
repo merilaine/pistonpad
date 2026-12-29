@@ -27,7 +27,7 @@ import type { Circuit, LogicBlock, LogicProgram } from '../../src/circuit/types.
 import { readText, writeCircuit } from '../../src/files/pstn.ts';
 import { LogicRunner, logicKey } from '../../src/simulation/logic.ts';
 import { findProblems } from '../../src/simulation/problems.ts';
-import type { Signals } from '../../src/simulation/types.ts';
+import { pressKey, type Signals } from '../../src/simulation/types.ts';
 import { buttonsOf } from '../../src/study/bench.ts';
 import { build, rename } from './build.ts';
 
@@ -41,7 +41,13 @@ const block = (id: string, type: BlockType, n = 1, params: Partial<Record<ParamI
 });
 
 /** No button is pressed */
-const NOBODY = { held: new Set<string>(), latched: new Set<string>() } as unknown as Signals;
+const NOBODY = {
+  held: new Set<string>(),
+  latched: new Set<string>(),
+  clock: { ms: 0 },
+  byHand: new Map(),
+  network: new Map(),
+} as unknown as Signals;
 
 /** One block whose inputs are the terminals I1, I2, I3 in their order */
 const bench = (type: BlockType, params: Partial<Record<ParamId, number>> = {}, more: Partial<LogicBlock> = {}) => {
@@ -52,7 +58,13 @@ const bench = (type: BlockType, params: Partial<Record<ParamId, number>> = {}, m
     blocks: [...pins.map((_, i) => block(`i${i}`, 'I', i + 1)), tested],
     wires: pins.map((p, i) => ({ id: `w${i}`, from: `i${i}`, to: 'b', pin: p.id })),
   };
-  const signals = { held: new Set<string>(), latched: new Set<string>() } as unknown as Signals;
+  const signals = {
+    held: new Set<string>(),
+    latched: new Set<string>(),
+    clock: { ms: 0 },
+    byHand: new Map(),
+    network: new Map(),
+  } as unknown as Signals;
   const runner = new LogicRunner('m', program, signals);
   let on: readonly number[] = [];
   let was = false;
@@ -98,6 +110,39 @@ describe('blocks of the program', () => {
     }
     const not = bench('NOT');
     expect([not.put(), not.put(1)]).toEqual([true, false]);
+  });
+
+  it('a message is shown while En is 1, with a confirmation until a click after that', () => {
+    const plain = bench('TEXT');
+    expect([plain.put(1), plain.put()]).toEqual([true, false]);
+    const asks = bench('TEXT', { ack: 1 });
+    const key = pressKey('m:b', 'main');
+    asks.signals.held.add(key);
+    expect(asks.put(1)).toBe(true);
+    asks.signals.held.delete(key);
+    expect(asks.put()).toBe(true);
+    asks.signals.held.add(key);
+    expect(asks.put()).toBe(false);
+  });
+
+  it('the signal of an output goes on into the program: a motor holds itself', () => {
+    const program: LogicProgram = {
+      ...emptyProgram(),
+      blocks: [block('i', 'I'), block('stop', 'I', 2), block('or', 'OR'), block('and', 'AND', 2), block('q', 'Q')],
+      wires: [
+        { id: '1', from: 'i', to: 'or', pin: '1' },
+        { id: '2', from: 'q', to: 'or', pin: '2' },
+        { id: '3', from: 'or', to: 'and', pin: '1' },
+        { id: '4', from: 'stop', to: 'and', pin: '2' },
+        { id: '5', from: 'and', to: 'q', pin: '1' },
+      ],
+    };
+    const r = new LogicRunner('m', program, NOBODY);
+    const given = (on: number[]): boolean => {
+      for (let i = 0; i < 3; i++) r.cycle(0.01, (n) => on.includes(n));
+      return r.output(1);
+    };
+    expect([given([2]), given([1, 2]), given([2]), given([]), given([2])]).toEqual([false, true, true, false, false]);
   });
 
   it('an input without a line does not disturb AND and OR, a turned one counts the other way round', () => {

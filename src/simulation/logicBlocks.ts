@@ -1,5 +1,6 @@
 import type { BlockType, ParamId } from '../catalog/blocks.ts';
 import { ANALOG_WORKS } from './analogBlocks.ts';
+import { CLOCK_WORKS } from './clockBlocks.ts';
 
 /* What every block of a logic module does in one cycle. The small LOGO!-like controllers work the same way */
 
@@ -14,6 +15,8 @@ export interface BlockInput {
   readonly dt: number;
   /** The button of the block is held or stays switched, see SOFTKEY */
   readonly pressed: boolean;
+  /** The clock of the module, see clockBlocks.ts */
+  readonly clockMs: number;
   /** Eight bits of the shift register this block belongs to */
   readonly bits: boolean[];
   /** Memory VM of the module: numbers with a fraction by their addresses */
@@ -339,6 +342,18 @@ const softkey = (): BlockWork => {
   };
 };
 
+/** While En is 1 the text is shown. With a confirmation it waits for a click, which counts only when En is 0 again */
+const message = (): BlockWork => {
+  let isShown = false;
+  return {
+    step: ({ on, param, pressed }) => {
+      if (on('En')) isShown = true;
+      else if (param('ack') === 0 || pressed) isShown = false;
+      return isShown;
+    },
+  };
+};
+
 /** AND, OR and the like: "open" inputs do not come here */
 const PINS = ['1', '2', '3', '4', '5', '6', '7', '8'];
 const every = ({ on, param }: BlockInput): boolean => PINS.slice(0, param('pins')).every(on);
@@ -389,5 +404,8 @@ export const WORKS: Readonly<Partial<Record<BlockType, () => BlockWork>>> = {
   TOGGLE: toggle,
   SHIFT: shift,
   SOFTKEY: softkey,
+  TEXT: message,
+  OTHER: simple(({ pressed }) => pressed),
+  ...CLOCK_WORKS,
   ...ANALOG_WORKS,
 };

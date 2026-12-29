@@ -187,3 +187,49 @@
   outline: 0;
   stroke-opacity: 1;
 }
+
+.days-field {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+}
+.days-field legend {
+  margin-bottom: 6px;
+  color: var(--faint);
+}
+.days-field button {
+  min-height: 36px;
+  padding: 0;
+  border: 1.5px solid var(--field);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+.days-field button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.pick-place {
+  fill: transparent;
+  stroke: var(--accent);
+  stroke-opacity: 0;
+  stroke-width: 0.6px;
+  cursor: pointer;
+}
+.pick-place:hover,
+.pick-place:focus-visible,
+.pick-place[aria-pressed="true"] {
+  outline: 0;
+  stroke-opacity: 1;
+}
+
+.date-field {
+  grid-template-columns: 84px minmax(0, 1fr);
+}

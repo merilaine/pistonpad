@@ -86,9 +86,13 @@ A part `el.logic-module` can have a `program`. `fields.inputs` and `fields.outpu
 - `n` is the number of the terminal, flag or button: `I3`, `Q1`, `M2`, `C4`. For the other blocks it is the number in `B7`.
 - `params` holds only what differs from the usual settings. Times are always in seconds, `units` says whether they are written in seconds, minutes (`min`) or hours (`h`).
 - `refs` are settings that take their value from another block: `{"SP":"b3"}`. The number in `params` waits until the block is gone.
-- `not` is a list of inputs that are turned round, `note` is written beside the block.
-- A line goes from the output of the block `from` to the input `pin` of the block `to`. An input has one line at most. A line joins a signal with a signal, or a number with a number (`AI`, `AM`, `STOPW` and the analog blocks give numbers). `x` is there when the user has moved the upright piece of the line.
-- Types: `I Q M LO HI C F S X AND AND_EDGE NAND NAND_EDGE OR NOR XOR NOT TON TOF TONOF TONR WIPE TP CLK RANDOM STAIR MULTI STOPW CTUD HOURS FREQ RS TOGGLE SHIFT SOFTKEY AI AQ AM TRIG DIFF CMP WATCH AMP MATH MUX RAMP PI PWM FILTER MAXMIN AVG ERROR I_TO_F F_TO_I`.
+- `not` is a list of inputs that are turned round, `note` is written beside the block. `text` is what a block `TEXT` shows, with `\n` between its lines.
+- A line goes from the output of the block `from` to the input `pin` of the block `to`. An input has one line at most. A line joins a signal with a signal, or a number with a number (`AI`, `AQ`, `AM`, `NAI`, `NAQ`, `STOPW` and the analog blocks give numbers). `x` is there when the user has moved the upright piece of the line.
+- Types: `I Q M LO HI C F S X AND AND_EDGE NAND NAND_EDGE OR NOR XOR NOT TON TOF TONOF TONR WIPE TP CLK RANDOM STAIR MULTI STOPW CTUD HOURS FREQ RS TOGGLE SHIFT SOFTKEY TEXT OTHER WEEK YEAR ASTRO NI NQ NAI NAQ AI AQ AM TRIG DIFF CMP WATCH AMP MATH MUX RAMP PI PWM FILTER MAXMIN AVG ERROR I_TO_F F_TO_I`.
+- `OTHER` stands for a block from another program that PistonPad does not count, `note` says which one. Its output is switched by hand.
+- `days1` of `WEEK` has a bit for every day, 1 is Monday and 64 is Sunday. `from1` and `to1` are minutes after midnight, −1 is none. `from` and `to` of `YEAR` are the month times 100 and the day: 501 is the 1st of May. `lat` and `lon` of `ASTRO` are degrees, north and east are positive.
+- Versions before 1.4 cannot open a file with `WEEK`, `YEAR`, `ASTRO`, `NI`, `NQ`, `NAI` or `NAQ`.
+- Versions before 1.3 cannot open a file with `TEXT` or `OTHER`, and leave out lines that begin at `Q` or `AQ`.
 - Versions before 1.1 do not know the module and leave it out when they open the file.
 
 ## Several circuits in one file

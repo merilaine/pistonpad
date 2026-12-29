@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { PDFDocument } from '@cantoo/pdf-lib';
 import { expect, type Page, test } from '@playwright/test';
+import { javaFile } from '../unit/javaFile.ts';
+import { holding, ladder, signals } from '../unit/logoFile.ts';
 
 type XY = readonly [number, number];
 
@@ -928,4 +930,65 @@ test('the PDF shows its pages before it is saved: sheets, the program and the GR
   await page.getByLabel(/^Program and GRAFCET/).uncheck();
   await expect(turn).toHaveCount(0);
   expect(await pagesOf()).toBe(1);
+});
+
+/** Opens a file through the menu */
+const openLogo = async (page: Page, name: string, bytes: Uint8Array): Promise<void> => {
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByRole('menuitem', { name: 'Open a LOGO! program…' }).click(),
+  ]);
+  await chooser.setFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(bytes) });
+};
+
+test('times, the analog signal and the clock change while the program works', async ({ page }) => {
+  await start(page);
+  await openLogo(page, 'Steps.lld', ladder());
+  await expect(page.getByRole('dialog')).toContainText('The program was a ladder diagram');
+  await page.getByRole('dialog').getByRole('button', { name: 'Simulation' }).click();
+  const program = page.getByRole('region', { name: 'Program A1' });
+  await program.getByRole('button', { name: 'Settings of B3' }).click();
+  await page.getByLabel('Time T', { exact: true }).fill('40');
+  await page.getByLabel('Time T', { exact: true }).press('Enter');
+  await page.locator('.buttons').getByRole('button', { name: /^S1/ }).click();
+  // with the old time it would have stopped at 2 s
+  await expect(program.getByText(/^[34]\.\d s$/)).toBeVisible();
+  await page.getByRole('button', { name: 'Stop', exact: true }).click();
+
+  await openLogo(page, 'Signals.lsc', signals().bytes());
+  await page.getByRole('dialog').getByRole('button', { name: 'Simulation' }).click();
+  await page.getByRole('slider', { name: /^U1/ }).fill('7.5');
+  await expect(program.getByText('750 (7.5 V)')).toBeVisible();
+  await page.getByLabel('Set the date and time').fill('2026-12-26T12:00');
+  await expect(page.locator('.live-clock')).toContainText('Sat 12:00');
+  await page.getByRole('button', { name: 'Go to the next switching' }).click();
+  await expect(page.locator('.live-clock')).toContainText(/Mon 0?8:00:0/);
+});
+
+test('a program from LOGO!Soft Comfort opens with a stand and runs, an encrypted one tells what to do', async ({
+  page,
+}) => {
+  await start(page);
+  const locked = javaFile(
+    Array.from({ length: 0x71 }, () => 9),
+    [],
+  );
+  await openLogo(page, 'new.lsc', locked);
+  await expect(page.getByRole('dialog')).toContainText('Choose the device type LOGO! 8.1 & 8.2');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).last().click();
+
+  await openLogo(page, 'Motor.lsc', holding().bytes());
+  await expect(page.getByRole('dialog')).toContainText('Blocks: 6, lines: 7, inputs: 2, outputs: 1');
+  await page.getByRole('dialog').getByRole('button', { name: 'Simulation' }).click();
+  const program = page.getByRole('region', { name: 'Program A1' });
+  await expect(program.getByText('Q1', { exact: true })).toBeVisible();
+  const motor = page.getByRole('button', { name: /^S1 Start/ }).last();
+  const box = await motor.boundingBox();
+  if (!box) throw new Error('no button');
+  await page.mouse.move(box.x + 10, box.y + 10);
+  await page.mouse.down();
+  // the on-delay counts: Q1 has started it
+  await expect(program.getByText(/^[1-4]\.\d s$/)).toBeVisible();
+  await page.mouse.up();
 });

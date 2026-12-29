@@ -1,10 +1,20 @@
 import { useMemo, useRef, useState } from 'react';
+import type { ParamDef } from '../../catalog/blocks.ts';
 import { RUNNING } from '../../circuit/colours.ts';
 import { commentItems } from '../../circuit/comments.ts';
-import { blockBox, isFlag, modulesOf, nameOfBlock, pinPlaces, programBox, wiresTo } from '../../circuit/logic.ts';
+import {
+  blockBox,
+  defOf,
+  isFlag,
+  modulesOf,
+  nameOfBlock,
+  pinPlaces,
+  programBox,
+  wiresTo,
+} from '../../circuit/logic.ts';
 import { blockItems, carriesNumber, dotPath, LOGIC_LINE_MM, terminalNames, wayPath } from '../../circuit/logicDraw.ts';
 import { branchPoints, routeProgram } from '../../circuit/logicRoute.ts';
-import { namesIn } from '../../circuit/logicText.ts';
+import { namesIn, runningLines } from '../../circuit/logicText.ts';
 import { INK } from '../../circuit/shapes.ts';
 import type { LogicBlock, PlacedPart } from '../../circuit/types.ts';
 import { isPressable, logicKey, staysPressed } from '../../simulation/logic.ts';
@@ -69,6 +79,40 @@ const PressPlace = ({ module, block }: { readonly module: PlacedPart; readonly b
   );
 };
 
+/** Settings that can change while the program works. The number of inputs needs a stop */
+export const liveParams = (block: LogicBlock): readonly ParamDef[] =>
+  defOf(block).params.filter((p) => p.id !== 'pins' && p.kind !== 'block');
+
+/** A block with settings: a click opens them beside the sheet */
+const PickPlace = ({ module, block }: { readonly module: PlacedPart; readonly block: LogicBlock }) => {
+  const t = useT();
+  const isPicked = useLogic((s) => s.picked?.block === block.id);
+  const box = blockBox(block);
+  const pick = (): void => useLogic.setState({ picked: isPicked ? null : { module: module.id, block: block.id } });
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a place in a drawing cannot be an HTML button
+    <rect
+      role="button"
+      tabIndex={0}
+      aria-label={t('liveSettings', nameOfBlock(block))}
+      aria-pressed={isPicked}
+      className="pick-place"
+      x={box.x0 - 1}
+      y={box.y0 - 1}
+      width={box.x1 - box.x0 + 2}
+      height={box.y1 - box.y0 + 2}
+      rx="1.5"
+      onClick={pick}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        e.stopPropagation();
+        pick();
+      }}
+    />
+  );
+};
+
 /** The program beside the running sheet: a signal 1 is green, the times run inside the blocks */
 export const RunningProgram = () => {
   const t = useT();
@@ -95,6 +139,13 @@ export const RunningProgram = () => {
   const [w, h] = [box.x1 - x + 8, box.y1 - y + 20];
   const scale = own ?? Math.min(3.6, Math.max(1.7, (width - 34) / w));
   const isOn = (id: string): boolean => (now?.works && now.isOn(id)) || false;
+  /** For the values inside a text: "B3" is a time or a number, "I1" is 0 or 1 */
+  const currentOf = (name: string): string | undefined => {
+    const block = program.blocks.find((b) => nameOfBlock(b) === name);
+    if (!block || !now) return undefined;
+    const reading = now.reading(block.id);
+    return reading === undefined ? String(Number(isOn(block.id))) : runningLines(block, reading, lang, () => '')[0];
+  };
   const zoom = (k: number): void => setScale(Math.min(MOST, Math.max(LEAST, scale * k)));
   return (
     <>
@@ -175,9 +226,16 @@ export const RunningProgram = () => {
                   ...(isOn(b.id) ? { fill: RUNNING.coil } : {}),
                   reading: now?.reading(b.id),
                   readingInk: RUNNING.current,
+                  isShown: b.type === 'TEXT' && isOn(b.id),
+                  currentOf,
                 })}
               />
             ))}
+            {program.blocks
+              .filter((b) => !isPressable(b) && liveParams(b).length > 0)
+              .map((b) => (
+                <PickPlace key={b.id} module={module} block={b} />
+              ))}
             {program.blocks.filter(isPressable).map((b) => (
               <PressPlace key={b.id} module={module} block={b} />
             ))}

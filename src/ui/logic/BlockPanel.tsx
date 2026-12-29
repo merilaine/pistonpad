@@ -15,7 +15,7 @@ import {
   setRef,
 } from '../../circuit/logic.ts';
 import { terminalNames } from '../../circuit/logicDraw.ts';
-import { secondsIn, UNIT_NAMES, unitOf } from '../../circuit/logicText.ts';
+import { clockText, DAY_NAMES, MESSAGE_MAX, secondsIn, UNIT_NAMES, unitOf } from '../../circuit/logicText.ts';
 import { type LogicBlock, type LogicWire, TIME_UNITS, type TimeUnit } from '../../circuit/types.ts';
 import { CommentField } from '../comments/CommentField.tsx';
 import { Choice } from '../common/Choice.tsx';
@@ -61,15 +61,87 @@ const TimeInput = ({ block, param }: { readonly block: LogicBlock; readonly para
   );
 };
 
+interface ValueProps {
+  readonly param: ParamDef;
+  readonly value: number;
+  readonly onChange: (value: number) => void;
+}
+
+const DaysInput = ({ param, value, onChange }: ValueProps) => {
+  const lang = useLang();
+  return (
+    <fieldset className="days-field">
+      <legend>{param.names[lang]}</legend>
+      {DAY_NAMES[lang].map((name, i) => (
+        <button
+          key={name}
+          type="button"
+          aria-pressed={(value & (1 << i)) !== 0}
+          onClick={() => onChange(value ^ (1 << i))}
+        >
+          {name}
+        </button>
+      ))}
+    </fieldset>
+  );
+};
+
+const ClockInput = ({ param, value, onChange }: ValueProps) => {
+  const lang = useLang();
+  return (
+    <label className="field">
+      {param.names[lang]}
+      <input
+        type="time"
+        value={value < 0 ? '' : clockText(value)}
+        onChange={(e) => {
+          const [h, m] = e.target.value.split(':').map(Number);
+          onChange(h === undefined || m === undefined ? -1 : h * 60 + m);
+        }}
+      />
+    </label>
+  );
+};
+
+/** Day and month: the year does not matter here */
+const DateInput = ({ param, value, onChange }: ValueProps) => {
+  const lang = useLang();
+  const [month, day] = [Math.floor(value / 100), value % 100];
+  const last = new Date(Date.UTC(2024, month, 0)).getUTCDate();
+  return (
+    <div className="time-field date-field">
+      <NumberInput
+        label={param.names[lang]}
+        value={day}
+        min={1}
+        max={last}
+        onChange={(d) => onChange(month * 100 + Math.round(d))}
+      />
+      <Choice
+        label={param.names[lang]}
+        value={String(month)}
+        options={Array.from({ length: 12 }, (_, i) => ({
+          value: String(i + 1),
+          label: new Date(Date.UTC(2024, i, 1)).toLocaleString(lang, { month: 'long', timeZone: 'UTC' }),
+        }))}
+        onChange={(m) => onChange(Number(m) * 100 + Math.min(day, new Date(Date.UTC(2024, Number(m), 0)).getUTCDate()))}
+      />
+    </div>
+  );
+};
+
 const OwnValue = ({ block, param }: { readonly block: LogicBlock; readonly param: ParamDef }) => {
   const lang = useLang();
   const value = paramOf(block, param.id);
   const step = 10 ** (param.digits ?? 0);
   const write = (v: number): void => changeProgram((p) => setParam(p, block.id, param.id, v), `${param.id}${block.id}`);
   if (param.kind === 'time') return <TimeInput block={block} param={param} />;
+  if (param.kind === 'days') return <DaysInput param={param} value={value} onChange={write} />;
+  if (param.kind === 'clock') return <ClockInput param={param} value={value} onChange={write} />;
+  if (param.kind === 'date') return <DateInput param={param} value={value} onChange={write} />;
   if (param.choices)
     return (
-      <div className="field">
+      <div className="field wide">
         {param.names[lang]}
         <Choice
           label={param.names[lang]}
@@ -91,7 +163,7 @@ const OwnValue = ({ block, param }: { readonly block: LogicBlock; readonly param
 };
 
 /** A setting has its own number, or takes the value of another block */
-const ParamInput = ({ block, param }: { readonly block: LogicBlock; readonly param: ParamDef }) => {
+export const ParamInput = ({ block, param }: { readonly block: LogicBlock; readonly param: ParamDef }) => {
   const t = useT();
   const lang = useLang();
   const program = useProgram();
@@ -189,6 +261,27 @@ export const BlockFields = ({ block }: { readonly block: LogicBlock }) => {
         {def.params.map((p) => (
           <ParamInput key={p.id} block={block} param={p} />
         ))}
+        {block.type === 'TEXT' && (
+          <label className="field wide">
+            {t('logicText')}
+            <textarea
+              value={block.text ?? ''}
+              rows={3}
+              maxLength={MESSAGE_MAX}
+              onChange={(e) => {
+                const { value } = e.target;
+                edit(
+                  block.id,
+                  (b) => {
+                    if (value) b.text = value;
+                    else delete b.text;
+                  },
+                  'text',
+                );
+              }}
+            />
+          </label>
+        )}
         <label className="field wide">
           {t('logicNote')}
           <input
@@ -294,7 +387,7 @@ export const BlockPanel = () => {
   return (
     <p className="what">
       {t(program.blocks.length === 0 ? 'logicStart' : 'logicHow')}
-      {module && freeNumber(program, 'Q', module) === 0 ? ` ${t('logicNoOutput', module.name)}` : ''}
+      {module && freeNumber(program, 'Q', module) === 0 ? `. ${t('logicNoOutput', module.name)}` : ''}
     </p>
   );
 };

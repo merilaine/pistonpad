@@ -7,7 +7,7 @@ src/
   circuit/          a circuit on a sheet: data, commands, drawing
   simulation/       a circuit at work: air, oil, current, valves, cylinders
   study/            examples, tasks that are checked, hints about parts
-  files/            .pstn, PDF, SVG, storage in the browser
+  files/            .pstn, PDF, SVG, programs from LOGO!, storage in the browser
   i18n/             texts in English, Russian and Estonian
   ui/               the screen
   styles/           CSS, one file for each area of the screen
@@ -62,6 +62,8 @@ ui  →  study  →  simulation  →  circuit  →  catalog  →  geometry, i18n
 | `grafcet.ts` | the GRAFCET: commands for its steps, its words and its drawing |
 | `logic.ts` | the program of a logic module: places, numbers and commands |
 | `logicRoute.ts` | straight lines between its blocks |
+| `logicPlace.ts` | finds room for a program that was drawn somewhere else |
+| `stand.ts` | a test stand around a program: switches at the inputs, lamps at the outputs |
 | `logicText.ts` | what is written under the blocks: settings, and the times and numbers while the program runs |
 | `logicDraw.ts` | its drawing for the screen and for paper, and what is wired to the terminals |
 | `drive.ts` | draws the coil and the contact a solenoid needs |
@@ -105,6 +107,7 @@ Several sheets lie side by side on one large table, 6000 mm apart. So a circuit 
 | `grafcet.ts` | which step of a GRAFCET works, and what it switches |
 | `logic.ts` | the logic module: reads its inputs, runs the program, switches its outputs |
 | `logicBlocks.ts` | what every block of a program does in one cycle |
+| `clockBlocks.ts` | weekly and yearly timers, sunrise and sunset, and when they switch next |
 | `analogBlocks.ts` | the same for the blocks that work with numbers |
 | `press.ts` | what a click does to a part |
 | `problems.ts` | what is forgotten in the circuit |
@@ -116,7 +119,7 @@ Simplifications: air keeps its temperature, all valves of one size let the same 
 
 A GRAFCET is a list of steps, so its drawing follows from the list and nothing has to be placed by hand. It switches solenoids by name after the electrical circuit has been calculated: a solenoid that the chart uses obeys only the chart, and the program says so when a coil is drawn for it too. Its conditions ask whether a button or a sensor is operated, no current is needed for that.
 
-The program of a logic module is worked through every 10 milliseconds, from the inputs to the outputs. The blocks follow the rules of the LOGO! System Manual, chapter “LOGO! functions”: an open input of AND counts as 1 and of a timer as 0, a flag gives the signal of the cycle before, M8 is 1 in the first cycle. When blocks stand in a ring, the first one takes the signal of the cycle before. Numbers in a program are whole: 0…10 V at an analog terminal is 0…1000. The PI controller counts every half a second, the ramp every 0.1 s. The module needs its 24 V: without them the outputs are off and the program begins anew.
+The program of a logic module is worked through every 10 milliseconds, from the inputs to the outputs. The blocks follow the rules of the LOGO! System Manual, chapter “LOGO! functions”: an open input of AND counts as 1 and of a timer as 0, a flag gives the signal of the cycle before, M8 is 1 in the first cycle. When blocks stand in a ring, the first one takes the signal of the cycle before. Numbers in a program are whole: 0…10 V at an analog terminal is 0…1000. The PI controller counts every half a second, the ramp every 0.1 s. All modules have one clock. It begins with the time of the computer, runs with the speed of the simulation and can be set. `NQ` and `NAQ` put their signals into a network for all modules, `NI` and `NAI` read them one cycle later at most. A changed setting goes into the running program without starting it anew. The module needs its 24 V: without them the outputs are off and the program begins anew.
 
 ## study
 
@@ -129,11 +132,17 @@ The program of a logic module is worked through every 10 milliseconds, from the 
 | `hints.ts` | what every part is for |
 | `examples.ts` | the circuits of `examples/` inside the program |
 
+## Programs from LOGO!Soft Comfort
+
+An `.lsc` or `.lld` file is a stream of Java objects. `files/javaStream.ts` turns it into plain data: nothing in it is run, every length is checked, and the steps of reading wait in a list, because objects lie thousands of levels deep in each other. `files/logoBlocks.ts` says which class is which block here and where its settings are. `files/logoNet.ts` finds what is joined with what: it opens own blocks of the user (UDF) and turns a ladder diagram into AND and OR. `files/logoSettings.ts` reads times, clocks, numbers and texts. `files/logo.ts` puts the program together, `circuit/logicPlace.ts` finds room for it, `circuit/stand.ts` builds the test stand.
+
+The format is not described by Siemens. A setting that is not known for sure stays as usual, and the block is named in the window that opens. Classes that are not in the table become the block `OTHER`. Encrypted files, those for LOGO! 8.3 and newer, are only recognised by the length of their head.
+
 ## ui
 
 | Folder | What is in it |
 | --- | --- |
-| `state/` | `editor.ts` the open circuit, selection, undo; `run.ts` the simulation; `grafcet.ts` the chosen step; `logic.ts` the chosen blocks of a program; `prefs.ts` settings; `ownParts.ts` my parts and inserting a file; `project.ts` what a new circuit begins with; `study.ts` the open task; `files.ts` open and save; `hotkeys.ts` what the keys do; `keys.ts` shortcuts the user has changed; `clipboard.ts`; `texts.ts` look of texts |
+| `state/` | `editor.ts` the open circuit, selection, undo; `run.ts` the simulation; `grafcet.ts` the chosen step; `logic.ts` the chosen blocks of a program; `prefs.ts` settings; `ownParts.ts` my parts and inserting a file; `project.ts` what a new circuit begins with; `study.ts` the open task; `files.ts` open and save; `hotkeys.ts` what the keys do; `keys.ts` shortcuts the user has changed; `clipboard.ts`; `texts.ts` look of texts; `logo.ts` what came over from the last LOGO! file |
 | `common/` | small pieces used in many places: lists, windows, icons |
 | `start/` | start screen |
 | `editor/` | header, tools, the row of favourites, library, panel of the selected part, bottom bar |
@@ -142,7 +151,7 @@ The program of a logic module is worked through every 10 milliseconds, from the 
 | `logic/` | the page of a program, its blocks and their settings, the settings of the module, the program beside the running sheet |
 | `comments/` | the field, the small sign and its text for comments of parts and blocks |
 | `simulation/` | the sheet while the circuit works: animation, readings, side panel, row of buttons |
-| `windows/` | valve, cylinder, part, title block, PDF, settings of the circuit and of the program |
+| `windows/` | valve, cylinder, part, title block, PDF, settings of the circuit and of the program, what came over from a LOGO! file |
 | `study/` | page with examples and tasks, the bar above the sheet |
 | `help/` | guide and list of all parts |
 

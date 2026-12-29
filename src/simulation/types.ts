@@ -109,6 +109,12 @@ export interface Signals {
   readonly held: Set<string>;
   /** Buttons and levers that stay where they were put */
   readonly latched: Set<string>;
+  /** The clock of all modules, see clockBlocks.ts */
+  readonly clock: { ms: number };
+  /** Numbers set by hand for analog inputs without a wire: 0…1000 by "module:AI1" */
+  readonly byHand: Map<string, number>;
+  /** What the modules give to the network: "NQ3" → module → its signal or number */
+  readonly network: Map<string, Map<string, boolean | number>>;
 }
 
 export type PressSide = Side | 'main';

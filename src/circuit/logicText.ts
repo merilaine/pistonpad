@@ -85,6 +85,51 @@ const wrapped = (words: string): string[] => {
   return lines;
 };
 
+/** Longest text of a block TEXT */
+export const MESSAGE_MAX = 400;
+/** The text of a block TEXT, line by line, without empty ones */
+export const messageLines = (b: LogicBlock): string[] =>
+  (b.text ?? '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, 6);
+
+// ---- days, times of day and dates --------------------------------------------------
+/** From Monday on */
+export const DAY_NAMES: Readonly<Record<Lang, readonly string[]>> = {
+  en: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
+  ru: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+  et: ['E', 'T', 'K', 'N', 'R', 'L', 'P'],
+};
+const two = (n: number): string => String(n).padStart(2, '0');
+/** "07:30", or "--:--" when nothing is switched */
+export const clockText = (minutes: number): string =>
+  minutes < 0 ? '--:--' : `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
+/** "01.05": the day comes first */
+export const dateText = (date: number): string => `${two(date % 100)}.${two(Math.floor(date / 100))}`;
+/** "Mo–Fr", "Sa, Su" */
+export const daysText = (days: number, lang: Lang): string => {
+  const names = DAY_NAMES[lang];
+  const runs: number[][] = [];
+  for (let d = 0; d < 7; d++) {
+    if ((days & (1 << d)) === 0) continue;
+    const last = runs.at(-1);
+    if (last?.at(-1) === d - 1) last.push(d);
+    else runs.push([d]);
+  }
+  return runs
+    .map((r) => [names[r[0] ?? 0], names[r.at(-1) ?? 0]])
+    .map(([a, b], i) => (a === b ? a : `${a}${(runs[i]?.length ?? 0) > 2 ? '–' : ', '}${b}`))
+    .join(', ');
+};
+
+const camLines = (b: LogicBlock, lang: Lang): string[] =>
+  ([1, 2, 3] as const).flatMap((n) => {
+    const [days, from, to] = [paramOf(b, `days${n}`), paramOf(b, `from${n}`), paramOf(b, `to${n}`)];
+    return days === 0 || (from < 0 && to < 0) ? [] : [daysText(days, lang), `${clockText(from)}–${clockText(to)}`];
+  });
+
 /** Settings worth seeing on paper, line by line */
 export const settingsLines = (b: LogicBlock, lang: Lang, nameOf: NameOf): string[] => {
   const amount = (v: number): string => formatNumber(v, lang).replace('-', '−');
@@ -107,6 +152,16 @@ export const settingsLines = (b: LogicBlock, lang: Lang, nameOf: NameOf): string
   const choice = (id: ParamId): string =>
     blockDef(b.type).params.find((p) => p.id === id)?.choices?.[paramOf(b, id)]?.[lang] ?? '';
   switch (b.type) {
+    case 'TEXT':
+      return messageLines(b);
+    case 'WEEK':
+      return camLines(b, lang);
+    case 'YEAR':
+      return paramOf(b, 'every') === 1
+        ? [`${paramOf(b, 'from') % 100} – ${paramOf(b, 'to') % 100}`]
+        : [`${dateText(paramOf(b, 'from'))}–${dateText(paramOf(b, 'to'))}`];
+    case 'ASTRO':
+      return [`${own('lat')}° / ${own('lon')}°`];
     case 'TON':
     case 'TOF':
     case 'TONR':

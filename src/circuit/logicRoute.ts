@@ -30,6 +30,8 @@ const room = (b: LogicBlock): Box => {
   const { x0, y0, x1, y1 } = blockBox(b);
   return { x0, x1, y0: y0 - 4.5, y1: y1 + Math.max(1, 0.4 + 3.6 * linesBelow(b)) };
 };
+/** A line of other blocks does not run along the edge of this one: it would look like a part of it */
+const aside = (b: Box): Box => ({ ...b, x0: b.x0 - 1, x1: b.x1 + 1, y1: b.y1 + 0.5 });
 /** The small crosses at the inputs that have no line */
 const crosses = (b: LogicBlock, joined: ReadonlySet<string>): Box[] =>
   pinPlaces(b)
@@ -43,7 +45,8 @@ const CHANNELS = 80;
 export const routeProgram = (program: LogicProgram): Map<string, Point[]> => {
   const blocks = new Map(program.blocks.map((b) => [b.id, b]));
   const joined = new Set(program.wires.map((w) => `${w.to}/${w.pin}`));
-  const boxes: Box[] = [...program.blocks.map(room), ...program.blocks.flatMap((b) => crosses(b, joined))];
+  const rooms = program.blocks.map((b) => ({ id: b.id, own: room(b), others: aside(room(b)) }));
+  const marks = program.blocks.flatMap((b) => crosses(b, joined));
   const ways: Way[] = [];
   const out = new Map<string, Point[]>();
   const columns = new Map<string, number[]>();
@@ -57,6 +60,7 @@ export const routeProgram = (program: LogicProgram): Map<string, Point[]> => {
     const [a, b] = [blocks.get(w.from), blocks.get(w.to)];
     const [from, to] = [a && outPlace(a), b && pinPlace(b, w.pin)];
     if (!from || !to) continue;
+    const boxes = [...rooms.map((r) => (r.id === w.from || r.id === w.to ? r.own : r.others)), ...marks];
     const others = ways.filter((o) => o.source !== w.from).flatMap((o) => o.segments);
     const isFree = (points: readonly Point[]): boolean =>
       segmentsOf(points).every((s) => !boxes.some((x) => crossesBox(s, x)) && !others.some((o) => covers(s, o)));

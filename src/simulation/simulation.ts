@@ -1,6 +1,7 @@
 import { endKey, type Net, netsOf, portKey } from '../circuit/nets.ts';
 import type { Circuit, Line, PlacedPart } from '../circuit/types.ts';
 import { AIR } from './air.ts';
+import { wallClock } from './clockBlocks.ts';
 import { isOperated, makeElectricPart } from './electric.ts';
 import { amps, ElectricNetwork } from './electricNetwork.ts';
 import type { ElectricPart } from './electricPart.ts';
@@ -52,6 +53,9 @@ export class Simulation {
     rods: new Map(),
     held: new Set(),
     latched: new Set(),
+    clock: { ms: 0 },
+    byHand: new Map(),
+    network: new Map(),
   };
   readonly #fluids: readonly FluidSystem[];
   readonly #electric: ElectricNetwork;
@@ -61,8 +65,10 @@ export class Simulation {
   readonly #grafcet: GrafcetRunner | undefined;
   #circuit: Circuit;
 
-  constructor(circuit: Circuit) {
+  /** "clockMs" is what the clock of the modules shows at the start */
+  constructor(circuit: Circuit, clockMs = wallClock()) {
     this.#circuit = circuit;
+    this.#signals.clock.ms = clockMs;
     // a wire with a cross-section has a resistance: its ends are two nets
     const isWire = (l: Line): boolean => l.medium === 'electric' && l.areaMm2 !== undefined;
     const nets = netsOf(circuit, (l) => !isWire(l));
@@ -127,6 +133,24 @@ export class Simulation {
     if (!this.#signals.latched.delete(key)) this.#signals.latched.add(key);
   }
 
+  /** What the clock on the modules shows */
+  get clockMs(): number {
+    return this.#signals.clock.ms;
+  }
+
+  setClock(ms: number): void {
+    this.#signals.clock.ms = ms;
+  }
+
+  /** A number for an analog input that has no wire, 0…1000 */
+  setLevel(key: string, level: number): void {
+    this.#signals.byHand.set(key, level);
+  }
+
+  level(key: string): number {
+    return this.#signals.byHand.get(key) ?? 0;
+  }
+
   isLatched(part: string, side: PressSide): boolean {
     return this.#signals.latched.has(pressKey(part, side));
   }
@@ -136,6 +160,7 @@ export class Simulation {
     while (this.#late >= STEP_S && !this.#short) {
       this.#late -= STEP_S;
       this.#time += STEP_S;
+      this.#signals.clock.ms += STEP_S * 1000;
       this.#solveCurrent(STEP_S);
       this.#grafcet?.step(STEP_S, this.#circuit.parts);
       for (const f of this.#fluids) f.step(STEP_S);

@@ -29,7 +29,7 @@ import {
 } from '../state/editor.ts';
 import { saveCopy, saveFile, savePng, saveSvg } from '../state/files.ts';
 import { dropStep } from '../state/grafcet.ts';
-import { COPY_SUFFIX, chooseCircuit, chooseInsert } from '../state/hotkeys.ts';
+import { COPY_SUFFIX, chooseCircuit, chooseInsert, chooseLogo } from '../state/hotkeys.ts';
 import { chooseAll, copyChosen, doubleChosen, pasteBlocks, removeChosen } from '../state/logic.ts';
 import { type Prefs, setPrefs, usePrefs } from '../state/prefs.ts';
 import { toggleDiagram, useRun } from '../state/run.ts';
@@ -65,6 +65,7 @@ const useMenus = (): readonly { readonly key: MessageKey; readonly items: readon
       items: [
         { key: 'newCircuit', hotkey: 'Alt+N', run: () => goTo('start') },
         { key: 'open', hotkey: 'Ctrl+O', run: chooseCircuit },
+        { key: 'openLogo', run: chooseLogo },
         { key: 'insertFile', run: chooseInsert, off },
         { key: 'save', hotkey: 'Ctrl+S', run: saveFile, line: true },
         { key: 'saveCopy', hotkey: 'Ctrl+Shift+S', run: () => void saveCopy(COPY_SUFFIX) },

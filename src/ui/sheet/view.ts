@@ -8,7 +8,7 @@ import { currentSheet, MAX_ZOOM, MIN_ZOOM, REAL_SCALE, setView, useEditor, type 
 let fittedView: View | null = null;
 
 const clampZoom = (scale: number): number =>
-  Math.min(MAX_ZOOM * REAL_SCALE, Math.max(MIN_ZOOM * REAL_SCALE * 0.4, scale));
+  Math.min(MAX_ZOOM * REAL_SCALE, Math.max(MIN_ZOOM * REAL_SCALE * 0.15, scale));
 
 export const zoomBy = (factor: number, centre?: Point): void => {
   const { view } = useEditor.getState();

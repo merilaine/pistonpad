@@ -12,6 +12,8 @@ export const BLOCK_TYPES = [
   'F',
   'S',
   'X',
+  'NI',
+  'NQ',
   'AND',
   'AND_EDGE',
   'NAND',
@@ -38,6 +40,13 @@ export const BLOCK_TYPES = [
   'TOGGLE',
   'SHIFT',
   'SOFTKEY',
+  'TEXT',
+  'OTHER',
+  'WEEK',
+  'YEAR',
+  'ASTRO',
+  'NAI',
+  'NAQ',
   'AI',
   'AQ',
   'AM',
@@ -116,14 +125,38 @@ export const PARAM_IDS = [
   'erase',
   'address',
   'Res',
+  'ack',
+  'days1',
+  'from1',
+  'to1',
+  'days2',
+  'from2',
+  'to2',
+  'days3',
+  'from3',
+  'to3',
+  'pulse',
+  'from',
+  'to',
+  'every',
+  'year1',
+  'year2',
+  'lat',
+  'lon',
+  'zone',
+  'rise',
+  'set',
 ] as const;
 export type ParamId = (typeof PARAM_IDS)[number];
 
 export interface ParamDef {
   readonly id: ParamId;
   readonly names: Translated;
-  /** Times are kept in seconds. "block" is another block of the program */
-  readonly kind: 'time' | 'number' | 'choice' | 'block';
+  /**
+   * Times are kept in seconds. "block" is another block of the program, "days" a day of the week in every bit
+   * beginning with Monday, "clock" minutes after midnight or -1 for none, "date" the month times 100 and the day
+   */
+  readonly kind: 'time' | 'number' | 'choice' | 'block' | 'days' | 'clock' | 'date';
   readonly usual: number;
   readonly least: number;
   readonly most: number;
@@ -214,6 +247,31 @@ export const choice = (id: ParamId, usual: number, names: Translated, choices: r
   least: 0,
   most: choices.length - 1,
   choices,
+});
+export const days = (id: ParamId, usual: number, names: Translated): ParamDef => ({
+  id,
+  names,
+  kind: 'days',
+  usual,
+  least: 0,
+  most: 127,
+});
+/** A time of day, or none */
+export const clock = (id: ParamId, usual: number, names: Translated): ParamDef => ({
+  id,
+  names,
+  kind: 'clock',
+  usual,
+  least: -1,
+  most: 1439,
+});
+export const date = (id: ParamId, usual: number, names: Translated): ParamDef => ({
+  id,
+  names,
+  kind: 'date',
+  usual,
+  least: 101,
+  most: 1231,
 });
 /** The length can come from another block */
 export const T = (usual: number): ParamDef => ({

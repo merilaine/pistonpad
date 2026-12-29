@@ -64,6 +64,9 @@ describe('a valve with four positions', () => {
     ({
       held: new Set(held),
       latched: new Set(),
+      clock: { ms: 0 },
+      byHand: new Map(),
+      network: new Map(),
       levels: new Map(),
       coils: new Map(),
       rods: new Map(),

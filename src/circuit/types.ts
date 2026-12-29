@@ -186,6 +186,8 @@ export interface LogicBlock {
   readonly n: number;
   /** A short name that stands at the block */
   readonly note?: string | undefined;
+  /** What a block TEXT shows */
+  readonly text?: string | undefined;
   readonly comment?: Comment | undefined;
   /** What differs from the usual settings. Times are in seconds */
   readonly params?: Readonly<Partial<Record<ParamId, number>>> | undefined;

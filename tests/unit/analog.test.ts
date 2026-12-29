@@ -26,7 +26,13 @@ import type { Signals } from '../../src/simulation/types.ts';
 import { build } from './build.ts';
 
 type Params = Partial<Record<ParamId, number>>;
-const NOBODY = { held: new Set<string>(), latched: new Set<string>() } as unknown as Signals;
+const NOBODY = {
+  held: new Set<string>(),
+  latched: new Set<string>(),
+  clock: { ms: 0 },
+  byHand: new Map(),
+  network: new Map(),
+} as unknown as Signals;
 const block = (id: string, type: BlockType, n = 1, params: Params = {}, refs = {}): LogicBlock => ({
   id,
   type,

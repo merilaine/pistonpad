@@ -8,7 +8,7 @@ import { Branches, type ElectricContext, type Maker } from './electricPart.ts';
 /** End of the scale of a signal, volts */
 const FULL_V = 10;
 /** Resistance inside a source of a signal, and of an input that only listens, ohms */
-const SOURCE_G = 1 / 50;
+const SOURCE_G = 1 / 5;
 const INPUT_G = 1 / 20000;
 const OWN_G = 1 / 1200;
 

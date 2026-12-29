@@ -47,7 +47,7 @@ At school and at work a circuit is first drawn, then built, and only then does i
 - **Marks of wires:** the **Mark** tool puts a stroke on a wire, its colour and cross-section stand beside it
 - **Several sheets:** a relay and its contacts on different sheets work together. The **Continuation** tool takes any wire or tube to another sheet, and the link “→ Sheet 2” brings you there
 - Groups, lining up, equal gaps, search by name
-- **Comments:** write at any part or block of a program what it is there for. A small sign shows it, or it is written on the sheet and in the PDF
+- **Comments:** write at any part or block of a program what it is there for. A small sign shows it when you point at it, or it is written under the name, on the sheet and in the PDF
 - Squares, circles and pictures with an outline: solid, dashed, dash-dot or dotted
 - Size of names and numbers in pixels, for one part or for the whole circuit
 - Sheets from A4 to A0, frame and a title block of your own
@@ -83,13 +83,22 @@ At school and at work a circuit is first drawn, then built, and only then does i
 ![The program of a logic module beside the running circuit: signals that are 1 are green](docs/images/logic.png)
 
 - **A small controller on the sheet** with up to 32 inputs, 32 outputs and 8 + 8 analog terminals. Buttons and sensors come to `I1`, `I2`…, coils to `Q1`, `Q2`…, sensors and valves of 0–10 V to `AI1` and `AQ1`
-- **Its program is drawn from blocks** on a sheet of its own: AND, OR, XOR, on- and off-delays, pulses, counters, RS, shift register and more, 54 kinds. The search knows the short code `TON` and the full name
+- **Its program is drawn from blocks** on a sheet of its own: AND, OR, XOR, on- and off-delays, pulses, counters, weekly and yearly timers, an astronomical clock, RS, shift register, message text and more, 62 kinds. The search knows the short code `TON` and the full name
 - **Analog blocks** count with numbers: thresholds, comparator, arithmetic, ramp, PI controller, pulse width, filter, average. A setting can take its value from another block
 - Lines are always straight: an output is joined with an input, the way is found by itself
 - While it runs, the program stands beside the circuit: a signal 1 is green, times and counts are shown in the blocks. The buttons `C1`–`C4` and `F1`–`F4` are pressed right on the block
-- Several modules in one circuit, each with its own program
+- **Change it while it runs:** a click on a block opens its times and thresholds, the new value works at once. Analog inputs have sliders of 0–10 V, and the clock of the module can be set or jump to the next switching
+- Several modules in one circuit, each with its own program. The network inputs `NI` and `NAI` take what `NQ` and `NAQ` of another module give
 
 ![A PI controller in the program holds the pressure in a tank: numbers go along double lines](docs/images/analog.png)
+
+### Programs from LOGO!
+
+- **Open a program made in LOGO!Soft Comfort:** **File → Open a LOGO! program** reads an `.lsc` file for LOGO! 8.1 and 8.2: blocks, lines, times, thresholds, comments and message texts. A ladder diagram, `.lld`, is turned into blocks, and own blocks (UDF) are opened
+- **Try it out at once:** the program comes with a module that has a switch at every input and a lamp at every output, named as in your program
+- The program tells what it could not read. A block it does not count, a data log for example, is grey, and a click switches its output by hand
+- Files for LOGO! 8.3 and newer are encrypted by LOGO!Soft Comfort. Choose the device type **LOGO! 8.1 & 8.2** there and save a copy, then it opens
+- The file is read in your browser and is not sent anywhere
 
 ### Learn
 
@@ -162,4 +171,6 @@ A wrong symbol, a wrong Estonian word or a circuit that behaves differently from
 
 [MIT](LICENSE): use it, change it, share it. The fonts are Onest, Roboto Condensed, Noto Serif, JetBrains Mono and Caveat, SIL Open Font License, see [src/assets/fonts](src/assets/fonts).
 
-The symbols are drawn for this project. PistonPad is not connected with Festo; FluidSIM is a trademark of its owner.
+The symbols are drawn for this project. PistonPad is not connected with Festo or Siemens; FluidSIM and LOGO! are trademarks of their owners.
+
+The names of the blocks inside `.lsc` files were compared with two free projects, [logo-lsc-toolkit](https://github.com/ivan73/logo-lsc-toolkit) and [plc-programming](https://github.com/SmailG/plc-programming), both under the MIT licence.

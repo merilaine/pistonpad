@@ -31,16 +31,27 @@ interface LogicState {
   readonly clip: Piece | null;
   /** The module whose program stands beside the running sheet */
   readonly shown: string;
+  /** The block whose settings stand beside the running sheet */
+  readonly picked: { readonly module: string; readonly block: string } | null;
 }
-export const useLogic = create<LogicState>()(() => ({ chosen: [], placing: null, clip: null, shown: '' }));
+export const useLogic = create<LogicState>()(() => ({
+  chosen: [],
+  placing: null,
+  clip: null,
+  shown: '',
+  picked: null,
+}));
 
 const set = useLogic.setState;
 const get = useLogic.getState;
 const EMPTY = emptyProgram();
 
 export const currentProgram = (): LogicProgram => programModule()?.program ?? EMPTY;
-/** For components: the program on the screen */
-export const useProgram = (): LogicProgram => useEditor((s) => programModule(s)?.program) ?? EMPTY;
+/** For components: the program on the screen, or the one of the block that was clicked while it runs */
+export const useProgram = (): LogicProgram => {
+  const picked = useLogic((s) => s.picked?.module);
+  return useEditor((s) => (programModule(s) ?? s.circuit.parts.find((p) => p.id === picked))?.program) ?? EMPTY;
+};
 
 export const choose = (chosen: readonly string[]): void => set({ chosen });
 export const placeBlock = (placing: BlockType | null): void => set({ placing, ...(placing ? { chosen: [] } : {}) });
@@ -53,7 +64,7 @@ export const blockOfFavourite = (id: string): BlockType | undefined =>
 
 /** Changes the program on the screen as one step of undo */
 export const changeProgram = (recipe: (program: Draft<LogicProgram>) => void, tag = ''): void => {
-  const id = programModule()?.id;
+  const id = programModule()?.id ?? get().picked?.module;
   change((s) => {
     const part = s.parts.find((p) => p.id === id);
     if (!part) return;

@@ -1,13 +1,20 @@
+import { useMemo } from 'react';
 import type { FieldId } from '../../catalog/types.ts';
 import { formatNumber } from '../../circuit/labels.ts';
 import { partTitle } from '../../circuit/title.ts';
 import type { PlacedPart } from '../../circuit/types.ts';
 import type { Lang } from '../../i18n/lang.ts';
+import { nextSwitch } from '../../simulation/clockBlocks.ts';
+import { clockBlocksOf } from '../../simulation/logic.ts';
 import { isProtection } from '../../simulation/power.ts';
 import type { Problem } from '../../simulation/problems.ts';
+import { Icon } from '../common/Icon.tsx';
 import { FieldInput, setField } from '../common/PartFields.tsx';
+import { BlockTitle, ParamInput } from '../logic/BlockPanel.tsx';
+import { liveParams } from '../logic/RunningProgram.tsx';
 import { goToPart } from '../sheet/jump.ts';
-import { useEditor } from '../state/editor.ts';
+import { say, useEditor } from '../state/editor.ts';
+import { useLogic, useProgram } from '../state/logic.ts';
 import { problemText } from '../state/problemText.ts';
 import { useRun } from '../state/run.ts';
 import { useLang, useT } from '../state/text.ts';
@@ -84,6 +91,71 @@ const namesOf = (parts: readonly PlacedPart[], lang: Lang): ReadonlyMap<string, 
   return names;
 };
 
+/** Settings of the block that was clicked in the running program: they work at once */
+const PickedBlock = () => {
+  const t = useT();
+  const picked = useLogic((s) => s.picked);
+  const block = useProgram().blocks.find((b) => b.id === picked?.block);
+  if (!picked || !block) return null;
+  return (
+    <section className="live-block">
+      <div className="live-block-top">
+        <h2>
+          <BlockTitle block={block} />
+        </h2>
+        <button type="button" aria-label={t('close')} onClick={() => useLogic.setState({ picked: null })}>
+          <Icon name="close" size={18} />
+        </button>
+      </div>
+      <div className="fields">
+        {liveParams(block).map((p) => (
+          <ParamInput key={p.id} block={block} param={p} />
+        ))}
+      </div>
+    </section>
+  );
+};
+
+/** The clock of the modules: it can be set, and jump to the next switching */
+const ModuleClock = () => {
+  const t = useT();
+  const lang = useLang();
+  const circuit = useEditor((s) => s.circuit);
+  const simulation = useRun((s) => s.simulation);
+  useRun((s) => s.frame);
+  const blocks = useMemo(() => clockBlocksOf(circuit), [circuit]);
+  if (!simulation || blocks.length === 0) return null;
+  const now = new Date(simulation.clockMs);
+  const jump = (): void => {
+    const next = nextSwitch(blocks, simulation.clockMs);
+    if (next === undefined) return say('clockNever');
+    simulation.setClock(next - 2000);
+  };
+  return (
+    <section className="live-clock">
+      <h2>{t('clockTitle')}</h2>
+      <p aria-live="off">
+        {now.toLocaleString(lang, { weekday: 'short', timeZone: 'UTC' })}{' '}
+        <b>{now.toLocaleTimeString(lang, { timeZone: 'UTC' })}</b>
+      </p>
+      <label className="field">
+        {t('clockSet')}
+        <input
+          type="datetime-local"
+          value={now.toISOString().slice(0, 16)}
+          onChange={(e) => {
+            const ms = Date.parse(`${e.target.value}:00Z`);
+            if (Number.isFinite(ms)) simulation.setClock(ms);
+          }}
+        />
+      </label>
+      <button type="button" className="plain" onClick={jump}>
+        {t('clockNext')}
+      </button>
+    </section>
+  );
+};
+
 /** Beside the running sheet: what is forgotten in the circuit and what can be turned */
 export const RunPanel = () => {
   const t = useT();
@@ -106,6 +178,9 @@ export const RunPanel = () => {
   return (
     <aside className="library run-panel" aria-label={t('simulation')}>
       <p className="what">{t('liveHow')}</p>
+      {parts.some((p) => p.program?.blocks.length) && <p className="what">{t('liveBlockHow')}</p>}
+      <PickedBlock />
+      <ModuleClock />
       {parts.some((p) => isProtection(p.type)) && <p className="what">{t('mainsHow')}</p>}
       {events && events.length > 0 && (
         <section className="problems events" aria-live="polite">

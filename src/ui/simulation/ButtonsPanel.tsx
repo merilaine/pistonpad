@@ -1,13 +1,79 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { partTitle } from '../../circuit/title.ts';
+import { handLevels } from '../../simulation/logic.ts';
 import { pressOf } from '../../simulation/press.ts';
 import { type Button, buttonsOf } from '../../study/bench.ts';
+import { setField } from '../common/PartFields.tsx';
 import { useEditor } from '../state/editor.ts';
 import { setPrefs, usePrefs } from '../state/prefs.ts';
 import { useRun } from '../state/run.ts';
 import { useLang, useT } from '../state/text.ts';
 
 const keyOf = (b: Button): string => `${b.part.id}/${b.side}`;
+
+const GENERATOR = 'el.function-generator';
+const FULL_V = 10;
+
+/** One analog signal of 0–10 V */
+const Slider = ({
+  name,
+  volts,
+  onChange,
+}: {
+  readonly name: string;
+  readonly volts: number;
+  readonly onChange: (volts: number) => void;
+}) => {
+  const lang = useLang();
+  const amount = volts.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return (
+    <label className="level">
+      <span>{name}</span>
+      <input
+        type="range"
+        min="0"
+        max={FULL_V}
+        step="0.1"
+        value={volts}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+      <output>
+        {amount} {lang === 'ru' ? 'В' : 'V'}
+      </output>
+    </label>
+  );
+};
+
+/** Analog signals of the circuit: sources with a wire, and inputs of modules that have none */
+const Sliders = () => {
+  const lang = useLang();
+  const circuit = useEditor((s) => s.circuit);
+  const simulation = useRun((s) => s.simulation);
+  useRun((s) => s.frame);
+  const hand = useMemo(() => handLevels(circuit), [circuit]);
+  if (!simulation) return null;
+  const sources = circuit.parts.filter((p) => p.type === GENERATOR);
+  return (
+    <>
+      {sources.map((p) => (
+        <Slider
+          key={p.id}
+          name={p.name || partTitle(p, lang)}
+          volts={Math.min(FULL_V, Math.max(0, p.fields.offsetV ?? 0))}
+          onChange={(v) => setField(p.id, 'offsetV', v)}
+        />
+      ))}
+      {hand.map(({ key, name }) => (
+        <Slider
+          key={key}
+          name={name}
+          volts={simulation.level(key) / 100}
+          onChange={(v) => simulation.setLevel(key, Math.round(v * 100))}
+        />
+      ))}
+    </>
+  );
+};
 
 /** All buttons of the circuit in one place, from every sheet. They are held down, or go in and out with a click */
 export const ButtonsPanel = () => {
@@ -21,6 +87,10 @@ export const ButtonsPanel = () => {
   const [held, setHeld] = useState<ReadonlySet<string>>(new Set());
   const letGo = useRef(new Map<string, () => void>());
   const buttons = useMemo(() => buttonsOf(circuit), [circuit]);
+  const hasLevels = useMemo(
+    () => circuit.parts.some((p) => p.type === GENERATOR) || handLevels(circuit).length > 0,
+    [circuit],
+  );
 
   const down = (b: Button): void => {
     const what = pressOf(b.part, b.side === 'right' ? 1 : b.side === 'left' ? -1 : 0);
@@ -61,7 +131,7 @@ export const ButtonsPanel = () => {
     };
   }, []);
 
-  if (buttons.length === 0) return null;
+  if (buttons.length === 0 && !hasLevels) return null;
   return (
     <section className="buttons" aria-label={t('buttonsPanel')}>
       <p className="buttons-title">
@@ -114,6 +184,7 @@ export const ButtonsPanel = () => {
             </button>
           );
         })}
+        {hasLevels && <Sliders />}
       </div>
       <div className="buttons-mode">
         <span>{t('buttonsClick')}</span>

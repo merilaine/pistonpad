@@ -175,6 +175,7 @@ export const startRun = (): void => {
   const simulation = new Simulation(circuit);
   if (simulation.short) return say('shortCircuit');
   showCircuit();
+  useLogic.setState({ picked: null });
   const { lang } = usePrefs.getState();
   isWire.clear();
   for (const l of circuit.lines) isWire.set(l.id, l.medium === 'electric');
@@ -198,6 +199,7 @@ export const stopRun = (): void => {
   if (!isRunning()) return;
   if (before && useEditor.getState().screen === 'editor') showSheet(before);
   before = '';
+  useLogic.setState({ picked: null });
   set({ ...IDLE, ...(recorder ? { recording: recorder.recording } : {}) });
   step = null;
 };

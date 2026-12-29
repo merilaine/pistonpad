@@ -1,8 +1,10 @@
-import { blockDef, type ParamId } from '../catalog/blocks.ts';
+import { type BlockType, blockDef, type ParamId } from '../catalog/blocks.ts';
 import { sizeOf } from '../catalog/module.ts';
 import { isFlag, modulesOf, nameOfBlock, paramOf, wiresTo } from '../circuit/logic.ts';
 import { secondsIn, unitOf } from '../circuit/logicText.ts';
 import type { Circuit, LogicBlock, LogicProgram, PlacedPart } from '../circuit/types.ts';
+import { isClockBlock } from './clockBlocks.ts';
+import { ZERO } from './electricNetwork.ts';
 import { Branches, burning, CONTACT_G, type Maker } from './electricPart.ts';
 import { type BlockWork, type Fault, WORKS } from './logicBlocks.ts';
 import { type ProgramNow, pressKey, type Signals } from './types.ts';
@@ -13,10 +15,14 @@ const REGISTERS = 4;
 const NO_FAULT: Fault = { byZero: false, tooGreat: false };
 /** 10 V at a terminal in the program */
 const FULL = 1000;
+/** Blocks whose reading is a time in seconds */
+const COUNTS_TIME: readonly BlockType[] = ['TON', 'TOF', 'TONOF', 'TONR', 'WIPE', 'TP', 'STAIR', 'MULTI', 'HOURS'];
 
+/** Several blocks with one name are one button */
+const NAMED_KEYS: readonly BlockType[] = ['C', 'F', 'NI', 'NAI', 'AI'];
 /** Id under which a button of the program is pressed: C1, F2 or a switch inside the program */
 export const logicKey = (module: string, block: LogicBlock): string =>
-  `${module}:${block.type === 'SOFTKEY' ? block.id : nameOfBlock(block)}`;
+  `${module}:${NAMED_KEYS.includes(block.type) ? nameOfBlock(block) : block.id}`;
 
 /** The program of one module at work */
 export class LogicRunner {
@@ -69,12 +75,35 @@ export class LogicRunner {
     return this.#signals.held.has(key) || this.#signals.latched.has(key);
   }
 
+  #send(name: string, value: boolean | number): void {
+    const { network } = this.#signals;
+    const senders = network.get(name) ?? new Map<string, boolean | number>();
+    senders.set(this.#module, value);
+    network.set(name, senders);
+  }
+
+  /** What another module gives to the network under this name */
+  #received(name: string): boolean | number | undefined {
+    for (const [module, value] of this.#signals.network.get(name) ?? []) if (module !== this.#module) return value;
+    return undefined;
+  }
+
+  /** The value of a block for a setting of another one. A time comes as a whole number in the unit of the block */
+  #amount(id: string): number {
+    const value = this.reading(id) ?? 0;
+    const block = this.#blocks.get(id);
+    const time = block && blockDef(block.type).params.find((p) => p.kind === 'time');
+    return block && time && COUNTS_TIME.includes(block.type)
+      ? Math.floor(value / secondsIn(unitOf(block, time.id)) + 1e-6)
+      : value;
+  }
+
   /** A setting: its own number, or the value of another block. Times come in the unit they are written in */
   #param(block: LogicBlock, id: ParamId): number {
     const source = block.refs?.[id];
     const def = source ? blockDef(block.type).params.find((p) => p.id === id) : undefined;
     if (!source || !def || def.kind === 'block') return paramOf(block, id);
-    const value = (this.reading(source) ?? 0) * (def.kind === 'time' ? secondsIn(unitOf(block, id)) : 1);
+    const value = this.#amount(source) * (def.kind === 'time' ? secondsIn(unitOf(block, id)) : 1);
     return Math.min(def.most, Math.max(def.least, value));
   }
 
@@ -107,6 +136,18 @@ export class LogicRunner {
             return on('1');
           case 'AQ':
             return Math.min(FULL, Math.max(0, num('1')));
+          case 'NQ':
+          case 'NAQ': {
+            const out = block.type === 'NQ' ? on('1') : num('1');
+            this.#send(nameOfBlock(block), out);
+            return out;
+          }
+          case 'NI':
+            return this.#received(`NQ${block.n}`) === true || this.#isPressed(block);
+          case 'NAI':
+            return Number(
+              this.#received(`NAQ${block.n}`) ?? this.#signals.byHand.get(logicKey(this.#module, block)) ?? 0,
+            );
           case 'HI':
             return true;
           case 'C':
@@ -125,6 +166,7 @@ export class LogicRunner {
                 param: (p) => this.#param(block, p),
                 dt,
                 pressed: this.#isPressed(block),
+                clockMs: this.#signals.clock.ms,
                 bits,
                 memory: this.#memory,
                 faultOf: (p) => this.#works.get(block.refs?.[p] ?? '')?.fault?.() ?? NO_FAULT,
@@ -176,7 +218,9 @@ const WORKS_FROM = 0.7;
 /** An analog terminal: end of the scale, what an input takes, and the resistance inside an output */
 const FULL_V = 10;
 const ANALOG_IN_OHM = 72_000;
-const ANALOG_OUT_G = 1 / 50;
+const ANALOG_OUT_G = 1 / 5;
+/** Less than this at an analog input is a wire that leads nowhere */
+const OPEN_V = 0.05;
 
 /** Logic module: reads its inputs, works the program through and switches +24 V to its outputs */
 export const logicModule: Maker = (part, at) => {
@@ -193,6 +237,8 @@ export const logicModule: Maker = (part, at) => {
   for (const n of levels) ways.add(`AI${n}`, '-', 1 / ANALOG_IN_OHM);
   const gives = numbers(analogOutputs, 'AQ').map((n) => ({ n, branch: ways.add('-', `AQ${n}`) }));
   const measured = new Map<number, number>();
+  /** The current of the lamps lifts the 0 V of the module a little. An analog signal does not feel it */
+  const drop = (): number => at.network.voltage(ways.net('-')) - at.network.voltage(ZERO);
   const burns = burning(part, at);
   const seen = new Set<number>();
   let program = part.program;
@@ -229,20 +275,24 @@ export const logicModule: Maker = (part, at) => {
           else seen.delete(n);
         }
         for (const n of levels) {
-          const volts10 = Math.min(FULL_V, Math.max(0, ways.direct(`AI${n}`, '-')));
+          const own = ways.direct(`AI${n}`, '-');
+          const volts10 = Math.min(FULL_V, Math.max(0, own > OPEN_V ? own + drop() : own));
           measured.set(n, Math.round((volts10 / FULL_V) * FULL));
         }
         runner?.cycle(
           late > CYCLE_S * 1.5 ? CYCLE_S : late,
           (n) => seen.has(n),
-          (n) => measured.get(n) ?? 0,
+          (n) => measured.get(n) ?? at.signals.byHand.get(`${part.id}:AI${n}`) ?? 0,
         );
         late = 0;
       }
       if (!isWorking) seen.clear();
       for (const { n, branch } of gives) {
         const amount = isWorking ? (runner?.analogOutput(n) ?? 0) : 0;
-        at.network.set(branch, { g: isWorking ? ANALOG_OUT_G : 0, emf: (amount / FULL) * FULL_V });
+        at.network.set(branch, {
+          g: isWorking ? ANALOG_OUT_G : 0,
+          emf: (amount / FULL) * FULL_V - (isWorking ? drop() : 0),
+        });
       }
       for (const { n, branch } of outs) at.network.setG(branch, isWorking && runner?.output(n) ? CONTACT_G : 0);
     },
@@ -276,8 +326,40 @@ export const logicButton = (module: PlacedPart, block: LogicBlock, name: string)
   fields: { actsOn: staysPressed(block) ? 1 : 0 },
 });
 
-export const isPressable = (block: LogicBlock): boolean => ['C', 'F', 'SOFTKEY'].includes(block.type);
-export const staysPressed = (block: LogicBlock): boolean => block.type === 'SOFTKEY' && paramOf(block, 'way') === 1;
+export const isPressable = (block: LogicBlock): boolean =>
+  ['C', 'F', 'NI', 'SOFTKEY', 'OTHER'].includes(block.type) || (block.type === 'TEXT' && paramOf(block, 'ack') === 1);
+export const staysPressed = (block: LogicBlock): boolean =>
+  block.type === 'OTHER' || block.type === 'NI' || (block.type === 'SOFTKEY' && paramOf(block, 'way') === 1);
+
+/** An analog input whose number is set by hand: from the network, or without a wire at its terminal */
+export interface HandLevel {
+  readonly key: string;
+  readonly name: string;
+}
+export const handLevels = (circuit: Pick<Circuit, 'parts' | 'lines'>): HandLevel[] => {
+  const modules = modulesOf(circuit);
+  const wired = new Set(
+    circuit.lines.flatMap((l) => [l.a, l.b]).flatMap((e) => ('part' in e ? `${e.part}/${e.port}` : [])),
+  );
+  const sent = (module: string, n: number): boolean =>
+    modules.some((m) => m.id !== module && m.program?.blocks.some((b) => b.type === 'NAQ' && b.n === n));
+  return modules.flatMap((m) => {
+    const own = new Map<string, HandLevel>();
+    for (const b of m.program?.blocks ?? []) {
+      const isFree = b.type === 'NAI' ? !sent(m.id, b.n) : b.type === 'AI' && !wired.has(`${m.id}/AI${b.n}`);
+      const name = nameOfBlock(b);
+      if (isFree) own.set(name, { key: logicKey(m.id, b), name: modules.length > 1 ? `${m.name} ${name}` : name });
+    }
+    return [...own.values()].toSorted((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+  });
+};
+
+/** Blocks of all programs that look at the clock */
+export const clockBlocksOf = (circuit: Pick<Circuit, 'parts'>): { type: BlockType; param: (id: ParamId) => number }[] =>
+  modulesOf(circuit)
+    .flatMap((m) => m.program?.blocks ?? [])
+    .filter((b) => isClockBlock(b.type))
+    .map((b) => ({ type: b.type, param: (id) => paramOf(b, id) }));
 
 /** C1, F1 and the switches of all programs, every one only once. With several modules the name tells which one */
 export const logicButtons = (circuit: Pick<Circuit, 'parts'>): PlacedPart[] => {
@@ -288,7 +370,7 @@ export const logicButtons = (circuit: Pick<Circuit, 'parts'>): PlacedPart[] => {
     return [...own.values()]
       .toSorted((a, b) => a.type.localeCompare(b.type) || a.n - b.n)
       .map((b) => {
-        const name = b.type === 'SOFTKEY' ? b.note || nameOfBlock(b) : nameOfBlock(b);
+        const name = ['C', 'F', 'NI'].includes(b.type) ? nameOfBlock(b) : b.note || nameOfBlock(b);
         return logicButton(module, b, modules.length > 1 ? `${module.name} ${name}` : name);
       });
   });

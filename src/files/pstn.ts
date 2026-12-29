@@ -8,6 +8,7 @@ import { cleanNodes } from '../circuit/edit.ts';
 import { TEXT_PCT } from '../circuit/labels.ts';
 import { completeLinks } from '../circuit/links.ts';
 import { cleanProgram } from '../circuit/logic.ts';
+import { MESSAGE_MAX } from '../circuit/logicText.ts';
 import { endPlace } from '../circuit/parts.ts';
 import { type Circuit, GRAFCET_MODES, LINE_DASHES, SHEET_FORMATS, TEXT_FONTS, TIME_UNITS } from '../circuit/types.ts';
 import { LANGS } from '../i18n/lang.ts';
@@ -71,6 +72,7 @@ const program = z.object({
         y: number,
         n: z.number().int().min(0).max(9999),
         note: z.string().max(120).exactOptional(),
+        text: z.string().max(MESSAGE_MAX).exactOptional(),
         comment: comment.exactOptional(),
         params: z.partialRecord(z.enum(PARAM_IDS), number.min(-1_000_000).max(1_000_000)).exactOptional(),
         units: z.partialRecord(z.enum(PARAM_IDS), z.enum(TIME_UNITS)).exactOptional(),

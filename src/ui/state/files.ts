@@ -20,8 +20,10 @@ import {
   saveNow,
   say,
   select,
+  setDialog,
   useEditor,
 } from './editor.ts';
+import { useLogo } from './logo.ts';
 import { insertCircuit } from './ownParts.ts';
 import { usePrefs } from './prefs.ts';
 import { diagramOf, shownTracks, useRun } from './run.ts';
@@ -79,6 +81,25 @@ export const saveAllCircuits = async (): Promise<void> => {
   download(writeCollection(all.map((s) => s.circuit)), `PistonPad${EXTENSION}`, 'application/json');
 };
 
+/** A program from LOGO!Soft Comfort becomes a new circuit with a test stand, a window tells what came over */
+const openLogoFile = async (file: File): Promise<void> => {
+  const { readLogo } = await import('../../files/logo.ts');
+  const name = file.name.replace(/\.[^.]+$/, '').slice(0, 200);
+  const result = readLogo(new Uint8Array(await file.arrayBuffer()), name, usePrefs.getState().lang);
+  if (!result.ok) {
+    useLogo.setState({ name: file.name, report: null, problem: result.problem });
+    return setDialog('logo');
+  }
+  const { circuit, report } = result;
+  await saveNow();
+  openCircuit(circuit);
+  await keepCircuit({ id: useEditor.getState().fileId, updatedAt: Date.now(), circuit }).catch(() => undefined);
+  useLogo.setState({ name: file.name, report, problem: null });
+  setDialog('logo');
+};
+/** Files of LOGO!Soft Comfort: function block and ladder diagrams */
+const isLogoFile = (file: File): boolean => /\.(lsc|lld)$/i.test(file.name);
+
 const readFile = async (file: File): Promise<ReadResult> => {
   const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
   return isPdf
@@ -90,6 +111,7 @@ const readFile = async (file: File): Promise<ReadResult> => {
 export const insertFile = async (files: FileList | readonly File[]): Promise<void> => {
   const [file] = [...files];
   if (!file) return;
+  if (isLogoFile(file)) return openLogoFile(file);
   const result = await readFile(file);
   if (!result.ok) return say(ERRORS[result.error]);
   const [first] = result.circuits;
@@ -99,6 +121,7 @@ export const insertFile = async (files: FileList | readonly File[]): Promise<voi
 export const openFiles = async (files: FileList | readonly File[]): Promise<void> => {
   const [file] = [...files];
   if (!file) return;
+  if (isLogoFile(file)) return openLogoFile(file);
   const result = await readFile(file);
   if (!result.ok) return say(ERRORS[result.error]);
   const [first, ...more] = result.circuits;

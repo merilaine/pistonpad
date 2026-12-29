@@ -607,3 +607,30 @@ dialog h3 {
 .outside-links a:hover {
   text-decoration: underline;
 }
+
+.logo-steps {
+  margin: 0;
+  list-style: decimal;
+  padding-left: 22px;
+  display: grid;
+  gap: 6px;
+}
+.logo-note p {
+  margin: 0 0 4px;
+}
+.logo-note ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  max-height: 120px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.logo-note li {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--tint);
+  font-weight: 600;
+}

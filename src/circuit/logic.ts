@@ -34,7 +34,17 @@ export const pinsOf = (block: Pick<LogicBlock, 'type' | 'params'>): readonly Pin
 };
 
 /** Blocks whose number says which terminal, flag or button they are */
-const NUMBERED: Readonly<Partial<Record<BlockType, number>>> = { M: 64, AM: 64, C: 4, F: 4, S: 8 };
+const NUMBERED: Readonly<Partial<Record<BlockType, number>>> = {
+  M: 64,
+  AM: 64,
+  C: 4,
+  F: 4,
+  S: 8,
+  NI: 64,
+  NQ: 64,
+  NAI: 32,
+  NAQ: 16,
+};
 const NAMELESS: readonly BlockType[] = ['LO', 'HI', 'X'];
 
 export const isTerminal = (type: BlockType): boolean => fieldOfLetter(type) !== undefined;
@@ -65,10 +75,13 @@ const rows = (block: Pick<LogicBlock, 'type' | 'params'>): number => {
   return Math.max(def.icon || def.pins.length > 1 ? 4 : 2, pinsOf(block).length + 1);
 };
 
+/** The output stands so many steps below the upper edge */
+export const outRow = (b: Pick<LogicBlock, 'type' | 'params'>): number => Math.floor(rows(b) / 2);
+
 export const blockBox = (b: LogicBlock): Box => ({ x0: b.x, y0: b.y, x1: b.x + BLOCK_W, y1: b.y + rows(b) * STEP });
 
 export const outPlace = (b: LogicBlock): Point | undefined =>
-  blockDef(b.type).out === 'none' ? undefined : { x: b.x + BLOCK_W, y: b.y + Math.floor(rows(b) / 2) * STEP };
+  blockDef(b.type).out === 'none' ? undefined : { x: b.x + BLOCK_W, y: b.y + outRow(b) * STEP };
 
 /** Where the lines come to: two inputs leave a free place between them, one stands in the middle */
 export const pinPlaces = (b: LogicBlock): readonly (PinDef & Point)[] => {
@@ -182,6 +195,19 @@ const REFERRED: readonly BlockType[] = [
   'CTUD',
   'I_TO_F',
   'F_TO_I',
+  'WATCH',
+  'FREQ',
+  'HOURS',
+  'STOPW',
+  // blocks that count a time give it in their own unit
+  'TON',
+  'TOF',
+  'TONOF',
+  'TONR',
+  'WIPE',
+  'TP',
+  'STAIR',
+  'MULTI',
 ];
 export const canReferTo = (program: LogicProgram, block: LogicBlock, param: ParamId, id: string): boolean => {
   const def = blockDef(block.type).params.find((q) => q.id === param);
@@ -223,7 +249,7 @@ export const pastePiece = (
     const id = newId('b');
     ids.set(b.id, id);
     // a copy of I3 or of a button is the same signal, a copy of an output, a flag or a timer is a new one
-    const keeps = ['I', 'AI', 'C', 'F', 'S'].includes(b.type) && b.n <= mostOf(b.type, part as PlacedPart);
+    const keeps = ['I', 'AI', 'C', 'F', 'S', 'NI', 'NAI'].includes(b.type) && b.n <= mostOf(b.type, part as PlacedPart);
     program.blocks.push({ ...(b as Draft<LogicBlock>), id, n: keeps ? b.n : n, x: b.x + by.x, y: b.y + by.y });
   }
   // a value from a block that comes along is taken from its copy

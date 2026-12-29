@@ -1,0 +1,106 @@
+import { tr } from '../catalog/blockKit.ts';
+import type { BlockType, ParamId } from '../catalog/blocks.ts';
+import type { Translated } from '../i18n/lang.ts';
+
+/*
+ * Which block of LOGO!Soft Comfort is which block here. The names of the classes and of their fields were found
+ * by looking into saved programs. The table of classes and inputs was compared with two free projects under the MIT
+ * licence: ivan73/logo-lsc-toolkit and SmailG/plc-programming.
+ */
+
+/** Settings that are read from the file: a field of the block and where it goes */
+interface Settings {
+  readonly times?: Readonly<Record<string, ParamId>>;
+  readonly amounts?: Readonly<Record<string, ParamId>>;
+  readonly counts?: Readonly<Record<string, ParamId>>;
+  /** The block multiplies what it measures and adds something to it */
+  readonly hasScale?: boolean;
+  /** Some settings could not be read, the user has to compare them */
+  readonly isUnsure?: boolean;
+}
+export interface LogoClass extends Settings {
+  readonly type: BlockType;
+}
+
+const T = { times: { fTimer: 'T' } } as const;
+const TWO_TIMES = { times: { fHTimer: 'TH', fLTimer: 'TL' } } as const;
+const LIMITS = { amounts: { fOnTrigger: 'on', fOffTrigger: 'off' }, hasScale: true } as const;
+const UNSURE = { isUnsure: true } as const;
+
+export const LOGO_CLASSES: Readonly<Record<string, LogoClass>> = {
+  InputBlock: { type: 'I' },
+  OutputBlock: { type: 'Q' },
+  MarkerBlock: { type: 'M' },
+  AnalogInputBlock: { type: 'AI' },
+  AnalogOutputBlock: { type: 'AQ' },
+  AnalogMarkerBlock: { type: 'AM' },
+  VirtualOutputBlock: { type: 'X' },
+  HighBlock: { type: 'HI' },
+  LowBlock: { type: 'LO' },
+  KeyInputBlock: { type: 'C' },
+  TDFunctionKeyInputBlock: { type: 'F' },
+  ShiftRegisterInputBlock: { type: 'S', ...UNSURE },
+  NetworkNodeBlock: { type: 'NI' },
+  AnalogNetworkNodeBlock: { type: 'NAI' },
+  SOutputBlock: { type: 'NQ' },
+  SAnalogOutputBlock: { type: 'NAQ' },
+
+  AndBlock: { type: 'AND' },
+  PecAndBlock: { type: 'AND_EDGE' },
+  NandBlock: { type: 'NAND' },
+  PecNandBlock: { type: 'NAND_EDGE' },
+  OrBlock: { type: 'OR' },
+  NorBlock: { type: 'NOR' },
+  XorBlock: { type: 'XOR' },
+  NotBlock: { type: 'NOT' },
+
+  OnDelayBlock: { type: 'TON', ...T },
+  OffDelayBlock: { type: 'TOF', ...T },
+  OnOffDelayBlock: { type: 'TONOF', ...TWO_TIMES },
+  RetentiveOnDelayBlock: { type: 'TONR', ...T },
+  WipingRelayBlock: { type: 'WIPE', ...T },
+  WipingRelayPECBlock: { type: 'TP', times: { fTimer: 'TH', fBreakTimer: 'TL' }, counts: { fCycles: 'N' } },
+  AsymPulseGeneratorBlock: { type: 'CLK', ...TWO_TIMES },
+  RandomBlock: { type: 'RANDOM', ...TWO_TIMES },
+  StairsSwitchBlock: { type: 'STAIR', times: { fTimer: 'T', fTimerToWarning: 'TW', fWarningTimer: 'TWL' } },
+  ComfortSwitchBlock: {
+    type: 'MULTI',
+    times: { fHTimer: 'T', fLTimer: 'TL', fTimerToWarning: 'TW', fWarningTimer: 'TWL' },
+  },
+  ClockBlock: { type: 'WEEK' },
+  YearClockBlock: { type: 'YEAR' },
+  AstronomicalClockBlock: { type: 'ASTRO' },
+  StopWatchBlock: { type: 'STOPW', ...UNSURE },
+
+  CounterBlock: { type: 'CTUD', amounts: { fOn: 'on', fOff: 'off' }, counts: { fStartValue: 'start' } },
+  HoursCounterBlock: { type: 'HOURS', ...UNSURE },
+  TriggerBlock: { type: 'FREQ', ...UNSURE },
+
+  LatchingRelayBlock: { type: 'RS' },
+  PulseRelayBlock: { type: 'TOGGLE' },
+  ShiftRegisterBlock: { type: 'SHIFT', ...UNSURE },
+  MessageBlock: { type: 'TEXT' },
+
+  AnalogTriggerBlock: { type: 'TRIG', ...LIMITS },
+  AnalogComparatorBlock: { type: 'CMP', ...LIMITS },
+  AnalogDeltaTriggerBlock: { type: 'DIFF', hasScale: true, ...UNSURE },
+  AnalogWatchdogBlock: { type: 'WATCH', hasScale: true, ...UNSURE },
+  AmplifierBlock: { type: 'AMP', hasScale: true },
+  PWMBlock: { type: 'PWM', hasScale: true, ...UNSURE },
+  AnalogMuxBlock: { type: 'MUX', ...UNSURE },
+  PIDBlock: { type: 'PI', times: { fIntegralTimer: 'TI' }, amounts: { fSetpoint: 'SP', fManualOutput: 'Mq' } },
+  AnalogMathsBlock: { type: 'MATH', amounts: { fP1: 'V1', fP2: 'V2', fP3: 'V3', fP4: 'V4' } },
+  MathDetectionBlock: { type: 'ERROR', ...UNSURE },
+  AnalogFilterBlock: { type: 'FILTER', ...UNSURE },
+  MaxMinBlock: { type: 'MAXMIN', ...UNSURE },
+  AverageValueBlock: { type: 'AVG', ...UNSURE },
+  RampControlBlock: { type: 'RAMP', ...UNSURE },
+  FloatToIntegerBlock: { type: 'F_TO_I', ...UNSURE },
+  IntegerToFloatBlock: { type: 'I_TO_F', ...UNSURE },
+  SoftkeyBlock: { type: 'SOFTKEY', ...UNSURE },
+};
+
+/** Blocks that PistonPad does not count, with a name for people */
+export const FOREIGN_NAMES: Readonly<Record<string, Translated>> = {
+  DataLogBlock: tr('Data log', 'Журнал данных', 'Andmelogi'),
+};
