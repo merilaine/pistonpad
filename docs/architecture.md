@@ -16,7 +16,7 @@ tests/browser/      tests with a real browser
 examples/           ready circuits, open them with "Open file"
 ```
 
-Folders look only down this list of layers. The linter checks the most important rule: nothing but `ui` knows about the screen.
+Folders look only down this list of layers. The examples in `study` are opened with `files`. The linter checks the most important rule: nothing but `ui` knows about the screen.
 
 ```
 ui  →  study  →  simulation  →  circuit  →  catalog  →  geometry, i18n
@@ -140,7 +140,7 @@ An `.lsc` or `.lld` file is a stream of Java objects. `files/javaStream.ts` turn
 
 The format is not described by Siemens. A setting that is not known for sure stays as usual, and the block is named in the window that opens. Classes that are not in the table become the block `OTHER`. `files/logoLadder.ts` reads where the symbols and lines of a ladder diagram stand. It is only looked at: what works are the blocks.
 
-The way back: `files/javaWriter.ts` writes the objects again, and an unchanged file comes out byte for byte the same. `files/logoSave.ts` compares the program with the file it came from, changes the settings that are different, together with the words under the blocks, and reads the result once more: only what comes back the same counts as written. New blocks, lines, names and places are the work of `files/logoDraw.ts`. A line stands in the file three times: at the input, at the output and as a picture, and the numbers in use have a table of their own. A new block is a copy of an example from `files/logoParts.json`, made by `scripts/logoParts.ts`; `files/javaEdit.ts` copies objects from one stream into another. A program without a file, a ladder diagram with other blocks, and a change inside an own block (UDF) are drawn anew as a block diagram; settings that are not known here still come from the file. Encrypted files, those for LOGO! 8.3 and newer, are only recognised by the length of their head.
+The way back: `files/javaWriter.ts` writes the objects again, and an unchanged file comes out byte for byte the same. `files/logoSave.ts` compares the program with the file it came from, changes the settings that are different, together with the words under the blocks, and reads the result once more: only what comes back the same counts as written. `files/logoWrite.ts` puts one setting into the file, `files/logoMessage.ts` the rows of a message. New blocks, lines, names and places are the work of `files/logoDraw.ts`: `files/logoFit.ts` first makes the program fit LOGO! 8.2, `files/logoDrawing.ts` changes the file itself, `files/logoFigure.ts` knows its pictures and `files/logoNames.ts` its numbers and names. A line stands in the file three times: at the input, at the output and as a picture, and the numbers in use have a table of their own. `files/logoWay.ts` finds a way for each line that LOGO!Soft Comfort does not change by itself: one upright piece to the right, two on the way back. Where there is no room, or the way is long, the line is separated and gets an arrow at each end. A new block is a copy of an example from `files/logoParts.json`, made by `scripts/logoParts.ts`; `files/javaEdit.ts` copies objects from one stream into another. A program without a file, a ladder diagram with other blocks, and a change inside an own block (UDF) are drawn anew as a block diagram; settings that are not known here still come from the file. Encrypted files, those for LOGO! 8.3 and newer, are only recognised by the length of their head.
 
 ## ui
 

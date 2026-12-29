@@ -1,17 +1,10 @@
 import { create } from 'zustand';
+import type { Recording, Track } from '../../circuit/diagram.ts';
 import { type DiagramDrawing, drawDiagram } from '../../circuit/diagram.ts';
 import { sheetAt } from '../../circuit/sheet.ts';
 import { partTitle } from '../../circuit/title.ts';
 import { findProblems, type Problem } from '../../simulation/problems.ts';
-import {
-  motionOf,
-  Recorder,
-  type Recording,
-  SAMPLE_S,
-  signatureOf,
-  stepsOf,
-  type Track,
-} from '../../simulation/record.ts';
+import { motionOf, Recorder, SAMPLE_S, signatureOf, stepsOf } from '../../simulation/record.ts';
 import { Simulation } from '../../simulation/simulation.ts';
 import type { Frame } from '../../simulation/types.ts';
 import { isEmpty, programModule, requestFit, say, showSheet, useEditor } from './editor.ts';

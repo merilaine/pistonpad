@@ -33,7 +33,7 @@ const words = (o: JavaObject, text: string): void => {
 
 const emptied = (stream: readonly Item[]) => {
   const copier: Copier = new Copier(base, (_, field) =>
-    ['fPreviousConnector', 'fReferenceItem', 'fSimulationParameter', 'fCommentFigure', 'fPartnerFigure'].includes(field)
+    ['fPreviousConnector', 'fReferenceItem', 'fSimulationParameter', 'fCommentFigure'].includes(field)
       ? null
       : undefined,
   );
@@ -50,15 +50,38 @@ const emptied = (stream: readonly Item[]) => {
 const parts = new Map<string, JavaObject>();
 let line: JavaObject | undefined;
 let comment: JavaObject | undefined;
+/** Both pieces of a line that is cut, with the arrows at their ends */
+let pieces: JavaObject[] = [];
 for (const stream of streams) {
   const copier = emptied(stream);
   for (const o of stream) {
     const figure = objectOf(o);
     if (!figure) continue;
-    if (figure.name === 'FixedElbowConnection' && !line) {
+    if (
+      figure.name === 'FixedElbowConnection' &&
+      !line &&
+      !['fStart', 'fEnd'].some((e) => /Cut/.test(objectOf(at(figure, e, 'fOwner'))?.name ?? ''))
+    ) {
       const own = emptied(stream);
       for (const end of ['fStart', 'fEnd']) own.known.set(objectOf(at(figure, end, 'fOwner')) as object, null);
       line = own.copy(figure);
+    }
+    if (figure.name === 'InputCutConnectFigure' && pieces.length === 0) {
+      const partner = objectOf(figure.get('fPartnerFigure'));
+      const all = stream.flatMap((l) => (l instanceof JavaObject && l.name === 'FixedElbowConnection' ? [l] : []));
+      const first = all.find((l) => at(l, 'fEnd', 'fOwner') === figure);
+      const second = all.find((l) => at(l, 'fStart', 'fOwner') === partner);
+      if (first && second) {
+        const own = emptied(stream);
+        own.known.set(objectOf(at(first, 'fStart', 'fOwner')) as object, null);
+        own.known.set(objectOf(at(second, 'fEnd', 'fOwner')) as object, null);
+        pieces = [own.copy(first), own.copy(second)];
+        for (const l of pieces)
+          for (const end of ['fStart', 'fEnd']) {
+            const text = objectOf(at(l, end, 'fOwner', 'fCCTextFigure'));
+            if (text) words(text, '');
+          }
+      }
     }
     if (figure.name === 'CommentTextFigure' && !comment) {
       const own = emptied(stream);
@@ -130,7 +153,7 @@ for (const [name, more] of [
   items.set(parameter.name, item);
 }
 
-if (!line || !comment) throw new Error('no line or no comment to copy');
+if (!line || !comment || pieces.length !== 2) throw new Error('no line or no comment to copy');
 
 fill(objectOf(diagram.get('fBlockVector')), []);
 for (const list of elementsOf(diagram.get('fBlockResource')))
@@ -142,7 +165,7 @@ objectOf(drawing.get('fOptionProperties'))?.set('fLanguage', 'language.en_US');
 diagram.get('fDrawingProperties') instanceof JavaObject &&
   (diagram.get('fDrawingProperties') as JavaObject).set('fCreator', '');
 
-const bytes = writeJavaStream([head as Item, drawing, line, comment, ...parts.values(), ...items.values()]);
+const bytes = writeJavaStream([head as Item, drawing, line, comment, ...pieces, ...parts.values(), ...items.values()]);
 const small = deflateRawSync(bytes, { level: 9 });
 writeFileSync(
   new URL('../src/files/logoParts.json', import.meta.url),

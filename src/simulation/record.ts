@@ -1,3 +1,4 @@
+import type { Recording, Step, TrackKind } from '../circuit/diagram.ts';
 import { isCoilOfValve, isCylinder, isSensor } from '../circuit/links.ts';
 import { valveOf } from '../circuit/parts.ts';
 import type { PlacedPart } from '../circuit/types.ts';
@@ -13,23 +14,6 @@ import type { PartState } from './types.ts';
 export const SAMPLE_S = 0.02;
 /** Older points are forgotten, so that a circuit can run for hours */
 const MOST_POINTS = 6000;
-
-export type TrackKind = 'path' | 'valve' | 'speed' | 'switch';
-
-export interface Track {
-  readonly id: string;
-  readonly name: string;
-  readonly kind: TrackKind;
-  readonly times: readonly number[];
-  /** Path: 0…1 of the stroke. Valve: 1 is the left position, 0 the right one. Speed: −1…1 of the synchronous speed. Switch: 0 or 1 */
-  readonly values: readonly number[];
-}
-
-export interface Recording {
-  readonly tracks: readonly Track[];
-  readonly startS: number;
-  readonly endS: number;
-}
 
 interface Source {
   readonly part: PlacedPart;
@@ -131,11 +115,6 @@ export class Recorder {
 
 /** Moments closer together than this belong to one step, seconds */
 const TOGETHER_S = 0.08;
-
-export interface Step {
-  readonly fromS: number;
-  readonly toS: number;
-}
 
 /** Pieces of time in which cylinders move. A new step begins when a cylinder starts or stops */
 export const stepsOf = (recording: Recording): Step[] => {

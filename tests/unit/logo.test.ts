@@ -9,7 +9,8 @@ import { JavaObject, readJavaStream } from '../../src/files/javaStream.ts';
 import { writeJavaStream } from '../../src/files/javaWriter.ts';
 import { type LogoResult, readLogo } from '../../src/files/logo.ts';
 import PACKED from '../../src/files/logoParts.json';
-import { timeWords, writeLogo } from '../../src/files/logoSave.ts';
+import { writeLogo } from '../../src/files/logoSave.ts';
+import { timeWords } from '../../src/files/logoWrite.ts';
 import { readText, writeCircuit } from '../../src/files/pstn.ts';
 import { logicKey } from '../../src/simulation/logic.ts';
 import { findProblems } from '../../src/simulation/problems.ts';
@@ -371,6 +372,20 @@ describe('a program from LOGO!Soft Comfort', () => {
     expect(two.saved).toMatchObject({ isNew: false, added: ['B2'], removed: ['I2'], drawn: [], missed: [] });
     expect(two.again.lines.toSorted()).toEqual(['AND1 TON2.Trg', 'I1 AND1.1', 'TON2 Q1.1']);
     expect(two.again.block('B2')).toMatchObject({ note: 'Pump', params: { T: 90 }, units: { T: 'min' } });
+    // an output far away is joined by two arrows, and the line is the same
+    const far = { ...at, id: 'far', type: 'Q', n: 2, x: 800, y: 900 } as const;
+    const wire = { id: 'z', from: two.again.block('B2').id, to: 'far', pin: '1' };
+    const three = made(
+      { ...two.again.program, blocks: [...two.again.program.blocks, far], wires: [...two.again.program.wires, wire] },
+      two.saved.bytes,
+    );
+    expect(three.saved).toMatchObject({ isNew: false, added: ['Q2'], drawn: [] });
+    expect(three.again.lines).toContain('TON2 Q2.1');
+    const names = readJavaStream(three.saved.bytes).flatMap((o) => (o instanceof JavaObject ? [o.name] : []));
+    expect(names.filter((n) => /CutConnect/.test(n)).toSorted()).toEqual([
+      'InputCutConnectFigure',
+      'OutputCutConnectFigure',
+    ]);
     // the same program again changes nothing
     expect(made(two.again.program, two.saved.bytes).saved.bytes).toEqual(two.saved.bytes);
   });

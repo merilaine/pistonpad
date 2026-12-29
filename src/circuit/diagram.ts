@@ -1,7 +1,29 @@
 import type { Lang } from '../i18n/lang.ts';
-import type { Recording, Step, TrackKind } from '../simulation/record.ts';
 import { formatNumber } from './labels.ts';
 import { type DrawItem, FAINT, INK, text, thin } from './shapes.ts';
+
+/** What a part did: a line through points, straight between two of them */
+export type TrackKind = 'path' | 'valve' | 'speed' | 'switch';
+
+export interface Track {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: TrackKind;
+  readonly times: readonly number[];
+  /** Path: 0…1 of the stroke. Valve: 1 is the left position, 0 the right one. Speed: −1…1 of the synchronous speed. Switch: 0 or 1 */
+  readonly values: readonly number[];
+}
+
+export interface Recording {
+  readonly tracks: readonly Track[];
+  readonly startS: number;
+  readonly endS: number;
+}
+
+export interface Step {
+  readonly fromS: number;
+  readonly toS: number;
+}
 
 /** Displacement-step diagram, or the same over time. Everything in millimetres, the upper left corner is 0, 0 */
 
