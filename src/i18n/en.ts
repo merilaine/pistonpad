@@ -731,12 +731,16 @@ export const en = {
   logoOpened: 'Own blocks (UDF) were opened, the blocks inside them now stand in the program:',
   saveLogo: 'Save as a LOGO! program…',
   saveLogoTitle: 'Save for LOGO!Soft Comfort',
-  saveLogoNone:
-    'This program did not come from a LOGO! file, so there is no file to put it into. Open an .lsc or .lld file first: “File”, “Open a LOGO! program”. A program that was opened before version 1.5 has to be opened once more.',
-  saveLogoWritten: 'These settings will be new in the file. Blocks and lines stay as they were:',
-  saveLogoSame: 'No setting has changed: the file will be the same as before.',
+  saveLogoNone: 'There is no program of a logic module to save, or its LOGO! file cannot be read.',
+  saveLogoWritten: 'These settings are new in the file:',
+  saveLogoSame: 'Nothing has changed: the file will be the same as before.',
+  saveLogoRemoved: 'Taken away:',
+  saveLogoChanged: 'Other lines, places or texts:',
+  saveLogoAdded: 'New blocks in the file:',
+  saveLogoNew:
+    'The program is drawn anew as a block diagram (.lsc). LOGO!Soft Comfort can turn it into a ladder diagram.',
   saveLogoMissed: 'These settings cannot be put into the file. Change them by hand in LOGO!Soft Comfort:',
-  saveLogoDrawn: 'Blocks, lines and texts that you changed in PistonPad are not in the file. It is about:',
+  saveLogoDrawn: 'These blocks are not in the file, or not as they are here. Look at them in LOGO!Soft Comfort:',
   saveLogoCheck:
     'Before the program goes into a real LOGO!, open the file in LOGO!Soft Comfort, compare it and run the simulation there (F3). Your first file stays as it is.',
   saveLogoDo: 'Save the file',

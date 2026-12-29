@@ -7,6 +7,7 @@ import {
   IS_SERIALIZABLE,
   type Item,
   isInfo,
+  isPlain,
   JavaObject,
   JavaStreamError,
   JavaText,
@@ -90,7 +91,6 @@ export const writeJavaStream = (objects: readonly Item[]): Uint8Array => {
         throw new JavaStreamError(`unknown type ${type}`);
     }
   };
-  const isPlain = (type: string): boolean => type !== 'L' && type !== '[';
   const keep = (o: object): void => {
     known.set(o, known.size);
   };

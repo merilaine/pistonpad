@@ -136,6 +136,11 @@ const readAstro = (own: JavaObject | undefined): { params: Params; isUnsure: boo
   };
 };
 
+/** What can be chosen for the filter, in the order of the choice here */
+export const SAMPLES = [8, 16, 32, 64, 128, 256];
+/** 10 ms, seconds, minutes, hours and days, by the number of the time base */
+export const BASE_SECONDS = [0.01, 1, 60, 3600, 86_400];
+
 // ---- numbers ------------------------------------------------------------------------
 /** Which sign is counted first, second and last → the way the brackets stand */
 const ORDERS: Readonly<Record<string, number>> = { '012': 0, '021': 1, '120': 3, '102': 2, '201': 1, '210': 4 };
@@ -183,10 +188,57 @@ const special = (type: BlockType, own: readonly JavaObject[]): { params: Params;
     }
     case 'PI':
       return readPi(having('fLoopGain'));
+    case 'DIFF': {
+      const delta = numberOf(having('fDelta')?.get('fDelta')) ?? 0;
+      // only files with 0 have been seen
+      return { params: { delta }, isUnsure: delta !== 0 };
+    }
+    case 'FILTER': {
+      const Sn = SAMPLES.indexOf(numberOf(having('fSampleNumber')?.get('fSampleNumber')) ?? 0);
+      return { params: Sn < 0 ? {} : { Sn }, isUnsure: Sn < 0 };
+    }
+    case 'MAXMIN':
+      return { params: { erase: having('fResetMaxMin')?.get('fResetMaxMin') === true ? 1 : 0 }, isUnsure: false };
+    case 'AVG': {
+      const own = having('samplingTime');
+      const [size, unit] = ['fTime', 'fTimeBaseKey'].map((f) => numberOf(at(own, 'samplingTime', f)) ?? 0);
+      const Sn = numberOf(at(own, 'sampleNumber', 'currentValue')) ?? 0;
+      const T = (size ?? 0) * (BASE_SECONDS[unit ?? 0] ?? 0);
+      return { params: { ...(T ? { T } : {}), ...(Sn ? { Sn } : {}) }, isUnsure: !T || !Sn };
+    }
+    case 'SOFTKEY': {
+      const own = having('fSwitchState');
+      const isSwitch = own?.get('fMode') === true;
+      // a file with a button has not been seen yet
+      return {
+        params: { way: isSwitch ? 1 : 0, start: own?.get('fSwitchState') === true ? 1 : 0 },
+        isUnsure: !isSwitch,
+      };
+    }
+    case 'SHIFT': {
+      const own = having('fOutputBit');
+      const [reg, bit] = [numberOf(own?.get('fIndex')), numberOf(own?.get('fOutputBit'))];
+      return { params: { reg: (reg ?? 0) + 1, bit: (bit ?? 0) + 1 }, isUnsure: reg === undefined };
+    }
+    case 'ERROR': {
+      const own = having('fDetectOverflow');
+      const [zero, over] = [own?.get('fDetectZeroDivision') === true, own?.get('fDetectOverflow') === true];
+      return {
+        params: { mode: zero && over ? 2 : over ? 1 : 0, erase: own?.get('fAutoResetMode') === true ? 1 : 0 },
+        // how the block MATH is named there is not known yet
+        isUnsure: own?.get('fReferencedBlockNumber') !== -1 || !(zero || over),
+      };
+    }
     default:
       return undefined;
   }
 };
+
+/** The settings of a block. Those of the pulse width lie in an object inside them */
+export const parametersOf = (block: JavaObject | undefined): JavaObject[] =>
+  listOf(block?.get('fInConnectors'))
+    .flatMap((c) => objectOf(c.get('fParameter')) ?? [])
+    .flatMap((p) => [p, objectOf(p.get('fPeriodTimeParameter')) ?? []].flat());
 
 /** The object that keeps the number of a setting */
 export const amountHolder = (holder: JavaObject | undefined): JavaObject | undefined =>

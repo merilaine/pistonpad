@@ -99,7 +99,8 @@ At school and at work a circuit is first drawn, then built, and only then does i
 
 - **Open a program made in LOGO!Soft Comfort:** **File → Open a LOGO! program** reads an `.lsc` file for LOGO! 8.1 and 8.2: blocks, lines, times, thresholds, comments and message texts. Own blocks (UDF) are opened
 - **Ladder diagrams (LAD)** from an `.lld` file look as in LOGO!Soft Comfort: contacts, coils and branches at the same places. While the program runs, the current is green where it flows. A switch shows the same program as blocks
-- **Back to LOGO!:** times, thresholds and other settings you have changed go back into your file with **File → Save as a LOGO! program**. Blocks and lines in the file stay as they were. A window lists what changes, and what has to be set by hand. Open the file in LOGO!Soft Comfort and simulate it there before it goes into a real device
+- **Back to LOGO!:** **File → Save as a LOGO! program** puts your changes into the file: settings, new blocks and lines, names, comments and messages. What you did not touch stays as it was. A window lists what is new, and what has to be done by hand. Open the file in LOGO!Soft Comfort and simulate it there before it goes into a real device
+- **Programs drawn here become LOGO! files too.** They are block diagrams (`.lsc`), and so is a ladder diagram whose blocks were changed. AND and OR with more than four inputs are split into two blocks
 - **Try it out at once:** the program comes with a module that has a switch at every input and a lamp at every output, named as in your program
 - The program tells what it could not read. A block it does not count, a data log for example, is grey, and a click switches its output by hand
 - Files for LOGO! 8.3 and newer are encrypted by LOGO!Soft Comfort. Choose the device type **LOGO! 8.1 & 8.2** there and save a copy, then it opens
@@ -179,4 +180,4 @@ A wrong symbol, a wrong Estonian word or a circuit that behaves differently from
 
 The symbols are drawn for this project. PistonPad is not connected with Festo or Siemens; FluidSIM and LOGO! are trademarks of their owners.
 
-The names of the blocks inside `.lsc` files were compared with two free projects, [logo-lsc-toolkit](https://github.com/ivan73/logo-lsc-toolkit) and [plc-programming](https://github.com/SmailG/plc-programming), both under the MIT licence. What the first one found out about times, texts and the ladder diagram helped to write the files back.
+The names of the blocks inside `.lsc` files were compared with two free projects, [logo-lsc-toolkit](https://github.com/ivan73/logo-lsc-toolkit) and [plc-programming](https://github.com/SmailG/plc-programming), both under the MIT licence. What the first one found out about lines, times, texts and the ladder diagram helped to write the files back, and most of the example blocks for new blocks come from it.

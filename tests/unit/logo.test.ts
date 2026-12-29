@@ -1,3 +1,4 @@
+import { inflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { ladderOf, powered } from '../../src/circuit/ladder.ts';
 import { blockBox, nameOfBlock, outPlace } from '../../src/circuit/logic.ts';
@@ -7,6 +8,7 @@ import type { LogicBlock, LogicProgram } from '../../src/circuit/types.ts';
 import { JavaObject, readJavaStream } from '../../src/files/javaStream.ts';
 import { writeJavaStream } from '../../src/files/javaWriter.ts';
 import { type LogoResult, readLogo } from '../../src/files/logo.ts';
+import PACKED from '../../src/files/logoParts.json';
 import { timeWords, writeLogo } from '../../src/files/logoSave.ts';
 import { readText, writeCircuit } from '../../src/files/pstn.ts';
 import { logicKey } from '../../src/simulation/logic.ts';
@@ -14,6 +16,8 @@ import { findProblems } from '../../src/simulation/problems.ts';
 import { Simulation } from '../../src/simulation/simulation.ts';
 import { javaFile, type Made, made, type Value } from './javaFile.ts';
 import { amount, holding, ladder, OPEN, ownBlock, Program, signals, time } from './logoFile.ts';
+
+const PARTS = new Uint8Array(inflateRawSync(Buffer.from(PACKED.data, 'base64')));
 
 const opened = (result: LogoResult) => {
   if (!result.ok) throw new Error(result.problem);
@@ -293,14 +297,14 @@ describe('a program from LOGO!Soft Comfort', () => {
     const { program } = opened(readLogo(bytes, 'x', 'en'));
     const change = (type: string, params: object) => (b: LogicBlock) =>
       b.type === type ? { ...b, params: { ...b.params, ...params } } : b;
-    expect(writeLogo(bytes, program)).toMatchObject({ bytes, written: [], missed: [], drawn: [] });
+    expect(writeLogo(bytes, program, PARTS)).toMatchObject({ bytes, written: [], missed: [], drawn: [] });
     const now = {
       ...program,
       blocks: program.blocks
         .map(change('TRIG', { on: 640, A: 2 }))
         .map(change('WEEK', { from1: 455, days1: 33, pulse: 1 })),
     };
-    const saved = writeLogo(bytes, now);
+    const saved = writeLogo(bytes, now, PARTS);
     if (!saved) throw new Error('not saved');
     expect(saved.written.map((c) => `${c.block}.${c.param} ${c.from}>${c.to}`)).toEqual([
       'B1.on 600>640',
@@ -312,13 +316,63 @@ describe('a program from LOGO!Soft Comfort', () => {
     const again = opened(readLogo(saved.bytes, 'x', 'en'));
     expect(again.block('B1').params).toMatchObject({ on: 640, off: 500, A: 2 });
     expect(again.block('B2').params).toMatchObject({ days1: 33, from1: 455, to1: 960 });
-    // lines that were drawn here are not in the file, and that is said
-    expect(writeLogo(bytes, { ...program, wires: program.wires.slice(1) })?.drawn).toEqual(['B1']);
     expect([
       timeWords(5000, 'HighResolutionSeconds'),
       timeWords(150_000, 'Minutes'),
       timeWords(120_000, 'HighResolutionSeconds'),
     ]).toEqual(['05:00s', '02:30m', undefined]);
+  });
+
+  it('draws new blocks and lines into a file, and takes others away', () => {
+    const made = (p: LogicProgram, original?: Uint8Array) => {
+      const saved = writeLogo(original, p, PARTS);
+      if (!saved) throw new Error('not saved');
+      return { saved, again: opened(readLogo(saved.bytes, 'x', 'en')) };
+    };
+    const at = { x: 20, y: 20 };
+    const first: LogicProgram = {
+      sheet: opened(readLogo(ladder(), 'x', 'en')).program.sheet,
+      blocks: [
+        { ...at, id: 'a', type: 'I', n: 1 },
+        { ...at, id: 'b', type: 'I', n: 2, y: 60, comment: { text: 'Stop' } },
+        { ...at, id: 'c', type: 'AND', n: 1, x: 60, not: ['2'] },
+        { ...at, id: 'd', type: 'Q', n: 1, x: 100 },
+      ],
+      wires: [
+        { id: '1', from: 'a', to: 'c', pin: '1' },
+        { id: '2', from: 'b', to: 'c', pin: '2' },
+        { id: '3', from: 'c', to: 'd', pin: '1' },
+      ],
+    };
+    // a program that was drawn here
+    const one = made(first);
+    expect(one.saved).toMatchObject({ isNew: true, drawn: [], missed: [] });
+    expect(one.again.lines.toSorted()).toEqual(['AND1 Q1.1', 'I1 AND1.1', 'I2 AND1.2']);
+    expect(one.again.block('B1').not).toEqual(['2']);
+    expect(one.again.block('I2').comment?.text).toBe('Stop');
+    // a timer comes between the two, and the second button goes
+    const { program } = one.again;
+    const id = (name: string): string => one.again.block(name).id;
+    const two = made(
+      {
+        ...program,
+        blocks: [
+          ...program.blocks.filter((b) => b.id !== id('I2')).map((b) => (b.not ? { ...b, not: [] } : b)),
+          { ...at, id: 'new', type: 'TON', n: 2, x: 80, y: 40, note: 'Pump', params: { T: 90 }, units: { T: 'min' } },
+        ],
+        wires: [
+          ...program.wires.filter((w) => w.from === id('I1')),
+          { id: 'x', from: id('B1'), to: 'new', pin: 'Trg' },
+          { id: 'y', from: 'new', to: id('Q1'), pin: '1' },
+        ],
+      },
+      one.saved.bytes,
+    );
+    expect(two.saved).toMatchObject({ isNew: false, added: ['B2'], removed: ['I2'], drawn: [], missed: [] });
+    expect(two.again.lines.toSorted()).toEqual(['AND1 TON2.Trg', 'I1 AND1.1', 'TON2 Q1.1']);
+    expect(two.again.block('B2')).toMatchObject({ note: 'Pump', params: { T: 90 }, units: { T: 'min' } });
+    // the same program again changes nothing
+    expect(made(two.again.program, two.saved.bytes).saved.bytes).toEqual(two.saved.bytes);
   });
 
   it('says what it does not count, and leaves the output to the hand', () => {

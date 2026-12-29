@@ -1,16 +1,19 @@
 import { blockDef, type ParamId } from '../catalog/blocks.ts';
 import { nameOfBlock, paramOf } from '../circuit/logic.ts';
 import type { LogicBlock, LogicProgram, TimeUnit } from '../circuit/types.ts';
-import { type JavaObject, readJavaStream, setNumbers } from './javaStream.ts';
+import { allItems, Copier, put } from './javaEdit.ts';
+import { type Item, JavaObject, type JavaValue, readJavaStream, setNumbers } from './javaStream.ts';
 import { at, listOf, numberOf, objectOf, wordsOf } from './javaValues.ts';
 import { writeJavaStream } from './javaWriter.ts';
 import { programFrom } from './logo.ts';
 import { LOGO_CLASSES, type LogoClass } from './logoBlocks.ts';
-import { amountHolder } from './logoSettings.ts';
+import { countRegisters, drawProgram, fitted, isDrawnOver, writeMessage } from './logoDraw.ts';
+import { amountHolder, BASE_SECONDS, parametersOf, SAMPLES } from './logoSettings.ts';
 
 /*
- * Puts changed settings back into the file they came from. Blocks, lines, comments and places stay as they were, byte
- * for byte. What cannot be written for sure is not written, and the user is told which settings these are.
+ * Makes a file for LOGO!Soft Comfort. Settings go back into the file they came from, new blocks and lines are drawn into
+ * it (logoDraw.ts), and what was not changed stays byte for byte. What cannot be written for sure is not written, and the
+ * user is told what it is.
  */
 
 /** One setting that is different now */
@@ -25,8 +28,14 @@ export interface LogoSaved {
   readonly written: readonly LogoChange[];
   /** Has to be set by hand in LOGO!Soft Comfort */
   readonly missed: readonly LogoChange[];
-  /** Blocks that were added, taken away, or have other lines, texts or names now: the file does not know about it */
+  /** Blocks that are new in the file, that are gone, and that have other lines, texts or names */
+  readonly added: readonly string[];
+  readonly removed: readonly string[];
+  readonly changed: readonly string[];
+  /** Blocks whose lines, texts or names are not in the file as they are here */
   readonly drawn: readonly string[];
+  /** The program was drawn anew as a block diagram: a new one, or a ladder diagram with other blocks */
+  readonly isNew: boolean;
 }
 
 // ---- times --------------------------------------------------------------------------
@@ -91,6 +100,13 @@ const LABELS: Readonly<Partial<Record<ParamId, string>>> = {
   V2: 'V2',
   V3: 'V3',
   V4: 'V4',
+  above: 'Threshold 1',
+  below: 'Threshold 2',
+  mode: 'Mode',
+  min: 'RangeMin',
+  max: 'RangeMax',
+  address: 'VM',
+  Res: 'Res',
 };
 /** 1 → "1.0", 0.55 → "0.55" */
 const decimal = (n: number): string => (Number.isInteger(n) ? `${n}.0` : String(n));
@@ -155,6 +171,7 @@ const TWINS: Readonly<Record<string, Readonly<Partial<Record<ParamId, readonly s
   TRIG: { on: ['fTrigger'], off: ['fLowTrigger'] },
   CMP: { on: ['fOn', 'fTrigger'], off: ['fOff'] },
   CTUD: { start: ['fCount'] },
+  DIFF: { on: ['fTrigger'] },
 };
 
 const writeScale = (p: Place): boolean => {
@@ -321,7 +338,9 @@ const write = (p: Place, id: ParamId): boolean => {
     for (const twin of TWINS[type]?.[id] ?? []) if (own?.get(twin) === old) own.set(twin, value);
     const point = numberOf(own?.get('fDecimalPlace')) ?? 0;
     const label = LABELS[id];
-    if (label) relabel(words, label, point > 0 && id !== 'Mq' ? (value / 10 ** point).toFixed(point) : String(value));
+    const shown =
+      id === 'Res' ? value.toFixed(3) : point > 0 && id !== 'Mq' ? (value / 10 ** point).toFixed(point) : String(value);
+    if (label) relabel(words, label, shown);
     return true;
   }
   const countField = fieldOf(known.counts, id);
@@ -378,6 +397,51 @@ const write = (p: Place, id: ParamId): boolean => {
       if (id !== 'way') return false;
       words.text = words.text.replace(/^(RS|SR)$/m, value === 1 ? 'SR' : 'RS');
       return having(p, 'fPreference')?.set('fPreference', value === 1 ? 'SR' : 'RS') ?? false;
+    case 'FILTER': {
+      const samples = SAMPLES[value];
+      if (samples === undefined) return false;
+      relabel(words, 'SN', String(samples));
+      return having(p, 'fSampleNumber')?.set('fSampleNumber', samples) ?? false;
+    }
+    case 'MAXMIN':
+      if (id !== 'erase') return false;
+      relabel(words, 'ResetMaxMin', String(value === 1));
+      return having(p, 'fResetMaxMin')?.set('fResetMaxMin', value === 1) ?? false;
+    case 'AVG': {
+      const own = having(p, 'samplingTime');
+      if (id === 'Sn') {
+        relabel(words, 'SN', String(value));
+        return objectOf(own?.get('sampleNumber'))?.set('currentValue', value) ?? false;
+      }
+      // the greatest unit in which the time is a whole number
+      const unit = [4, 3, 2, 1].find((u) => value >= (BASE_SECONDS[u] ?? 0) && value % (BASE_SECONDS[u] ?? 1) === 0);
+      const base = objectOf(own?.get('samplingTime'));
+      if (id !== 'T' || !unit || !base) return false;
+      const size = value / (BASE_SECONDS[unit] ?? 1);
+      relabel(words, 'ST', `${size}${'?smhd'[unit]}`);
+      return base.set('fTime', size) && base.set('fTimeBaseKey', unit);
+    }
+    case 'SOFTKEY':
+      if (id !== 'start') return false;
+      relabel(words, 'Switch', value === 1 ? 'on' : 'off');
+      return having(p, 'fSwitchState')?.set('fSwitchState', value === 1) ?? false;
+    case 'SHIFT': {
+      const [reg, bit] = [paramOf(block, 'reg'), paramOf(block, 'bit')];
+      const own = having(p, 'fOutputBit');
+      relabel(words, 'Q', `S${reg}.${bit}`);
+      return (own?.set('fIndex', reg - 1) && own.set('fOutputBit', bit - 1)) ?? false;
+    }
+    case 'ERROR': {
+      const own = having(p, 'fDetectOverflow');
+      if (id === 'mode') {
+        relabel(words, 'Zero div', value === 1 ? 'N' : 'Y');
+        relabel(words, 'Overflow', value === 0 ? 'N' : 'Y');
+        return (own?.set('fDetectZeroDivision', value !== 1) && own.set('fDetectOverflow', value !== 0)) ?? false;
+      }
+      if (id !== 'erase') return false;
+      relabel(words, 'Auto Rst', value === 1 ? 'Y' : 'N');
+      return own?.set('fAutoResetMode', value === 1) ?? false;
+    }
     case 'TEXT':
       if (id !== 'ack') return false;
       words.text = words.text.replace(/^Quit = o\w+$/m, `Quit = ${value === 1 ? 'on' : 'off'}`);
@@ -387,15 +451,172 @@ const write = (p: Place, id: ParamId): boolean => {
   }
 };
 
-/** Which settings of a block are different */
-const changesOf = (now: LogicBlock, before: LogicBlock): LogoChange[] =>
+/**
+ * Lets a setting take its value from another block, or from none any more. How a value is reached stands in the file as an
+ * item of its own, so an example of one is needed.
+ */
+const writeReference = (
+  p: Place,
+  id: ParamId,
+  from: JavaObject | undefined,
+  file: readonly Item[],
+  examples: readonly Item[],
+): boolean => {
+  const field = fieldOf(p.known.amounts, id);
+  const holder = field ? objectOf(having(p, field)?.get(field)) : undefined;
+  const label = LABELS[id];
+  if (!holder?.fields.has('fReferenceItem') || !label) return false;
+  if (!from) {
+    relabel(p.words, label, String(paramOf(p.block, id)));
+    return put(holder, 'fReferenceItem', null);
+  }
+  const values = listOf(from.get('fInConnectors')).flatMap((c) => objectOf(c.get('fParameter')) ?? [])[0];
+  const isFor = (o: object): o is JavaObject =>
+    o instanceof JavaObject && o.name === 'ParameterItem' && objectOf(o.get('fParameterClass'))?.name === values?.name;
+  const example = [file, examples].flatMap((all) => [...allItems(all)].filter(isFor))[0];
+  if (!values || !example) return false;
+  const copier = new Copier(file);
+  const old = example.get('fParameter');
+  if (old instanceof JavaObject) copier.known.set(old, values);
+  const item = copier.copy(example);
+  put(item, 'fParameter', values);
+  relabel(
+    p.words,
+    label,
+    `${wordsOf(from.get('fBlockNumberPrefix')) || 'B'}${numberOf(from.get('fBlockNumber')) ?? ''}`,
+  );
+  return put(holder, 'fReferenceItem', item);
+};
+
+/** Which settings of a block are different. "same" says whether two of them take their value from the same block */
+const changesOf = (now: LogicBlock, before: LogicBlock, same: (id: ParamId) => boolean): LogoChange[] =>
   blockDef(now.type)
     .params.filter((d) => d.id !== 'pins')
     .flatMap(({ id }) => {
       const [from, to] = [paramOf(before, id), paramOf(now, id)];
-      const isSame = Math.abs(from - to) < 1e-9 && (now.refs?.[id] ?? '') === (before.refs?.[id] ?? '');
+      // the number behind a value of another block does not matter
+      const isSame = same(id) && (Math.abs(from - to) < 1e-9 || now.refs?.[id] !== undefined);
       return isSame ? [] : [{ block: nameOfBlock(now), param: id, from, to }];
     });
+
+/** What the blocks with one name have in common: lines, turned inputs, texts */
+const signatures = (p: LogicProgram): Map<string, string> => {
+  const names = new Map(p.blocks.map((b) => [b.id, nameOfBlock(b) || b.type]));
+  const out = new Map<string, string[]>();
+  const add = (id: string, word: string): void => {
+    const name = names.get(id) ?? '';
+    out.set(name, [...(out.get(name) ?? []), word]);
+  };
+  for (const b of p.blocks) {
+    add(b.id, `type ${b.type}`);
+    for (const pin of b.not ?? []) add(b.id, `not ${pin}`);
+    for (const [kind, text] of Object.entries({ text: b.text, note: b.note, comment: b.comment?.text }))
+      if (text?.trim()) add(b.id, `${kind} ${text.trim()}`);
+  }
+  for (const w of p.wires) add(w.to, `${w.pin}<${names.get(w.from)}`);
+  return new Map([...out].map(([name, all]) => [name, [...new Set(all)].toSorted().join('\n')]));
+};
+
+const titleOf = (b: LogicBlock): string => nameOfBlock(b) || blockDef(b.type).code;
+
+/**
+ * The program as a file for LOGO!Soft Comfort. "original" is the file it came from, "parts" holds examples of all blocks
+ * (logoParts.json). Undefined when the file is not the one it came from.
+ */
+export const writeLogo = (
+  original: Uint8Array | undefined,
+  wanted: LogicProgram,
+  parts: Uint8Array,
+): LogoSaved | undefined => {
+  const first = original && readJavaStream(original);
+  const old = first && programFrom(first, 'en');
+  if (typeof old === 'string') return undefined;
+  const examples = readJavaStream(parts);
+  const isDrawn = isDrawnOver(old, wanted);
+  const program = isDrawn ? fitted(wanted) : wanted;
+  const drawing = isDrawn ? drawProgram(first, old, program, examples) : undefined;
+  const stream = drawing?.stream ?? first;
+  if (!stream) return undefined;
+  const base = drawing ? programFrom(stream as JavaValue[], 'en') : old;
+  if (!base || typeof base === 'string') return undefined;
+  const sources = drawing?.sources ?? base.sources;
+  const idThere = new Map([...base.sources].map(([id, o]) => [o, id]));
+  /** The same block in the file */
+  const there = (id: string | undefined): string | undefined => idThere.get(sources.get(id ?? '') as JavaObject);
+  const before = new Map(base.program.blocks.map((b) => [b.id, b]));
+  const figures = new Map(
+    base.figures.flatMap((f) => (f.name === 'BlockFigure' ? [[f.get('fBlock'), f] as const] : [])),
+  );
+  const oldIds = new Map(old?.program.blocks.map((b) => [b.id, b]));
+  const written: { readonly change: LogoChange; readonly id: string }[] = [];
+  const done = new Set<JavaObject>();
+  for (const b of program.blocks) {
+    const source = sources.get(b.id);
+    const was = before.get(there(b.id) ?? '');
+    if (!source || !was || done.has(source)) continue;
+    done.add(source);
+    if (b.type === 'TEXT' && (b.text ?? '') !== (was.text ?? '')) writeMessage(source, b.text ?? '', was.text ?? '');
+    const isSame = (id: ParamId): boolean => there(b.refs?.[id]) === was.refs?.[id];
+    const changes = changesOf(b, was, isSame);
+    const known = LOGO_CLASSES[source.name];
+    if (changes.length === 0) continue;
+    written.push(...changes.map((change) => ({ change, id: b.id })));
+    if (!known) continue;
+    const place: Place = {
+      known,
+      settings: parametersOf(source),
+      block: b,
+      before: was,
+      words: wordsUnder(figures.get(source)),
+    };
+    const oldFormula = b.type === 'MATH' ? formulaOf(place, was) : '';
+    for (const { param } of changes) {
+      const from = b.refs?.[param];
+      if (!from) write(place, param);
+      if (!isSame(param)) writeReference(place, param, from ? sources.get(from) : undefined, stream, examples);
+    }
+    if (oldFormula) place.words.text = place.words.text.replace(oldFormula, formulaOf(place, b));
+    putWords(place.words);
+  }
+
+  if (drawing || written.some((w) => w.change.param === 'reg'))
+    countRegisters(objectOf(at(objectOf(stream.at(-1) as JavaValue), 'fWiringDiagram')));
+  const bytes = writeJavaStream(stream);
+  // the proof: opened again, the file has to give the same program
+  const again = programFrom(readJavaStream(bytes), 'en');
+  const back = new Map(typeof again === 'string' ? [] : again.program.blocks.map((b) => [b.id, b]));
+  const now = new Map(program.blocks.map((b) => [b.id, b]));
+  const isThere = ({ change, id }: (typeof written)[number]): boolean => {
+    const [here, b] = [now.get(id), back.get(there(id) ?? '')];
+    const from = here?.refs?.[change.param];
+    if (!b || there(from) !== b.refs?.[change.param]) return false;
+    return from !== undefined || Math.abs(paramOf(b, change.param) - change.to) < 1e-9;
+  };
+  const [want, got] = [program, typeof again === 'string' ? undefined : again.program].map((p) => p && signatures(p));
+  const different = drawing
+    ? [...new Set([...(want?.keys() ?? []), ...(got?.keys() ?? [])])].filter((n) => want?.get(n) !== got?.get(n))
+    : [];
+  const isNewBlock = (b: LogicBlock | undefined): boolean => b !== undefined && oldIds.get(b.id)?.type !== b.type;
+  const added = program.blocks.filter(isNewBlock);
+  const touched = original
+    ? program.blocks.filter((b) => {
+        const was = oldIds.get(b.id);
+        return was && old && !isNewBlock(b) && linesOf(program, b) !== linesOf(old.program, was);
+      })
+    : [];
+  const unique = (list: readonly string[]): string[] => [...new Set(list)].filter((n) => !different.includes(n));
+  return {
+    bytes,
+    // the settings of a new block are not listed one by one
+    written: written.filter((w) => isThere(w) && !isNewBlock(now.get(w.id))).map((w) => w.change),
+    missed: written.filter((w) => !isThere(w) && sources.has(w.id)).map((w) => w.change),
+    added: unique(added.map(titleOf)),
+    removed: [...oldIds.values()].filter((b) => now.get(b.id)?.type !== b.type).map(titleOf),
+    changed: unique(touched.map(titleOf)),
+    drawn: different,
+    isNew: drawing?.isNew ?? false,
+  };
+};
 
 const linesOf = (p: LogicProgram, b: LogicBlock): string =>
   JSON.stringify([
@@ -408,73 +629,9 @@ const linesOf = (p: LogicProgram, b: LogicBlock): string =>
     b.text ?? '',
     b.note ?? '',
     b.comment?.text ?? '',
+    b.x,
+    b.y,
   ]);
-
-/** The original file with the settings of this program. Undefined when the file is not the one it came from */
-export const writeLogo = (original: Uint8Array, program: LogicProgram): LogoSaved | undefined => {
-  const stream = readJavaStream(original);
-  const old = programFrom(stream, 'en');
-  if (typeof old === 'string') return undefined;
-  const before = new Map(old.program.blocks.map((b) => [b.id, b]));
-  const figures = new Map(
-    old.figures.flatMap((f) => (f.name === 'BlockFigure' ? [[f.get('fBlock'), f] as const] : [])),
-  );
-  const written: LogoChange[] = [];
-  const missed: LogoChange[] = [];
-  const drawn: string[] = [];
-  const title = (b: LogicBlock): string => nameOfBlock(b) || blockDef(b.type).code;
-  for (const b of program.blocks) {
-    const was = before.get(b.id);
-    if (was?.type !== b.type) {
-      drawn.push(title(b));
-      continue;
-    }
-    before.delete(b.id);
-    if (linesOf(program, b) !== linesOf(old.program, was)) drawn.push(title(b));
-    const changes = changesOf(b, was);
-    const source = old.sources.get(b.id);
-    if (changes.length === 0) continue;
-    const known = source && LOGO_CLASSES[source.name];
-    if (!known) {
-      missed.push(...changes);
-      continue;
-    }
-    const place: Place = {
-      known,
-      settings: listOf(source.get('fInConnectors')).flatMap((c) => objectOf(c.get('fParameter')) ?? []),
-      block: b,
-      before: was,
-      words: wordsUnder(figures.get(source)),
-    };
-    const oldFormula = b.type === 'MATH' ? formulaOf(place, was) : '';
-    for (const c of changes) {
-      // a value that comes from another block is a reference there, it is not touched
-      const isTaken = (b.refs?.[c.param] ?? was.refs?.[c.param]) !== undefined;
-      (!isTaken && write(place, c.param) ? written : missed).push(c);
-    }
-    if (oldFormula) place.words.text = place.words.text.replace(oldFormula, formulaOf(place, b));
-    putWords(place.words);
-  }
-  // what is left has been taken away here
-  drawn.push(...[...before.values()].map(title));
-
-  const bytes = writeJavaStream(stream);
-  // the proof: opened again, the file has to give the same settings
-  const again = programFrom(readJavaStream(bytes), 'en');
-  const back = new Map(typeof again === 'string' ? [] : again.program.blocks.map((b) => [b.id, b]));
-  const now = new Map(program.blocks.map((b) => [nameOfBlock(b), b]));
-  const isThere = (c: LogoChange): boolean => {
-    const b = back.get(now.get(c.block)?.id ?? '');
-    return b !== undefined && Math.abs(paramOf(b, c.param) - c.to) < 1e-9;
-  };
-  const all = [...written, ...missed];
-  return {
-    bytes,
-    written: all.filter(isThere),
-    missed: all.filter((c) => !isThere(c)),
-    drawn: [...new Set(drawn)],
-  };
-};
 
 /** Everything of the block that is shown in LOGO!Soft Comfort, for the tests */
 export const shownWords = (figure: JavaObject): string => wordsOf(at(wordsUnder(figure).figures[0], 'fWholeText'));

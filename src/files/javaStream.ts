@@ -89,6 +89,12 @@ export type Item = JavaValue | bigint | JavaText | ClassInfo;
 const arrays = new WeakMap<object, { readonly info: ClassInfo; readonly items: Item[] }>();
 export const arrayOf = (list: object): { readonly info: ClassInfo; readonly items: Item[] } | undefined =>
   arrays.get(list);
+/** A new array of the file */
+export const makeArray = (info: ClassInfo, items: readonly Item[]): readonly JavaValue[] => {
+  const list = items.map(plainValue);
+  arrays.set(list, { info, items: [...items] });
+  return list;
+};
 /** Puts other numbers into an array of numbers */
 export const setNumbers = (list: JavaValue, values: readonly number[]): boolean => {
   const own = Array.isArray(list) ? arrays.get(list) : undefined;
@@ -99,8 +105,8 @@ export const setNumbers = (list: JavaValue, values: readonly number[]): boolean 
   return true;
 };
 
-const isPlain = (type: string): boolean => type !== 'L' && type !== '[';
-const plainValue = (item: Item): JavaValue =>
+export const isPlain = (type: string): boolean => type !== 'L' && type !== '[';
+export const plainValue = (item: Item): JavaValue =>
   item instanceof JavaText ? item.text : typeof item === 'bigint' ? Number(item) : isInfo(item) ? null : item;
 
 export class JavaStreamError extends Error {}

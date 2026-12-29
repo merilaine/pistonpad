@@ -33,36 +33,52 @@ const Changes = ({ changes }: { readonly changes: readonly LogoChange[] }) => {
   );
 };
 
+const Names = ({ title, names, isWarning }: { title: string; names: readonly string[]; isWarning?: boolean }) =>
+  names.length === 0 ? null : (
+    <section className="logo-note">
+      <p className={isWarning ? 'warning' : undefined}>{title}</p>
+      <ul>
+        {names.map((n) => (
+          <li key={n}>{n}</li>
+        ))}
+      </ul>
+    </section>
+  );
+
 /** What goes back into the file of LOGO!Soft Comfort, and what does not */
 export const LogoSaveWindow = () => {
   const t = useT();
   const saving = useLogo((s) => s.saving);
   if (!saving) return null;
   const { saved, name } = saving;
+  const isSame =
+    saved !== undefined &&
+    !saved.isNew &&
+    [saved.written, saved.missed, saved.added, saved.changed, saved.removed, saved.drawn].every((l) => l.length === 0);
   return (
     <Dialog title={t('saveLogoTitle')} onClose={close}>
       {!saved ? (
         <p>{t('saveLogoNone')}</p>
       ) : (
         <>
-          <p>{saved.written.length > 0 ? t('saveLogoWritten') : t('saveLogoSame')}</p>
-          {saved.written.length > 0 && <Changes changes={saved.written} />}
+          {saved.isNew && <p>{t('saveLogoNew')}</p>}
+          {isSame && <p>{t('saveLogoSame')}</p>}
+          <Names title={t('saveLogoAdded')} names={saved.isNew ? [] : saved.added} />
+          <Names title={t('saveLogoChanged')} names={saved.changed} />
+          <Names title={t('saveLogoRemoved')} names={saved.removed} />
+          {saved.written.length > 0 && (
+            <>
+              <p>{t('saveLogoWritten')}</p>
+              <Changes changes={saved.written} />
+            </>
+          )}
           {saved.missed.length > 0 && (
             <>
               <p className="warning">{t('saveLogoMissed')}</p>
               <Changes changes={saved.missed} />
             </>
           )}
-          {saved.drawn.length > 0 && (
-            <section className="logo-note">
-              <p className="warning">{t('saveLogoDrawn')}</p>
-              <ul>
-                {saved.drawn.map((n) => (
-                  <li key={n}>{n}</li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <Names title={t('saveLogoDrawn')} names={saved.drawn} isWarning />
           <p className="faint">{t('saveLogoCheck')}</p>
         </>
       )}

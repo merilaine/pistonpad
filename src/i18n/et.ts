@@ -724,12 +724,17 @@ export const et: Messages = {
   logoOpened: 'Oma plokid (UDF) avati, nende sees olnud plokid on nüüd otse programmis:',
   saveLogo: 'Salvesta LOGO! programmina…',
   saveLogoTitle: 'Salvesta LOGO!Soft Comforti jaoks',
-  saveLogoNone:
-    'See programm ei ole pärit LOGO! failist, seega pole faili, kuhu seda salvestada. Ava enne .lsc või .lld: „Fail“, „Ava LOGO! programm“. Enne versiooni 1.5 avatud programm tuleb uuesti avada.',
-  saveLogoWritten: 'Need seaded on failis uued. Plokid ja jooned jäävad nii, nagu olid:',
-  saveLogoSame: 'Ükski seade ei ole muutunud: fail jääb samaks.',
+  saveLogoNone: 'Loogikamooduli programmi, mida salvestada, ei ole või selle LOGO! faili ei saa lugeda.',
+  saveLogoWritten: 'Need seaded on failis uued:',
+  saveLogoSame: 'Midagi pole muutunud: fail jääb samaks, nagu oli.',
+  saveLogoRemoved: 'Eemaldatud:',
+  saveLogoChanged: 'Teised jooned, kohad või tekstid:',
+  saveLogoAdded: 'Uued plokid failis:',
+  saveLogoNew:
+    'Programm joonistatakse uuesti plokkskeemina (.lsc). LOGO!Soft Comfortis saab selle kontaktplaaniks teha.',
   saveLogoMissed: 'Neid seadeid faili ei saa. Muuda neid käsitsi LOGO!Soft Comfortis:',
-  saveLogoDrawn: 'PistonPadis muudetud plokid, jooned ja tekstid faili ei jõua. Need on:',
+  saveLogoDrawn:
+    'Neid plokke failis ei ole või on need seal teistsugused kui siin. Vaata need LOGO!Soft Comfortis üle:',
   saveLogoCheck:
     'Enne kui programm läheb päris LOGO!-sse, ava fail LOGO!Soft Comfortis, võrdle ja käivita seal simulatsioon (F3). Sinu esialgne fail ei muutu.',
   saveLogoDo: 'Salvesta fail',

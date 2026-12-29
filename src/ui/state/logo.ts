@@ -10,30 +10,38 @@ interface LogoState {
   readonly name: string;
   readonly report: LogoReport | null;
   readonly problem: LogoProblem | null;
-  /** The file that is about to be saved. Nothing in "saved": the program did not come from LOGO!Soft Comfort */
+  /** The file that is about to be saved. Nothing in "saved": there is no program, or the file cannot be read */
   readonly saving: { readonly name: string; readonly saved: LogoSaved | undefined } | null;
 }
 
 export const useLogo = create<LogoState>(() => ({ name: '', report: null, problem: null, saving: null }));
 
-/** "Pump.lsc" → "Pump PistonPad.lsc": the first file is never written over */
-const nameFor = (name: string): string => name.replace(/( PistonPad)?(\.\w+)$/, ' PistonPad$2');
+/** "Pump.lsc" → "Pump PistonPad.lsc": the first file is never written over. A new drawing is always a block diagram */
+const nameFor = (name: string, isNew: boolean): string => {
+  const [, plain, end] = /^(.*?)(?: PistonPad)?(\.\w+)?$/s.exec(name) ?? [];
+  return `${plain || 'PistonPad'}${plain ? ' PistonPad' : ''}${isNew ? '.lsc' : (end ?? '.lsc')}`;
+};
 
-/** Puts the changed settings into the file the program came from, and shows what will be in it */
+/** Makes a file for LOGO!Soft Comfort out of the program, and shows what will be in it */
 export const saveLogo = async (): Promise<void> => {
-  const state = useEditor.getState();
-  const program = programModule()?.program ?? state.circuit.parts.find((p) => p.program?.origin !== undefined)?.program;
-  const origin = program?.origin;
+  const { circuit } = useEditor.getState();
+  const all = circuit.parts.flatMap((p) => (p.program && p.program.blocks.length > 0 ? [p.program] : []));
+  const program = programModule()?.program ?? all.find((p) => p.origin !== undefined) ?? all[0];
   let saved: LogoSaved | undefined;
-  if (program && origin) {
-    const { writeLogo } = await import('../../files/logoSave.ts');
+  if (program && program.blocks.length > 0) {
+    const [{ writeLogo }, { default: parts }] = await Promise.all([
+      import('../../files/logoSave.ts'),
+      import('../../files/logoParts.json'),
+    ]);
     try {
-      saved = writeLogo(await unpack(origin.data), program);
+      const { origin } = program;
+      saved = writeLogo(origin && (await unpack(origin.data)), program, await unpack(parts.data));
     } catch (error) {
       console.error(error);
     }
   }
-  useLogo.setState({ saving: { name: nameFor(origin?.name ?? ''), saved } });
+  const name = nameFor(program?.origin?.name ?? circuit.name, saved?.isNew ?? true);
+  useLogo.setState({ saving: { name, saved } });
   setDialog('logoSave');
 };
 

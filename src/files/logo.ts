@@ -8,11 +8,11 @@ import { type InputKind, standFor, type TerminalInfo } from '../circuit/stand.ts
 import type { Circuit, LogicBlock, LogicProgram, LogicWire } from '../circuit/types.ts';
 import type { Lang } from '../i18n/lang.ts';
 import { allObjects, isJavaStream, type JavaObject, type JavaValue, readJavaStream } from './javaStream.ts';
-import { at, listOf, numberOf, objectOf, tableOf, wordsOf } from './javaValues.ts';
+import { at, numberOf, objectOf, tableOf, wordsOf } from './javaValues.ts';
 import { FOREIGN_NAMES, LOGO_CLASSES, type LogoClass } from './logoBlocks.ts';
 import { ladderFrom } from './logoLadder.ts';
 import { type Cell, type Net, netOf, type Place } from './logoNet.ts';
-import { messageOf, settingsOf, within } from './logoSettings.ts';
+import { messageOf, parametersOf, settingsOf, within } from './logoSettings.ts';
 
 /*
  * Opens a program that was saved in LOGO!Soft Comfort (.lsc). The file is a Java stream with all blocks as objects.
@@ -130,6 +130,12 @@ export const programFrom = (stream: readonly JavaValue[], lang: Lang): LogoProgr
     const [x, y] = [numberOf(box?.get('x')), numberOf(box?.get('y'))];
     if (block && x !== undefined && y !== undefined) places.set(block, { x, y });
   }
+  // a ladder diagram made out of a block diagram has the old one inside as well: the last object is what is on the screen
+  const shown = objectOf(stream.at(-1));
+  if (/^LogoDrawing(Kop)?$/i.test(shown?.name ?? '')) {
+    drawing = shown;
+    diagram = objectOf(shown?.get('fWiringDiagram')) ?? diagram;
+  }
   if (!diagram) return 'broken';
   const net = netOf(diagram, /Kop$/i.test(diagram.name), places);
   const { cells } = net;
@@ -165,9 +171,7 @@ export const programFrom = (stream: readonly JavaValue[], lang: Lang): LogoProgr
     const id = ids.get(cell) ?? '';
     const known = classOf(cell);
     const { type } = known;
-    const settings = listOf(source?.get('fInConnectors'))
-      .map((c) => objectOf(c.get('fParameter')))
-      .filter((p) => p !== undefined);
+    const settings = parametersOf(source);
     const not: string[] = [];
     let used = 0;
     for (const [i, line] of lines.entries()) {
@@ -186,8 +190,11 @@ export const programFrom = (stream: readonly JavaValue[], lang: Lang): LogoProgr
     if (type === 'TEXT') params.ack = settings.some((s) => s.get('fReceipt') === true) ? 1 : 0;
 
     const isNameless = /^(HI|LO|X)$/.test(type);
-    const n = isNameless ? 0 : (numbers.get(cell) ?? numberOf(source?.get('fBlockNumber')) ?? 1);
-    const key = isNameless ? '' : nameOfBlock({ id, type, n, x: 0, y: 0 });
+    const count = numbers.get(cell) ?? numberOf(source?.get('fBlockNumber')) ?? 1;
+    // S1.1 to S4.8 are counted through from 1 to 32
+    if (type === 'S') params.reg = Math.floor((count - 1) / 8) + 1;
+    const n = isNameless ? 0 : type === 'S' ? ((count - 1) % 8) + 1 : count;
+    const key = isNameless ? '' : nameOfBlock({ id, type, n, x: 0, y: 0, params });
     // what a timer is called in the ladder diagram: T1, SF2
     const before =
       net.isLadder && source && isCounted(type)
