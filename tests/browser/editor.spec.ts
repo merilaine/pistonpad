@@ -1000,3 +1000,23 @@ test('a program from LOGO!Soft Comfort opens with a stand and runs, an encrypted
   await expect(program.getByText(/^[1-4]\.\d s$/)).toBeVisible();
   await page.mouse.up();
 });
+
+test('the next button on the sheet works at the first press', async ({ page }) => {
+  await start(page);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Control+o')]);
+  await chooser.setFiles('examples/self-holding-relay.pstn');
+  await page.locator('.run').click();
+  const flowing = page.locator('.sheet [stroke="#0B8A4B"]');
+  const press = async (name: string): Promise<void> => {
+    const box = await page.locator(`[data-press="${name}"]`).first().boundingBox();
+    if (!box) throw new Error(name);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(300);
+    await page.mouse.up();
+  };
+  await press('S2');
+  await expect(flowing).not.toHaveCount(0);
+  await press('S1');
+  await expect(flowing).toHaveCount(0);
+});

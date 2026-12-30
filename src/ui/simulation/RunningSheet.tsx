@@ -127,9 +127,14 @@ export const RunningSheet = () => {
     return () => simulation.press(part.id, what.side, false);
   };
   const release = useRef<() => void>(() => undefined);
+  const held = useRef('');
   const letGo = (): void => {
     release.current();
     release.current = () => undefined;
+  };
+  /** A click on the next button takes the focus from the last one: that must not let go of the new one */
+  const leave = (id: string): void => {
+    if (held.current === id) letGo();
   };
 
   const localX = (part: PlacedPart, e: ReactPointerEvent): number => {
@@ -293,6 +298,7 @@ export const RunningSheet = () => {
                   if (e.button !== 0) return;
                   e.stopPropagation();
                   e.currentTarget.setPointerCapture(e.pointerId);
+                  held.current = p.id;
                   release.current = press(p, localX(p, e), e.shiftKey);
                 }}
                 onPointerUp={letGo}
@@ -301,10 +307,11 @@ export const RunningSheet = () => {
                   if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
                   e.preventDefault();
                   e.stopPropagation();
+                  held.current = p.id;
                   release.current = press(p, -1, e.shiftKey);
                 }}
                 onKeyUp={letGo}
-                onBlur={letGo}
+                onBlur={() => leave(p.id)}
               />
             );
           })}
