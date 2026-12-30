@@ -4,6 +4,7 @@
 src/
   geometry.ts       points, boxes, turning and mirroring
   catalog/          the symbols: how a part looks, what ports and values it has
+  blocks/           the blocks of programs: one file for every block
   circuit/          a circuit on a sheet: data, commands, drawing
   simulation/       a circuit at work: air, oil, current, valves, cylinders
   study/            examples, tasks that are checked, hints about parts
@@ -19,7 +20,7 @@ examples/           ready circuits, open them with "Open file"
 Folders look only down this list of layers. The examples in `study` are opened with `files`. The linter checks the most important rule: nothing but `ui` knows about the screen.
 
 ```
-ui  →  study  →  simulation  →  circuit  →  catalog  →  geometry, i18n
+ui  →  study  →  simulation  →  circuit  →  catalog, blocks  →  geometry, i18n
  └──→  files  ────────↗
 ```
 
@@ -32,14 +33,27 @@ ui  →  study  →  simulation  →  circuit  →  catalog  →  geometry, i18n
 | `links.ts` | the arrow where a line goes on elsewhere, and the mark of a wire |
 | `choices.ts` | values that are chosen from a list: curves of breakers, rated currents |
 | `module.ts` | the logic module, drawn for any number of terminals |
-| `blockKit.ts` | what a block of a program is described with: inputs, settings, pictures |
-| `blocks.ts` | the blocks of its program: names, inputs, settings, pictures |
-| `analogBlocks.ts` | the blocks that work with numbers |
 | `groups.ts` | groups of the library |
 | `make.ts` | turns an entry into a part; draws cylinders |
 | `valve.ts` | draws a directional valve from its description |
 | `moves.ts` | which strokes of a symbol move in the simulation |
 | `types.ts` | types |
+
+## blocks
+
+Everything about a block of a program stands in one file: names in three languages, inputs, settings, picture, what it does in one cycle, the words under it, and where its settings are in a file of LOGO!Soft Comfort. `timers/ton.ts` is the on-delay, `analog/pi.ts` the PI controller.
+
+| File | What is in it |
+| --- | --- |
+| `io/`, `logic/`, `timers/`, `counters/`, `analog/`, `other/` | the blocks, one file for each |
+| `index.ts` | the way in for the other folders: `BLOCKS`, `blockDef()`, the search |
+| `list.ts` | every block in the order of the library, `npm run new:block` adds to it |
+| `kit.ts` | what a block is described with: `block()`, `gate()`, common inputs, settings and pictures |
+| `settings.ts` | names of all settings, types of inputs and settings |
+| `work.ts` | what a block gets and gives in a cycle, and common pieces of calculations |
+| `numbers.ts` | inputs and settings of the blocks that work with numbers |
+| `clock.ts` | what the blocks that look at the clock have in common |
+| `words.ts` | what the words under a block are made with: days, times of day, dates |
 
 ## circuit
 
@@ -108,9 +122,7 @@ Several sheets lie side by side on one large table, 6000 mm apart. So a circuit 
 | `lineFlows.ts` | which way air and current go in every line |
 | `grafcet.ts` | which step of a GRAFCET works, and what it switches |
 | `logic.ts` | the logic module: reads its inputs, runs the program, switches its outputs |
-| `logicBlocks.ts` | what every block of a program does in one cycle |
-| `clockBlocks.ts` | weekly and yearly timers, sunrise and sunset, and when they switch next |
-| `analogBlocks.ts` | the same for the blocks that work with numbers |
+| `clock.ts` | the clock of the modules, and when a block with a clock switches next |
 | `press.ts` | what a click does to a part |
 | `problems.ts` | what is forgotten in the circuit |
 | `types.ts` | what the screen gets |
@@ -136,7 +148,7 @@ The program of a logic module is worked through every 10 milliseconds, from the 
 
 ## Programs from LOGO!Soft Comfort
 
-An `.lsc` or `.lld` file is a stream of Java objects. `files/javaStream.ts` turns it into plain data: nothing in it is run, every length is checked, and the steps of reading wait in a list, because objects lie thousands of levels deep in each other. `files/logoBlocks.ts` says which class is which block here and where its settings are. `files/logoNet.ts` finds what is joined with what: it opens own blocks of the user (UDF) and turns a ladder diagram into AND and OR. `files/logoSettings.ts` reads times, clocks, numbers and texts. `files/logo.ts` puts the program together, `circuit/logicPlace.ts` finds room for it, `circuit/stand.ts` builds the test stand.
+An `.lsc` or `.lld` file is a stream of Java objects. `files/javaStream.ts` turns it into plain data: nothing in it is run, every length is checked, and the steps of reading wait in a list, because objects lie thousands of levels deep in each other. Which class is which block here and where its settings are stands under `logo` in the file of every block; `files/logoBlocks.ts` makes a table of it. `files/logoNet.ts` finds what is joined with what: it opens own blocks of the user (UDF) and turns a ladder diagram into AND and OR. `files/logoSettings.ts` reads times, clocks, numbers and texts. `files/logo.ts` puts the program together, `circuit/logicPlace.ts` finds room for it, `circuit/stand.ts` builds the test stand.
 
 The format is not described by Siemens. A setting that is not known for sure stays as usual, and the block is named in the window that opens. Classes that are not in the table become the block `OTHER`. `files/logoLadder.ts` reads where the symbols and lines of a ladder diagram stand. It is only looked at: what works are the blocks.
 
@@ -161,8 +173,9 @@ The way back: `files/javaWriter.ts` writes the objects again, and an unchanged f
 
 ## How to add…
 
+- **a block of a program:** `npm run new:block NAME group`, then fill in what is marked with TODO
 - **a task:** an entry in the file of its topic in `study/` and a right answer in `tests/unit/study.test.ts`
 - **an example:** a `.pstn` file in `examples/` and its name in `study/examples.ts`
 - **a symbol:** [CONTRIBUTING.md](../CONTRIBUTING.md)
-- **its work in the simulation:** a row in `MAKERS` of `simulation/air.ts`, `oil.ts` or `electric.ts`. Every part of the catalog must have one: a test checks it
+- **its work in the simulation:** a row in `MAKERS` of `simulation/air.ts`, `oil.ts` or `electric.ts`. Every part of the catalog must have one: `tests/unit/complete.test.ts` names what is missing
 - **a text:** `i18n/en.ts`, then `ru.ts` and `et.ts`. The build stops when one is missing

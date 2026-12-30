@@ -4,7 +4,7 @@ import { formatNumber } from '../../circuit/labels.ts';
 import { partTitle } from '../../circuit/title.ts';
 import type { PlacedPart } from '../../circuit/types.ts';
 import type { Lang } from '../../i18n/lang.ts';
-import { nextSwitch } from '../../simulation/clockBlocks.ts';
+import { nextSwitch } from '../../simulation/clock.ts';
 import { clockBlocksOf } from '../../simulation/logic.ts';
 import { isProtection } from '../../simulation/power.ts';
 import type { Problem } from '../../simulation/problems.ts';

@@ -105,7 +105,11 @@ for (const stream of streams) {
       for (const text of listOf(at(c, 'fParameter', 'fMessageRTFs')))
         for (const row of listOf(text.get('fMessageLineRTF'))) {
           const codes = row.get('fContents');
-          if (Array.isArray(codes)) setNumbers(codes, codes.map((_, i) => (i < 32 ? 32 : 0)));
+          if (Array.isArray(codes))
+            setNumbers(
+              codes,
+              codes.map((_, i) => (i < 32 ? 32 : 0)),
+            );
           for (const table of ['fBarInfo', 'fIONameInfo']) {
             const map = objectOf(row.get(table));
             const [notes] = map?.parts.flatMap((p) => (p.notes ? [p.notes] : [])) ?? [];
@@ -158,7 +162,11 @@ if (!line || !comment || pieces.length !== 2) throw new Error('no line or no com
 
 fill(objectOf(diagram.get('fBlockVector')), []);
 for (const list of elementsOf(diagram.get('fBlockResource')))
-  if (Array.isArray(list)) setNumbers(list, (arrayOf(list)?.items ?? []).map(() => 0));
+  if (Array.isArray(list))
+    setNumbers(
+      list,
+      (arrayOf(list)?.items ?? []).map(() => 0),
+    );
 fill(objectOf(drawing.get('fFigures')), []);
 editTable(objectOf(at(drawing, 'fCommentManager', 'fHashtable')), (pairs) => pairs.clear());
 editTable(objectOf(at(drawing, 'fInputNamesManager', 'fHashtable')), (pairs) => pairs.clear());
@@ -172,5 +180,12 @@ writeFileSync(
   new URL('../src/files/logoParts.json', import.meta.url),
   `${JSON.stringify({ data: small.toString('base64') })}\n`,
 );
-console.log(`${parts.size} blocks, items ${[...items.keys()].join(' ')}, ${bytes.length} bytes, packed ${small.length}`);
-console.log('without an example:', Object.keys(LOGO_CLASSES).filter((n) => !parts.has(n)).join(' '));
+console.log(
+  `${parts.size} blocks, items ${[...items.keys()].join(' ')}, ${bytes.length} bytes, packed ${small.length}`,
+);
+console.log(
+  'without an example:',
+  Object.keys(LOGO_CLASSES)
+    .filter((n) => !parts.has(n))
+    .join(' '),
+);

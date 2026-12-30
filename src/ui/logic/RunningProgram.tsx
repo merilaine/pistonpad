@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import type { ParamDef } from '../../catalog/blocks.ts';
+import type { ParamDef } from '../../blocks/index.ts';
 import { RUNNING } from '../../circuit/colours.ts';
 import { commentItems } from '../../circuit/comments.ts';
 import { elementBox, ladderItems, ladderSize, powered } from '../../circuit/ladder.ts';

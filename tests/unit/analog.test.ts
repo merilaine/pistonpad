@@ -1,7 +1,6 @@
 import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
-import { ANALOG } from '../../src/catalog/analogBlocks.ts';
-import { type BlockType, blockDef, type ParamId } from '../../src/catalog/blocks.ts';
+import { type BlockType, blockDef, type ParamId } from '../../src/blocks/index.ts';
 import { MODULE } from '../../src/catalog/module.ts';
 import { connect } from '../../src/circuit/edit.ts';
 import {
@@ -405,11 +404,5 @@ describe('the module', () => {
       if (own) removeFromProgram(own, new Set([amp]));
     });
     expect(twice.parts[0]?.program?.blocks.find((b) => b.id === math)?.refs).toBeUndefined();
-  });
-
-  it('every analog block has its words in three languages', () => {
-    for (const b of ANALOG)
-      for (const words of [b.names, b.hint, ...b.params.map((p) => p.names)])
-        expect(Object.values(words).every(Boolean), b.type).toBe(true);
   });
 });

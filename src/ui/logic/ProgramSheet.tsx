@@ -1,5 +1,5 @@
 import { type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { type BlockType, blockDef } from '../../catalog/blocks.ts';
+import { type BlockType, blockDef } from '../../blocks/index.ts';
 import { commentItems } from '../../circuit/comments.ts';
 import { nearestOnPath } from '../../circuit/edit.ts';
 import { blockBox, LOGIC_GRID, nameOfBlock, outPlace, pinPlaces, takesNumber, wiresTo } from '../../circuit/logic.ts';

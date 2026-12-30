@@ -1,4 +1,4 @@
-import type { BlockType } from '../catalog/blocks.ts';
+import type { BlockType } from '../blocks/index.ts';
 import type { LogicBlock } from '../circuit/types.ts';
 import type { Point } from '../geometry.ts';
 import { Copier, editTable, elementsOf, fill, put, vectorLike } from './javaEdit.ts';

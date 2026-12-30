@@ -138,6 +138,8 @@ Then open the address it prints, usually `http://localhost:5173`.
 | `npm run dev` | starts the site for development |
 | `npm run build` | makes the finished site in `dist/`: plain files for any web server |
 | `npm run check` | code style, types, tests and build, the same as on GitHub |
+| `npm run check:short` | the same with a short answer, only for what is changed |
+| `npm run new:block NAME group` | begins a new block for programs |
 | `npm run e2e` | tests with a real browser; run `npx playwright install chromium` once before |
 
 ## Your own copy on GitHub Pages
@@ -151,6 +153,7 @@ Then open the address it prints, usually `http://localhost:5173`.
 
 ```
 src/catalog/      the symbols
+src/blocks/       the blocks of programs, one file for each
 src/circuit/      a circuit on a sheet: data, commands, drawing
 src/simulation/   a circuit at work: air, oil, current, programs
 src/study/        examples, tasks, hints

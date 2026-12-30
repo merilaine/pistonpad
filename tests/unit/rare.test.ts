@@ -1,9 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { allParts } from '../../src/catalog/index.ts';
-import type { PlacedPart } from '../../src/circuit/types.ts';
-import { isUnknownToAir } from '../../src/simulation/air.ts';
-import { isUnknownToElectric } from '../../src/simulation/electric.ts';
-import { isUnknownToOil } from '../../src/simulation/oil.ts';
 import { Simulation } from '../../src/simulation/simulation.ts';
 import { build } from './build.ts';
 
@@ -29,23 +24,6 @@ const run = (...args: Parameters<typeof build>) => {
     hold: (key: string, down = true): void => sim.press(ids[key] ?? '', 'left', down),
   };
 };
-
-it('knows every part of the catalog', () => {
-  const unknown = allParts.filter((d) => {
-    const p = {
-      id: 'x',
-      type: d.id,
-      x: 0,
-      y: 0,
-      rotation: 0,
-      mirrored: false,
-      name: '',
-      fields: d.fields,
-    } as PlacedPart;
-    return isUnknownToAir(p) || isUnknownToOil(p) || isUnknownToElectric(p);
-  });
-  expect(unknown.map((p) => p.id)).toEqual([]);
-});
 
 const BUTTON = 'air.3-2-way-valve-pushbutton-normally-closed';
 

@@ -1,4 +1,4 @@
-import { blockDef } from '../../catalog/blocks.ts';
+import { blockDef } from '../../blocks/index.ts';
 import { nameOfBlock } from '../../circuit/logic.ts';
 import { settingWords } from '../../circuit/logicText.ts';
 import type { LogoChange } from '../../files/logoSave.ts';

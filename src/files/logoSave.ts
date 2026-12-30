@@ -1,4 +1,4 @@
-import { blockDef, type ParamId } from '../catalog/blocks.ts';
+import { blockDef, type ParamId } from '../blocks/index.ts';
 import { nameOfBlock, paramOf } from '../circuit/logic.ts';
 import type { LogicBlock, LogicProgram } from '../circuit/types.ts';
 import { type JavaObject, type JavaValue, readJavaStream } from './javaStream.ts';

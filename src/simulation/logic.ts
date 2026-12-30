@@ -1,12 +1,10 @@
-import { type BlockType, blockDef, type ParamId } from '../catalog/blocks.ts';
+import { type BlockType, type BlockWork, blockDef, type Fault, type ParamId } from '../blocks/index.ts';
 import { sizeOf } from '../catalog/module.ts';
 import { isFlag, modulesOf, nameOfBlock, paramOf, wiresTo } from '../circuit/logic.ts';
 import { secondsIn, unitOf } from '../circuit/logicText.ts';
 import type { Circuit, LogicBlock, LogicProgram, PlacedPart } from '../circuit/types.ts';
-import { isClockBlock } from './clockBlocks.ts';
 import { ZERO } from './electricNetwork.ts';
 import { Branches, burning, CONTACT_G, type Maker } from './electricPart.ts';
-import { type BlockWork, type Fault, WORKS } from './logicBlocks.ts';
 import { type ProgramNow, pressKey, type Signals } from './types.ts';
 
 /** The program is worked through so often, seconds */
@@ -15,8 +13,6 @@ const REGISTERS = 4;
 const NO_FAULT: Fault = { byZero: false, tooGreat: false };
 /** 10 V at a terminal in the program */
 const FULL = 1000;
-/** Blocks whose reading is a time in seconds */
-const COUNTS_TIME: readonly BlockType[] = ['TON', 'TOF', 'TONOF', 'TONR', 'WIPE', 'TP', 'STAIR', 'MULTI', 'HOURS'];
 
 /** Several blocks with one name are one button */
 const NAMED_KEYS: readonly BlockType[] = ['C', 'F', 'NI', 'NAI', 'AI'];
@@ -58,7 +54,7 @@ export class LogicRunner {
       // a flag gives the signal of the cycle before, so nothing has to wait for it
       for (const b of before) if (b && !isFlag(b.type)) add(b);
       this.#order.push({ id: block.id, from: new Map([...wires].map(([pin, w]) => [pin, w.from])) });
-      const work = WORKS[block.type]?.();
+      const work = blockDef(block.type).work?.();
       if (work) this.#works.set(block.id, work);
     };
     for (const block of program.blocks) if (!isFlag(block.type)) add(block);
@@ -92,10 +88,9 @@ export class LogicRunner {
   #amount(id: string): number {
     const value = this.reading(id) ?? 0;
     const block = this.#blocks.get(id);
-    const time = block && blockDef(block.type).params.find((p) => p.kind === 'time');
-    return block && time && COUNTS_TIME.includes(block.type)
-      ? Math.floor(value / secondsIn(unitOf(block, time.id)) + 1e-6)
-      : value;
+    const def = block && blockDef(block.type);
+    const time = def?.reads?.startsWith('time') ? def.params.find((p) => p.kind === 'time') : undefined;
+    return block && time ? Math.floor(value / secondsIn(unitOf(block, time.id)) + 1e-6) : value;
   }
 
   /** A setting: its own number, or the value of another block. Times come in the unit they are written in */
@@ -358,7 +353,7 @@ export const handLevels = (circuit: Pick<Circuit, 'parts' | 'lines'>): HandLevel
 export const clockBlocksOf = (circuit: Pick<Circuit, 'parts'>): { type: BlockType; param: (id: ParamId) => number }[] =>
   modulesOf(circuit)
     .flatMap((m) => m.program?.blocks ?? [])
-    .filter((b) => isClockBlock(b.type))
+    .filter((b) => blockDef(b.type).looks)
     .map((b) => ({ type: b.type, param: (id) => paramOf(b, id) }));
 
 /** C1, F1 and the switches of all programs, every one only once. With several modules the name tells which one */

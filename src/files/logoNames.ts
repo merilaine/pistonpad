@@ -1,7 +1,6 @@
-import type { BlockType } from '../catalog/blocks.ts';
+import { BLOCK_TYPES, type BlockType, blockDef } from '../blocks/index.ts';
 import { nameOfBlock, paramOf } from '../circuit/logic.ts';
 import type { LogicBlock } from '../circuit/types.ts';
-import { LOGO_CLASSES } from './logoBlocks.ts';
 
 /* Kinds, numbers and names of the blocks as they are in a file of LOGO!Soft Comfort */
 
@@ -37,11 +36,12 @@ export const KEEPS_ADDRESS: readonly BlockType[] = ['NI', 'NAI'];
 
 export const KEYS = ['▲', '▼', '◀', '▶'];
 
-/** The class of a new block: the first one for its type */
+/** The class of a new block */
 export const CLASS_OF = new Map(
-  Object.entries(LOGO_CLASSES)
-    .toReversed()
-    .map(([name, c]) => [c.type, name]),
+  BLOCK_TYPES.flatMap((type) => {
+    const name = blockDef(type).logo?.name;
+    return name ? [[type, name] as const] : [];
+  }),
 );
 
 export const isNameless = (type: BlockType): boolean => type === 'HI' || type === 'LO';

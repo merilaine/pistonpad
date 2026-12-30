@@ -1,6 +1,6 @@
 import type { Draft } from 'immer';
 import { create } from 'zustand';
-import { BLOCK_TYPES, type BlockType } from '../../catalog/blocks.ts';
+import { BLOCK_TYPES, type BlockType } from '../../blocks/index.ts';
 import { fieldOfLetter, LETTERS, rangeOf, sizeOf } from '../../catalog/module.ts';
 import {
   addBlock,

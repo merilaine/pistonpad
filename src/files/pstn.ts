@@ -1,6 +1,6 @@
 import { produce } from 'immer';
 import { z } from 'zod';
-import { BLOCK_TYPES, PARAM_IDS } from '../catalog/blocks.ts';
+import { BLOCK_TYPES, PARAM_IDS } from '../blocks/index.ts';
 import { findPart } from '../catalog/index.ts';
 import { ACTUATORS, FIELD_IDS, VENT_KINDS } from '../catalog/types.ts';
 import { COMMENT_MAX } from '../circuit/comments.ts';

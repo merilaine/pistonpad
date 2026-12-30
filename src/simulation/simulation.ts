@@ -1,7 +1,7 @@
 import { endKey, type Net, netsOf, portKey } from '../circuit/nets.ts';
 import type { Circuit, Line, PlacedPart } from '../circuit/types.ts';
 import { AIR } from './air.ts';
-import { wallClock } from './clockBlocks.ts';
+import { wallClock } from './clock.ts';
 import { isOperated, makeElectricPart } from './electric.ts';
 import { amps, ElectricNetwork } from './electricNetwork.ts';
 import type { ElectricPart } from './electricPart.ts';

@@ -9,7 +9,7 @@ import {
   rgb,
 } from '@cantoo/pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
-import { blockDef, blockName } from '../catalog/blocks.ts';
+import { blockDef, blockName } from '../blocks/index.ts';
 import { CHOICES } from '../catalog/choices.ts';
 import type { FieldId } from '../catalog/types.ts';
 import { titleOf } from '../circuit/defaults.ts';

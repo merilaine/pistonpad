@@ -1,4 +1,4 @@
-import { blockDef } from '../catalog/blocks.ts';
+import { blockDef } from '../blocks/index.ts';
 import { isContinuation, isWireMark } from '../catalog/links.ts';
 import type { Lang } from '../i18n/lang.ts';
 import { commentItems } from './comments.ts';

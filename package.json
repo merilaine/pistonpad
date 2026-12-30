@@ -1,6 +1,6 @@
 {
   "name": "pistonpad",
-  "version": "1.6.2",
+  "version": "1.7.0",
   "description": "Open-source editor and simulator for pneumatic, hydraulic and electrical circuits in the browser",
   "license": "MIT",
   "homepage": "https://merilaine.github.io/pistonpad/",
@@ -18,7 +18,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "e2e": "playwright test",
-    "check": "npm run lint && npm run test && npm run build"
+    "check": "npm run lint && npm run test && npm run build",
+    "check:short": "node scripts/checkShort.ts",
+    "new:block": "node scripts/newBlock.ts"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",

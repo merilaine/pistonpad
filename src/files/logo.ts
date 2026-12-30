@@ -1,4 +1,4 @@
-import { type BlockType, blockDef } from '../catalog/blocks.ts';
+import { type BlockType, blockDef } from '../blocks/index.ts';
 import { MOST_ANALOG, MOST_TERMINALS } from '../catalog/module.ts';
 import { COMMENT_MAX } from '../circuit/comments.ts';
 import { ladderSize, shapeOf } from '../circuit/ladder.ts';

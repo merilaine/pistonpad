@@ -1,6 +1,7 @@
 import type { Draft } from 'immer';
 import { Fragment } from 'react';
-import { blockName, type ParamDef } from '../../catalog/blocks.ts';
+import { blockName, type ParamDef } from '../../blocks/index.ts';
+import { clockText, DAY_NAMES } from '../../blocks/words.ts';
 import {
   canReferTo,
   defOf,
@@ -15,7 +16,7 @@ import {
   setRef,
 } from '../../circuit/logic.ts';
 import { terminalNames } from '../../circuit/logicDraw.ts';
-import { clockText, DAY_NAMES, MESSAGE_MAX, secondsIn, UNIT_NAMES, unitOf } from '../../circuit/logicText.ts';
+import { MESSAGE_MAX, secondsIn, UNIT_NAMES, unitOf } from '../../circuit/logicText.ts';
 import { type LogicBlock, type LogicWire, TIME_UNITS, type TimeUnit } from '../../circuit/types.ts';
 import { CommentField } from '../comments/CommentField.tsx';
 import { Choice } from '../common/Choice.tsx';

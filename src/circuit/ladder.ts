@@ -1,4 +1,4 @@
-import { blockDef } from '../catalog/blocks.ts';
+import { blockDef } from '../blocks/index.ts';
 import type { Box, Point } from '../geometry.ts';
 import type { Lang } from '../i18n/lang.ts';
 import { LOGIC_LINE_MM, NUMBER_LINE_MM, wayPath } from './logicDraw.ts';

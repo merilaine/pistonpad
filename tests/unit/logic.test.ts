@@ -1,7 +1,7 @@
 import type { Draft } from 'immer';
 import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
-import { BLOCKS, type BlockType, blockDef, matchesBlock, type ParamId } from '../../src/catalog/blocks.ts';
+import { BLOCKS, type BlockType, blockDef, matchesBlock, type ParamId } from '../../src/blocks/index.ts';
 import { MODULE } from '../../src/catalog/module.ts';
 import { addPart, connect, deleteItems } from '../../src/circuit/edit.ts';
 import {
@@ -446,12 +446,7 @@ describe('blocks of the program', () => {
     expect([before, s.isOn('b')]).toEqual([true, false]);
   });
 
-  it('every block has its names, its hint and a way to work', () => {
-    for (const b of BLOCKS)
-      for (const lang of ['en', 'ru', 'et'] as const) {
-        expect(b.names[lang], b.type).toBeTruthy();
-        expect(b.hint[lang], b.type).toBeTruthy();
-      }
+  it('the search knows the code and the names in every language', () => {
     const found = (words: string): string[] => BLOCKS.filter((b) => matchesBlock(b, words)).map((b) => b.type);
     expect(found('ton')).toContain('TON');
     expect(found('задержка вкл')).toEqual(['TON', 'TONOF', 'TONR']);

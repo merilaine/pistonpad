@@ -1,4 +1,4 @@
-import type { BlockDef } from '../../catalog/blocks.ts';
+import type { BlockDef } from '../../blocks/index.ts';
 import { INK } from '../../circuit/shapes.ts';
 
 /** Small picture of a block in the library */

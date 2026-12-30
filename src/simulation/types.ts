@@ -109,7 +109,7 @@ export interface Signals {
   readonly held: Set<string>;
   /** Buttons and levers that stay where they were put */
   readonly latched: Set<string>;
-  /** The clock of all modules, see clockBlocks.ts */
+  /** The clock of all modules, see clock.ts */
   readonly clock: { ms: number };
   /** Numbers set by hand for analog inputs without a wire: 0…1000 by "module:AI1" */
   readonly byHand: Map<string, number>;

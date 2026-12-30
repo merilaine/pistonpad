@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { BLOCK_GROUPS, BLOCKS, type BlockDef, blockDef, blockName, matchesBlock } from '../../catalog/blocks.ts';
+import { BLOCK_GROUPS, BLOCKS, type BlockDef, blockDef, blockName, matchesBlock } from '../../blocks/index.ts';
 import { SizeEdge } from '../common/SizeEdge.tsx';
 import { FavouriteRow } from '../editor/Favourites.tsx';
 import { Star } from '../editor/PartCell.tsx';

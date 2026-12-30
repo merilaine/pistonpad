@@ -1,4 +1,4 @@
-import type { BlockType, ParamId } from '../catalog/blocks.ts';
+import type { BlockType, ParamId } from '../blocks/index.ts';
 import type { Domain, Fields, Medium, ValveSpec } from '../catalog/types.ts';
 import type { Point, Rotation } from '../geometry.ts';
 import type { Lang } from '../i18n/lang.ts';

@@ -1,4 +1,4 @@
-import { type BlockType, blockDef, type ParamId } from '../catalog/blocks.ts';
+import { type BlockType, blockDef, type ParamId } from '../blocks/index.ts';
 import { MESSAGE_MAX } from '../circuit/logicText.ts';
 import type { TimeUnit } from '../circuit/types.ts';
 import type { JavaObject, JavaValue } from './javaStream.ts';
@@ -262,7 +262,7 @@ export const settingsOf = (
   const units: Partial<Record<ParamId, TimeUnit>> = {};
   const refs: Partial<Record<ParamId, string>> = {};
   const more = special(known.type, sources);
-  let isUnsure = (known.isUnsure ?? false) || (more?.isUnsure ?? false);
+  let isUnsure = more?.isUnsure ?? false;
   for (const [id, value] of Object.entries(more?.params ?? {}) as [ParamId, number][])
     params[id] = within(known.type, id, value);
   const read = (field: string): JavaValue => sources.find((s) => s.fields.has(field))?.get(field) ?? null;

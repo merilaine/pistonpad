@@ -1,13 +1,14 @@
 import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
-import type { BlockType, ParamId } from '../../src/catalog/blocks.ts';
+import { type BlockInput, type BlockType, blockDef, type ParamId } from '../../src/blocks/index.ts';
+import { sunTimes } from '../../src/blocks/timers/astro.ts';
+import { clockText, dateText, daysText } from '../../src/blocks/words.ts';
 import { MODULE } from '../../src/catalog/module.ts';
 import { emptyProgram, paramOf } from '../../src/circuit/logic.ts';
-import { clockText, dateText, daysText, settingsLines } from '../../src/circuit/logicText.ts';
+import { settingsLines } from '../../src/circuit/logicText.ts';
 import type { LogicBlock } from '../../src/circuit/types.ts';
-import { CLOCK_WORKS, nextSwitch, sunTimes, wallClock } from '../../src/simulation/clockBlocks.ts';
+import { nextSwitch, wallClock } from '../../src/simulation/clock.ts';
 import { clockBlocksOf, handLevels, logicKey } from '../../src/simulation/logic.ts';
-import type { BlockInput } from '../../src/simulation/logicBlocks.ts';
 import { Simulation } from '../../src/simulation/simulation.ts';
 import { build } from './build.ts';
 
@@ -25,9 +26,9 @@ const at = (text: string): number => Date.parse(`${text}Z`);
 /** The states of a clock block at some moments, one after another */
 const states = (type: 'WEEK' | 'YEAR' | 'ASTRO', params: Params, moments: readonly string[]): string => {
   const b = block('b', type, 1, params);
-  const work = CLOCK_WORKS[type]();
+  const work = blockDef(type).work?.();
   return moments
-    .map((m) => Number(work.step({ param: (id: ParamId) => paramOf(b, id), clockMs: at(m) } as BlockInput)))
+    .map((m) => Number(work?.step({ param: (id: ParamId) => paramOf(b, id), clockMs: at(m) } as BlockInput)))
     .join('');
 };
 

@@ -1,5 +1,5 @@
 import type { Draft } from 'immer';
-import { type BlockDef, type BlockType, blockDef, type ParamId, type PinDef } from '../catalog/blocks.ts';
+import { type BlockDef, type BlockType, blockDef, type ParamId, type PinDef } from '../blocks/index.ts';
 import { fieldOfLetter, isModule, LETTERS, rangeOf, sizeOf, type TerminalField } from '../catalog/module.ts';
 import { type Box, type Point, round } from '../geometry.ts';
 import { followPorts, newId } from './edit.ts';
@@ -33,34 +33,21 @@ export const pinsOf = (block: Pick<LogicBlock, 'type' | 'params'>): readonly Pin
   return def.params.some((p) => p.id === 'pins') ? def.pins.slice(0, paramOf(block, 'pins')) : def.pins;
 };
 
-/** Blocks whose number says which terminal, flag or button they are */
-const NUMBERED: Readonly<Partial<Record<BlockType, number>>> = {
-  M: 64,
-  AM: 64,
-  C: 4,
-  F: 4,
-  S: 8,
-  NI: 64,
-  NQ: 64,
-  NAI: 32,
-  NAQ: 16,
-};
-const NAMELESS: readonly BlockType[] = ['LO', 'HI', 'X'];
-
 export const isTerminal = (type: BlockType): boolean => fieldOfLetter(type) !== undefined;
 /** Terminals that the program writes to: every one stands in it only once */
 export const isOutput = (type: BlockType): boolean => type === 'Q' || type === 'AQ';
 export const isFlag = (type: BlockType): boolean => type === 'M' || type === 'AM';
 export const mostOf = (type: BlockType, module: PlacedPart): number => {
   const field = fieldOfLetter(type);
-  return field ? sizeOf(module.fields)[field] : (NUMBERED[type] ?? 0);
+  return field ? sizeOf(module.fields)[field] : (blockDef(type).howMany ?? 0);
 };
 
 /** "I3", "S1.4", "B7". Constants have no name */
 export const nameOfBlock = (block: LogicBlock): string => {
-  if (NAMELESS.includes(block.type)) return '';
+  const def = blockDef(block.type);
+  if (def.isNameless) return '';
   if (block.type === 'S') return `S${paramOf(block, 'reg')}.${block.n}`;
-  return isTerminal(block.type) || NUMBERED[block.type] ? `${block.type}${block.n}` : `B${block.n}`;
+  return isTerminal(block.type) || def.howMany ? `${block.type}${block.n}` : `B${block.n}`;
 };
 
 /** The same terminal, flag or button: one signal in several places */
@@ -114,7 +101,7 @@ export const freeNumber = (program: LogicProgram, type: BlockType, module: Place
   const most = mostOf(type, module);
   const hasOwn = most > 0 || isTerminal(type);
   const isOwn = (b: LogicBlock): boolean =>
-    hasOwn ? b.type === type : !isTerminal(b.type) && !NUMBERED[b.type] && !NAMELESS.includes(b.type);
+    hasOwn ? b.type === type : !isTerminal(b.type) && !blockDef(b.type).howMany && !blockDef(b.type).isNameless;
   const used = new Set(program.blocks.filter(isOwn).map((b) => b.n));
   for (let n = 1; ; n++) if (!used.has(n)) return hasOwn && n > most ? (isOutput(type) ? 0 : most) : n;
 };
@@ -127,7 +114,7 @@ export const addBlock = (s: Draft<Circuit>, module: string, type: BlockType, at:
   const part = s.parts.find((p) => p.id === module);
   if (!part) return '';
   part.program ??= emptyProgram() as P;
-  const n = NAMELESS.includes(type) ? 0 : freeNumber(part.program as LogicProgram, type, part as PlacedPart);
+  const n = blockDef(type).isNameless ? 0 : freeNumber(part.program as LogicProgram, type, part as PlacedPart);
   if (isTerminal(type) && n === 0) return '';
   const id = newId('b');
   part.program.blocks.push({ id, type, x: at.x, y: at.y, n });
@@ -179,41 +166,13 @@ const dropRefs = (p: P): void => {
   }
 };
 
-/** Blocks whose value a setting of another block can take */
-const REFERRED: readonly BlockType[] = [
-  'AMP',
-  'MATH',
-  'MUX',
-  'RAMP',
-  'PI',
-  'FILTER',
-  'MAXMIN',
-  'AVG',
-  'TRIG',
-  'DIFF',
-  'CMP',
-  'CTUD',
-  'I_TO_F',
-  'F_TO_I',
-  'WATCH',
-  'FREQ',
-  'HOURS',
-  'STOPW',
-  // blocks that count a time give it in their own unit
-  'TON',
-  'TOF',
-  'TONOF',
-  'TONR',
-  'WIPE',
-  'TP',
-  'STAIR',
-  'MULTI',
-];
 export const canReferTo = (program: LogicProgram, block: LogicBlock, param: ParamId, id: string): boolean => {
   const def = blockDef(block.type).params.find((q) => q.id === param);
   const source = program.blocks.find((q) => q.id === id);
   if (!def || !source || source.id === block.id) return false;
-  return def.kind === 'block' ? source.type === 'MATH' : def.canRefer === true && REFERRED.includes(source.type);
+  return def.kind === 'block'
+    ? source.type === 'MATH'
+    : def.canRefer === true && blockDef(source.type).isSource === true;
 };
 
 /** A setting takes its value from another block, or has its own number again */
@@ -244,7 +203,7 @@ export const pastePiece = (
   const { program } = part;
   const ids = new Map<string, string>();
   for (const b of piece.blocks) {
-    const n = NAMELESS.includes(b.type) ? 0 : freeNumber(program as LogicProgram, b.type, part as PlacedPart);
+    const n = blockDef(b.type).isNameless ? 0 : freeNumber(program as LogicProgram, b.type, part as PlacedPart);
     if (isTerminal(b.type) && n === 0) continue;
     const id = newId('b');
     ids.set(b.id, id);

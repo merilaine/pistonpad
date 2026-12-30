@@ -1,6 +1,6 @@
 import { produce } from 'immer';
 import { type ReactNode, useMemo, useState } from 'react';
-import { blockDef } from '../../catalog/blocks.ts';
+import { blockDef } from '../../blocks/index.ts';
 import { MODULE } from '../../catalog/module.ts';
 import { drawActuator } from '../../catalog/valve.ts';
 import { RUNNING } from '../../circuit/colours.ts';

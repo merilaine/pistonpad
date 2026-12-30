@@ -1,4 +1,4 @@
-import type { ParamId } from '../catalog/blocks.ts';
+import type { ParamId } from '../blocks/index.ts';
 import { paramOf } from '../circuit/logic.ts';
 import type { LogicBlock, TimeUnit } from '../circuit/types.ts';
 import { allItems, Copier, put } from './javaEdit.ts';
@@ -139,14 +139,6 @@ export interface Target {
 const having = (p: Target, field: string): JavaObject | undefined => p.settings.find((s) => s.fields.has(field));
 const fieldOf = (table: Readonly<Record<string, ParamId>> | undefined, id: ParamId): string | undefined =>
   Object.entries(table ?? {}).find(([, param]) => param === id)?.[0];
-
-/** Some numbers stand in the file twice */
-const TWINS: Readonly<Record<string, Readonly<Partial<Record<ParamId, readonly string[]>>>>> = {
-  TRIG: { on: ['fTrigger'], off: ['fLowTrigger'] },
-  CMP: { on: ['fOn', 'fTrigger'], off: ['fOff'] },
-  CTUD: { start: ['fCount'] },
-  DIFF: { on: ['fTrigger'] },
-};
 
 const writeScale = (p: Target): boolean => {
   const sensor = objectOf(at(having(p, 'fMeasurement'), 'fMeasurement', 'fSensor'));
@@ -318,7 +310,7 @@ export const write = (p: Target, id: ParamId): boolean => {
     const holder = amountHolder(objectOf(own?.get(amountField)));
     if (!holder?.set('currentValue', value)) return false;
     const old = paramOf(p.before, id);
-    for (const twin of TWINS[type]?.[id] ?? []) if (own?.get(twin) === old) own.set(twin, value);
+    for (const twin of known.twins?.[id] ?? []) if (own?.get(twin) === old) own.set(twin, value);
     const point = numberOf(own?.get('fDecimalPlace')) ?? 0;
     const label = LABELS[id];
     const shown =
@@ -330,7 +322,7 @@ export const write = (p: Target, id: ParamId): boolean => {
   if (countField) {
     const own = having(p, countField);
     if (!own?.set(countField, value)) return false;
-    for (const twin of TWINS[type]?.[id] ?? []) if (own.get(twin) === paramOf(p.before, id)) own.set(twin, value);
+    for (const twin of known.twins?.[id] ?? []) if (own.get(twin) === paramOf(p.before, id)) own.set(twin, value);
     const label = type === 'FREQ' ? LABELS[id]?.toUpperCase() : LABELS[id];
     if (label) relabel(words, label, String(value));
     // the number of pulses stands alone in its row

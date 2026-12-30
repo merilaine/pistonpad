@@ -29,11 +29,29 @@ fixed({
 
 A pneumatic part gets a row in `MAKERS` in `src/simulation/air.ts`, an electrical part in `src/simulation/electric.ts`, a part for the mains in `src/simulation/power.ts`. The row says which ports are joined and how much air or current goes through. If something in the symbol moves, describe it in `src/catalog/moves.ts`. Add a small circuit to `tests/unit/simulation.test.ts` that shows what the part must do.
 
+## Add a block for the programs of logic modules
+
+```sh
+npm run new:block FREQ2 counters
+```
+
+The groups are `logic`, `timers`, `counters`, `analog` and `other`. The command writes the file of the block in `src/blocks/`, its test in `tests/unit/blocks/` and its place in the library. The block works at once as a simple delay. Fill in what is marked with `TODO`: names, inputs, settings, picture and what it does in one cycle. `src/blocks/counters/freq.ts` is a good example.
+
+## What is still missing?
+
+```sh
+npm run check:short complete
+```
+
+names every part and block that lacks a name, a hint, a picture or its calculation, and the file where it belongs.
+
 ## Add or correct a translation
 
 Texts are in `src/i18n/en.ts`, `ru.ts` and `et.ts`. English is the main list: a text that is missing in another language does not compile.
 
 ## Before a pull request
+
+While you work, `npm run check:short` gives a short answer: code style, types, and the tests of what you have changed. At the end:
 
 ```sh
 npm run check

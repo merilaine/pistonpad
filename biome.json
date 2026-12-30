@@ -4,6 +4,7 @@
     "includes": [
       "src/**",
       "tests/**",
+      "scripts/**",
       "*.ts",
       "*.json",
       "!src/catalog/air.ts",
@@ -25,7 +26,7 @@
   },
   "overrides": [
     {
-      "includes": ["src/circuit/**", "src/catalog/**", "src/files/**", "src/simulation/**"],
+      "includes": ["src/blocks/**", "src/circuit/**", "src/catalog/**", "src/files/**", "src/simulation/**"],
       "linter": {
         "rules": {
           "style": {
@@ -36,6 +37,33 @@
                   {
                     "group": ["**/ui/**"],
                     "message": "Only src/ui knows about the screen, see docs/architecture.md."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/blocks/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/ui/**",
+                      "**/study/**",
+                      "**/files/**",
+                      "**/simulation/**",
+                      "**/circuit/**",
+                      "**/catalog/**"
+                    ],
+                    "message": "Blocks know only i18n, see docs/architecture.md."
                   }
                 ]
               }

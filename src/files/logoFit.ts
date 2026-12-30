@@ -1,4 +1,4 @@
-import type { BlockType } from '../catalog/blocks.ts';
+import type { BlockType } from '../blocks/index.ts';
 import type { LogicBlock, LogicProgram } from '../circuit/types.ts';
 import { COUNTED, kindOf } from './logoNames.ts';
 

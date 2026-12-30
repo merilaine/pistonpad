@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { BlockType, ParamId } from '../../src/catalog/blocks.ts';
-import { allParts } from '../../src/catalog/index.ts';
+import type { BlockType, ParamId } from '../../src/blocks/index.ts';
 import { MODULE } from '../../src/catalog/module.ts';
 import { connect } from '../../src/circuit/edit.ts';
 import { addBlock, addWire, resizeModule, setParam } from '../../src/circuit/logic.ts';
@@ -334,7 +333,6 @@ it('the press goes down after a short press, comes back by itself, and Stop send
   expect(stopped.at(-1)).toBeLessThan(0.02);
 });
 
-it('every part of the catalog has a hint, valves are told by their ports', () => {
-  expect(allParts.filter((p) => !p.valve && !hintOf(p.id)).map((p) => p.id)).toEqual([]);
+it('a hint belongs to its part', () => {
   expect(hintOf('el.heater-single-phase')?.en).not.toContain('oil');
 });

@@ -1,172 +1,27 @@
 import type { Translated } from '../i18n/lang.ts';
+import type { Look } from './clock.ts';
+import type { BlockType } from './list.ts';
+import type { ParamDef, ParamId, PinDef } from './settings.ts';
+import type { Words } from './words.ts';
+import type { BlockWork } from './work.ts';
 
-/* What the blocks of a logic module are described with. The blocks themselves are in blocks.ts and analogBlocks.ts */
+/* What a block of a logic module is described with. Every block has a file of its own in the folder of its group */
 
-export const BLOCK_TYPES = [
-  'I',
-  'Q',
-  'M',
-  'LO',
-  'HI',
-  'C',
-  'F',
-  'S',
-  'X',
-  'NI',
-  'NQ',
-  'AND',
-  'AND_EDGE',
-  'NAND',
-  'NAND_EDGE',
-  'OR',
-  'NOR',
-  'XOR',
-  'NOT',
-  'TON',
-  'TOF',
-  'TONOF',
-  'TONR',
-  'WIPE',
-  'TP',
-  'CLK',
-  'RANDOM',
-  'STAIR',
-  'MULTI',
-  'STOPW',
-  'CTUD',
-  'HOURS',
-  'FREQ',
-  'RS',
-  'TOGGLE',
-  'SHIFT',
-  'SOFTKEY',
-  'TEXT',
-  'OTHER',
-  'WEEK',
-  'YEAR',
-  'ASTRO',
-  'NAI',
-  'NAQ',
-  'AI',
-  'AQ',
-  'AM',
-  'MATH',
-  'CMP',
-  'TRIG',
-  'DIFF',
-  'WATCH',
-  'AMP',
-  'MUX',
-  'RAMP',
-  'PI',
-  'PWM',
-  'FILTER',
-  'MAXMIN',
-  'AVG',
-  'ERROR',
-  'F_TO_I',
-  'I_TO_F',
-] as const;
-export type BlockType = (typeof BLOCK_TYPES)[number];
 export type BlockGroup = 'io' | 'logic' | 'timers' | 'counters' | 'analog' | 'other';
 
-/** Input on the left side of a block */
-export interface PinDef {
-  readonly id: string;
-  /** Printed inside, beside the pin */
-  readonly label: string;
-  readonly names: Translated;
-  /** A number comes here, not 0 or 1 */
-  readonly isNumber?: boolean;
-}
-
-export const PARAM_IDS = [
-  'pins',
-  'T',
-  'TH',
-  'TL',
-  'TW',
-  'TWL',
-  'N',
-  'on',
-  'off',
-  'start',
-  'reg',
-  'bit',
-  'way',
-  'A',
-  'B',
-  'delta',
-  'above',
-  'below',
-  'V1',
-  'V2',
-  'V3',
-  'V4',
-  'op1',
-  'op2',
-  'op3',
-  'order',
-  'hold',
-  'L1',
-  'L2',
-  'most',
-  'StSp',
-  'rate',
-  'SP',
-  'KC',
-  'TI',
-  'Mq',
-  'min',
-  'max',
-  'math',
-  'Sn',
-  'mode',
-  'erase',
-  'address',
-  'Res',
-  'ack',
-  'days1',
-  'from1',
-  'to1',
-  'days2',
-  'from2',
-  'to2',
-  'days3',
-  'from3',
-  'to3',
-  'pulse',
-  'from',
-  'to',
-  'every',
-  'year1',
-  'year2',
-  'lat',
-  'lon',
-  'zone',
-  'rise',
-  'set',
-] as const;
-export type ParamId = (typeof PARAM_IDS)[number];
-
-export interface ParamDef {
-  readonly id: ParamId;
-  readonly names: Translated;
-  /**
-   * Times are kept in seconds. "block" is another block of the program, "days" a day of the week in every bit
-   * beginning with Monday, "clock" minutes after midnight or -1 for none, "date" the month times 100 and the day
-   */
-  readonly kind: 'time' | 'number' | 'choice' | 'block' | 'days' | 'clock' | 'date';
-  readonly usual: number;
-  readonly least: number;
-  readonly most: number;
-  readonly choices?: readonly Translated[];
-  /** Digits after the point that count */
-  readonly digits?: number;
-  /** The value can come from another block */
-  readonly canRefer?: boolean;
-  /** Unit a time is written in at first */
-  readonly unit?: 'h';
+/** Where the settings stand in a file of LOGO!Soft Comfort: name of the field there → setting here */
+export interface LogoFields {
+  /** Class of the block in the file */
+  readonly name: string;
+  /** Other classes that are read as this block */
+  readonly also?: readonly string[];
+  readonly times?: Readonly<Record<string, ParamId>>;
+  readonly amounts?: Readonly<Record<string, ParamId>>;
+  readonly counts?: Readonly<Record<string, ParamId>>;
+  /** The block multiplies what it measures and adds something to it */
+  readonly hasScale?: boolean;
+  /** Numbers that stand in the file once more, under other names */
+  readonly twins?: Readonly<Partial<Record<ParamId, readonly string[]>>>;
 }
 
 export interface BlockDef {
@@ -177,20 +32,41 @@ export interface BlockDef {
   readonly hint: Translated;
   readonly group: BlockGroup;
   readonly pins: readonly PinDef[];
+  readonly params: readonly ParamDef[];
   /** A number goes only into the inputs for numbers, a signal only into the others */
   readonly out: 'signal' | 'number' | 'none';
   /** The output is turned round: a small circle stands on it */
   readonly isInverted: boolean;
   /** An input without a line counts as 1 */
   readonly openIsOne: boolean;
+
   /** Letters in the middle of the block and their place, 0…60 */
   readonly mark: string;
   readonly markX: number;
   /** Lines inside the block, in a box of 60 × 80 */
   readonly icon: string;
-  readonly params: readonly ParamDef[];
   /** Picture for the library, 50 × 36 */
   readonly thumb: { readonly d: string; readonly mark: string; readonly size: number; readonly y: number };
+
+  /** What the block does. Terminals and flags have none: they get their signal from simulation/logic.ts */
+  readonly work?: () => BlockWork;
+  /** A block with a clock is on at this time */
+  readonly looks?: Look;
+  /** What is shown while the program runs: a time, a time beside its limit, how many, or a number that is measured */
+  readonly reads?: 'time' | 'timeOfLimit' | 'count' | 'number';
+  /** A setting of another block can take its value from here */
+  readonly isSource?: boolean;
+  /** Settings under the block, line by line */
+  readonly words?: (w: Words) => readonly string[];
+  /** The only time stands inside the block, not under it */
+  readonly isTimeInside?: boolean;
+
+  /** So many of them are in a module, each with a number of its own: M1…M64 */
+  readonly howMany?: number;
+  /** Constants have no name */
+  readonly isNameless?: boolean;
+  /** The same block in LOGO!Soft Comfort. "undefined" when it has none: then it cannot go into an .lsc file */
+  readonly logo: LogoFields | undefined;
 }
 
 export const tr = (en: string, ru: string, et: string): Translated => ({ en, ru, et });
@@ -299,41 +175,37 @@ export const turned = (d: string): string => `${d.replace('M37 18h9', 'M41.6 18h
 export const OUT = `${BOX}M37 18h9`;
 export const IN = `${BOX}M4 18h9`;
 
-interface Rest {
-  readonly pins?: readonly PinDef[];
-  readonly out?: BlockDef['out'];
-  readonly isInverted?: boolean;
-  readonly openIsOne?: boolean;
-  readonly mark?: string;
-  readonly markX?: number;
-  readonly icon?: string;
-  readonly params?: readonly ParamDef[];
+type Usual = 'pins' | 'params' | 'out' | 'isInverted' | 'openIsOne' | 'mark' | 'markX' | 'icon';
+interface Picture {
   readonly d: string;
-  readonly t?: string;
+  readonly mark?: string;
   readonly size?: number;
   readonly y?: number;
 }
+export type BlockSpec = Omit<BlockDef, Usual | 'thumb'> &
+  Partial<Pick<BlockDef, Usual>> & { readonly picture: Picture };
 
-export const block = (
-  group: BlockGroup,
-  type: BlockType,
-  code: string,
-  names: Translated,
-  hint: Translated,
-  r: Rest,
-): BlockDef => ({
-  type,
-  code,
-  names,
-  hint,
-  group,
-  pins: r.pins ?? [],
-  out: r.out ?? 'signal',
-  isInverted: r.isInverted ?? false,
-  openIsOne: r.openIsOne ?? false,
-  mark: r.mark ?? '',
-  markX: r.markX ?? 30,
-  icon: r.icon ?? '',
-  params: r.params ?? [],
-  thumb: { d: r.d, mark: r.t ?? '', size: r.size ?? 13, y: r.y ?? 23 },
+export const block = ({ picture, ...own }: BlockSpec): BlockDef => ({
+  pins: [],
+  params: [],
+  out: 'signal',
+  isInverted: false,
+  openIsOne: false,
+  mark: '',
+  markX: 30,
+  icon: '',
+  ...own,
+  thumb: { mark: '', size: 13, y: 23, ...picture },
 });
+
+/** AND, OR and the like: as many inputs as the user has chosen */
+export const gate = (
+  own: Omit<BlockSpec, 'group' | 'pins' | 'params' | 'picture'> & { readonly mark: string },
+): BlockDef =>
+  block({
+    group: 'logic',
+    pins: numbered,
+    params: [PINS],
+    picture: { d: own.isInverted ? turned(TWO) : TWO, mark: own.mark },
+    ...own,
+  });
