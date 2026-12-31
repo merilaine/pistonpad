@@ -61,12 +61,24 @@ const niceStep = (seconds: number, width: number): number => {
   return [1, 2, 5, 10].map((k) => k * ten).find((s) => s >= least) ?? least;
 };
 
+/** Number of the last step that has begun at this moment, −1 before the first one. The steps stand in order of time */
+const lastBegun = (steps: readonly Step[], timeS: number): number => {
+  let from = 0;
+  let to = steps.length;
+  while (from < to) {
+    const middle = (from + to) >> 1;
+    if ((steps[middle]?.fromS ?? Infinity) <= timeS) from = middle + 1;
+    else to = middle;
+  }
+  return from - 1;
+};
+
 /** Place of a moment on the axis. Between the steps of a displacement-step diagram time stands still */
 const axis = (r: Recording, { mode, steps, width }: DiagramOptions): ((timeS: number) => number) => {
   if (mode === 'time') return (t) => ((t - r.startS) / Math.max(0.01, r.endS - r.startS)) * width;
   const one = width / Math.max(1, steps.length);
   return (t) => {
-    const at = steps.findLastIndex((s) => s.fromS <= t);
+    const at = lastBegun(steps, t);
     const step = steps[at];
     if (!step) return 0;
     return one * (at + Math.min(1, (t - step.fromS) / (step.toS - step.fromS)));

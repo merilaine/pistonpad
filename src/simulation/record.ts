@@ -136,10 +136,18 @@ export const stepsOf = (recording: Recording): Step[] => {
   const edges = [...new Set(moves.flatMap((m) => [m.fromS, m.toS]))].toSorted((a, b) => a - b);
   const merged: number[] = [];
   for (const e of edges) if (e - (merged.at(-1) ?? -Infinity) > TOGETHER_S) merged.push(e);
+  // both go forward in time, so every move is looked at once: a long recording is read ten times a second
+  const inOrder = moves.toSorted((a, b) => a.fromS - b.fromS);
+  let next = 0;
+  let movesUntil = -Infinity;
   return merged
     .slice(1)
     .map((toS, i) => ({ fromS: merged[i] ?? 0, toS }))
-    .filter(({ fromS, toS }) => moves.some((m) => m.fromS < toS - TOGETHER_S / 2 && m.toS > fromS + TOGETHER_S / 2));
+    .filter(({ fromS, toS }) => {
+      for (let m = inOrder[next]; m && m.fromS < toS - TOGETHER_S / 2; m = inOrder[++next])
+        movesUntil = Math.max(movesUntil, m.toS);
+      return movesUntil > fromS + TOGETHER_S / 2;
+    });
 };
 
 /** Everything that switches, as one text: when it is different, a step of the circuit is over */
