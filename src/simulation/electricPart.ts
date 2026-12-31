@@ -48,6 +48,8 @@ export type Maker = (part: PlacedPart, at: ElectricContext) => ElectricPart;
 export class Branches {
   readonly #list: { readonly from: string; readonly to: string; readonly branch: Branch }[] = [];
   readonly #blocks: { readonly ports: readonly string[]; readonly block: Block }[] = [];
+  /** Numbers of the nets at the ports: they stay the same as long as the circuit runs */
+  readonly #nets = new Map<string, number>();
   readonly #part: string;
   readonly #at: ElectricContext;
 
@@ -57,7 +59,12 @@ export class Branches {
   }
 
   net(port: string): number {
-    return this.#at.netOf(this.#part, port);
+    let net = this.#nets.get(port);
+    if (net === undefined) {
+      net = this.#at.netOf(this.#part, port);
+      this.#nets.set(port, net);
+    }
+    return net;
   }
 
   add(from: string, to: string, g = 0): Branch {
@@ -119,8 +126,12 @@ export class Branches {
   };
 }
 
-export const isPressed = (part: PlacedPart, at: ElectricContext, side: 'main' | 'right' = 'main'): boolean =>
-  at.signals.held.has(pressKey(part.id, side)) || at.signals.latched.has(pressKey(part.id, side));
+export const isPressed = (part: PlacedPart, at: ElectricContext, side: 'main' | 'right' = 'main'): boolean => {
+  const { held, latched } = at.signals;
+  if (held.size === 0 && latched.size === 0) return false;
+  const key = pressKey(part.id, side);
+  return held.has(key) || latched.has(key);
+};
 
 export const relayOf = (part: PlacedPart, at: ElectricContext): boolean => at.signals.relays.get(part.name) ?? false;
 

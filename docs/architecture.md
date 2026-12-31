@@ -120,6 +120,7 @@ Several sheets lie side by side on one large table, 6000 mm apart. So a circuit 
 | `wire.ts` | a wire with a cross-section: resistance and heat |
 | `record.ts` | what the parts did, for the diagram and for "Step" |
 | `lineFlows.ts` | which way air and current go in every line |
+| `watched.ts` | the cylinder a sensor watches, found once for every list of parts |
 | `grafcet.ts` | which step of a GRAFCET works, and what it switches |
 | `logic.ts` | the logic module: reads its inputs, runs the program, switches its outputs |
 | `clock.ts` | the clock of the modules, and when a block with a clock switches next |

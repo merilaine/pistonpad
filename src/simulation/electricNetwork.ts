@@ -97,7 +97,11 @@ export class ElectricNetwork {
 
   /** The same conductance for both kinds of current */
   setG(branch: Branch, g: number): void {
-    this.set(branch, { g, acG: g, acB: 0 });
+    if (branch.g === g && branch.acG === g && branch.acB === 0) return;
+    branch.g = g;
+    branch.acG = g;
+    branch.acB = 0;
+    this.touch(branch);
   }
 
   touch(what: Branch | Block): void {

@@ -96,3 +96,40 @@ describe('limit switch for one direction', () => {
     expect(passes(2)).toEqual([0, 1]);
   });
 });
+
+describe('sensor and its cylinder', () => {
+  it('follows another cylinder as soon as it is chosen, while the circuit runs', () => {
+    const c = example('two-cylinders');
+    const [first, second] = c.parts.filter((p) => ['1A1', '2A1'].includes(p.name)).map((p) => p.id);
+    const sensors = c.parts.filter((p) => p.fields.positionPct !== undefined);
+    const sim = new Simulation(c);
+    const at = (target: string | undefined, place: number): number[] => {
+      sim.update({
+        ...c,
+        parts: c.parts.map((p) =>
+          sensors.includes(p) ? { ...p, target, fields: { ...p.fields, positionPct: place } } : p,
+        ),
+      });
+      sim.advance(0.001);
+      const states = sim.states();
+      return sensors.map((p) => Math.sign(states.get(p.id)?.on ?? 0));
+    };
+    sim.advance(0.5);
+    // both rods are in: a sensor at 0 works, one at 100 does not, and a cylinder that is not there means the first one
+    const all = (n: number): number[] => sensors.map(() => n);
+    sim.advance(0.2);
+    expect(at(first, 0)).toEqual(all(1));
+    sim.update(c);
+    const button = c.parts.find((p) => p.name === 'S1')?.id ?? '';
+    sim.press(button, 'main', true);
+    // now the first rod is out and the second one still on its way
+    while ((sim.states().get(first ?? '')?.stroke ?? 0) < 1) sim.advance(0.01);
+    expect(sim.states().get(second ?? '')?.stroke).toBeLessThan(0.5);
+    at(first, 100);
+    sim.advance(0.1);
+    expect(at(first, 100)).toEqual(all(1));
+    at(second, 100);
+    sim.advance(0.1);
+    expect(at(second, 100)).toEqual(all(0));
+  });
+});

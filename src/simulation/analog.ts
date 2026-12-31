@@ -1,7 +1,7 @@
-import { cylinderOf } from '../circuit/links.ts';
 import type { PlacedPart } from '../circuit/types.ts';
 import { ZERO } from './electricNetwork.ts';
 import { Branches, type ElectricContext, type Maker } from './electricPart.ts';
+import { watchedBy } from './watched.ts';
 
 /* Parts whose voltage says how much: sensors with 0…10 V, sources of such signals and the amplifier of proportional valves */
 
@@ -39,7 +39,7 @@ export const analogHalf = transmitter((p, at) => at.signals.analog.get(p.name) ?
 
 /** 0 V when the rod is in, 10 V when it is out */
 export const encoder = transmitter((p, at) => {
-  const cylinder = cylinderOf(at.parts(), p);
+  const cylinder = watchedBy(at.parts(), p);
   return ((cylinder && at.signals.rods.get(cylinder.id)?.pct) ?? 0) / 100;
 });
 

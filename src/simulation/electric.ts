@@ -1,5 +1,5 @@
 import { MODULE } from '../catalog/module.ts';
-import { cylinderOf, isCoilOfValve } from '../circuit/links.ts';
+import { isCoilOfValve } from '../circuit/links.ts';
 import { portsOf } from '../circuit/parts.ts';
 import type { PlacedPart } from '../circuit/types.ts';
 import { amplifier, analogHalf, encoder, generator, sensorWire, setpointCard } from './analog.ts';
@@ -20,6 +20,7 @@ import {
 import { logicModule } from './logic.ts';
 import { POWER_MAKERS } from './power.ts';
 import { isReached } from './valve.ts';
+import { watchedBy } from './watched.ts';
 
 /* What every part of the control circuit does with the current. Mains, breakers and motors are in power.ts */
 
@@ -43,7 +44,7 @@ const conductance = (part: PlacedPart, ohm: number): number =>
   part.fields.coilV ? (CONTROL_V / part.fields.coilV) ** 2 / ohm : 1 / ohm;
 
 const rodIsAt = (part: PlacedPart, at: ElectricContext): boolean => {
-  const cylinder = cylinderOf(at.parts(), part);
+  const cylinder = watchedBy(at.parts(), part);
   const rod = cylinder && at.signals.rods.get(cylinder.id);
   if (rod === undefined || !isReached(rod.pct, part.fields.positionPct ?? 100)) return false;
   // a roller that folds in one direction

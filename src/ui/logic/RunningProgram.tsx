@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import type { ParamDef } from '../../blocks/index.ts';
 import { RUNNING } from '../../circuit/colours.ts';
 import { commentItems } from '../../circuit/comments.ts';
@@ -19,7 +19,9 @@ import { namesIn, runningLines } from '../../circuit/logicText.ts';
 import { INK } from '../../circuit/shapes.ts';
 import type { Ladder, LogicBlock, LogicProgram, PlacedPart } from '../../circuit/types.ts';
 import type { Box, Point } from '../../geometry.ts';
+import type { Lang } from '../../i18n/lang.ts';
 import { isPressable, logicKey, staysPressed } from '../../simulation/logic.ts';
+import type { ProgramNow } from '../../simulation/types.ts';
 import { CommentSigns } from '../comments/CommentSigns.tsx';
 import { blockSigns } from '../comments/signs.ts';
 import { Icon } from '../common/Icon.tsx';
@@ -131,6 +133,101 @@ const PickPlace = ({
   );
 };
 
+/** Where everything lies: it changes only with the program */
+interface Drawn {
+  readonly ways: ReadonlyMap<string, readonly Point[]>;
+  readonly dots: readonly Point[];
+  readonly names: ReadonlyMap<string, string>;
+  readonly box: Box | undefined;
+}
+
+/** All that can be seen of a running program, as one text: signals, times and numbers of its blocks */
+const looksOf = (program: LogicProgram, now: ProgramNow | undefined): string =>
+  now ? `${now.works}${program.blocks.map((b) => `${Number(now.isOn(b.id))}${now.reading(b.id) ?? ''}`).join()}` : '';
+
+interface PictureProps {
+  readonly module: PlacedPart;
+  readonly program: LogicProgram;
+  readonly ladder: Ladder | undefined;
+  readonly drawn: Drawn;
+  readonly lang: Lang;
+  readonly now: ProgramNow | undefined;
+  readonly looks: string;
+}
+
+/** Blocks and lines with their signals. It is drawn anew only when something looks different, not for every picture */
+const Picture = memo(
+  ({ module, program, ladder, drawn, lang, now }: PictureProps) => {
+    const { ways, names } = drawn;
+    const isOn = (id: string): boolean => (now?.works && now.isOn(id)) || false;
+    /** For the values inside a text: "B3" is a time or a number, "I1" is 0 or 1 */
+    const currentOf = (name: string): string | undefined => {
+      const block = program.blocks.find((b) => nameOfBlock(b) === name);
+      if (!block || !now) return undefined;
+      const reading = now.reading(block.id);
+      return reading === undefined ? String(Number(isOn(block.id))) : runningLines(block, reading, lang, () => '')[0];
+    };
+    return ladder ? (
+      <RunningLadder module={module} program={program} ladder={ladder} now={now} currentOf={currentOf} />
+    ) : (
+      <>
+        {program.wires
+          // lines with a signal lie over the others
+          .toSorted((a, b) => Number(isOn(a.from)) - Number(isOn(b.from)))
+          .map((wire) => (
+            <WirePath
+              key={wire.id}
+              d={wayPath(ways.get(wire.id) ?? [])}
+              isNumber={carriesNumber(program, wire)}
+              ink={isOn(wire.from) ? RUNNING.current : INK}
+              width={isOn(wire.from) ? 0.7 : LOGIC_LINE_MM}
+            />
+          ))}
+        {drawn.dots.map((p) => {
+          const lit = program.wires.some(
+            (q) => isOn(q.from) && ways.get(q.id)?.some((r) => r.x === p.x && r.y === p.y),
+          );
+          return <path key={`${p.x}/${p.y}`} d={dotPath(p)} fill={lit ? RUNNING.current : INK} />;
+        })}
+        {program.blocks.map((b) => (
+          <Items
+            key={b.id}
+            items={blockItems(b, {
+              lang,
+              nameOf: namesIn(program),
+              wired: names.get(nameOfBlock(b)),
+              joined: new Set(isFlag(b.type) && wiresTo(program, b.id).size === 0 ? ['1'] : pinned(program, b)),
+              ...(isOn(b.id) ? { fill: RUNNING.coil } : {}),
+              reading: now?.reading(b.id),
+              readingInk: RUNNING.current,
+              isShown: b.type === 'TEXT' && isOn(b.id),
+              currentOf,
+            })}
+          />
+        ))}
+        {program.blocks
+          .filter((b) => !isPressable(b) && liveParams(b).length > 0)
+          .map((b) => (
+            <PickPlace key={b.id} module={module} block={b} />
+          ))}
+        {program.blocks.filter(isPressable).map((b) => (
+          <PressPlace key={b.id} module={module} block={b} />
+        ))}
+        <Items items={program.blocks.flatMap((b) => commentItems(b))} />
+        <CommentSigns signs={blockSigns(program.blocks)} />
+      </>
+    );
+  },
+  // "now" is another object every time: what it says is in "looks"
+  (a, b) =>
+    a.looks === b.looks &&
+    a.module === b.module &&
+    a.program === b.program &&
+    a.ladder === b.ladder &&
+    a.drawn === b.drawn &&
+    a.lang === b.lang,
+);
+
 /** The program beside the running sheet: a signal 1 is green, the times run inside the blocks */
 export const RunningProgram = () => {
   const t = useT();
@@ -148,7 +245,7 @@ export const RunningProgram = () => {
   const pct = usePrefs((s) => s.programPct);
   const program = module?.program;
   const ladder = useLadder(program);
-  const drawn = useMemo(() => {
+  const drawn = useMemo((): Drawn | undefined => {
     if (!program || !module) return undefined;
     if (ladder) {
       const { widthMm, heightMm } = ladderSize(ladder);
@@ -173,17 +270,9 @@ export const RunningProgram = () => {
         <span>{t('programOf', module.name)}</span>
       </button>
     );
-  const { box, ways, names } = drawn;
+  const { box } = drawn;
   const [x, y] = [box.x0 - 8, box.y0 - 9];
   const [w, h] = [box.x1 - x + 8, box.y1 - y + 20];
-  const isOn = (id: string): boolean => (now?.works && now.isOn(id)) || false;
-  /** For the values inside a text: "B3" is a time or a number, "I1" is 0 or 1 */
-  const currentOf = (name: string): string | undefined => {
-    const block = program.blocks.find((b) => nameOfBlock(b) === name);
-    if (!block || !now) return undefined;
-    const reading = now.reading(block.id);
-    return reading === undefined ? String(Number(isOn(block.id))) : runningLines(block, reading, lang, () => '')[0];
-  };
   return (
     <>
       <section
@@ -248,56 +337,15 @@ export const RunningProgram = () => {
             role="img"
             aria-label={t('programOf', module.name)}
           >
-            {ladder ? (
-              <RunningLadder module={module} program={program} ladder={ladder} currentOf={currentOf} />
-            ) : (
-              <>
-                {program.wires
-                  // lines with a signal lie over the others
-                  .toSorted((a, b) => Number(isOn(a.from)) - Number(isOn(b.from)))
-                  .map((wire) => (
-                    <WirePath
-                      key={wire.id}
-                      d={wayPath(ways.get(wire.id) ?? [])}
-                      isNumber={carriesNumber(program, wire)}
-                      ink={isOn(wire.from) ? RUNNING.current : INK}
-                      width={isOn(wire.from) ? 0.7 : LOGIC_LINE_MM}
-                    />
-                  ))}
-                {drawn.dots.map((p) => {
-                  const lit = program.wires.some(
-                    (q) => isOn(q.from) && ways.get(q.id)?.some((r) => r.x === p.x && r.y === p.y),
-                  );
-                  return <path key={`${p.x}/${p.y}`} d={dotPath(p)} fill={lit ? RUNNING.current : INK} />;
-                })}
-                {program.blocks.map((b) => (
-                  <Items
-                    key={b.id}
-                    items={blockItems(b, {
-                      lang,
-                      nameOf: namesIn(program),
-                      wired: names.get(nameOfBlock(b)),
-                      joined: new Set(isFlag(b.type) && wiresTo(program, b.id).size === 0 ? ['1'] : pinned(program, b)),
-                      ...(isOn(b.id) ? { fill: RUNNING.coil } : {}),
-                      reading: now?.reading(b.id),
-                      readingInk: RUNNING.current,
-                      isShown: b.type === 'TEXT' && isOn(b.id),
-                      currentOf,
-                    })}
-                  />
-                ))}
-                {program.blocks
-                  .filter((b) => !isPressable(b) && liveParams(b).length > 0)
-                  .map((b) => (
-                    <PickPlace key={b.id} module={module} block={b} />
-                  ))}
-                {program.blocks.filter(isPressable).map((b) => (
-                  <PressPlace key={b.id} module={module} block={b} />
-                ))}
-                <Items items={program.blocks.flatMap((b) => commentItems(b))} />
-                <CommentSigns signs={blockSigns(program.blocks)} />
-              </>
-            )}
+            <Picture
+              module={module}
+              program={program}
+              ladder={ladder}
+              drawn={drawn}
+              lang={lang}
+              now={now}
+              looks={looksOf(program, now)}
+            />
           </svg>
         </div>
       </section>
@@ -326,17 +374,17 @@ const RunningLadder = ({
   module,
   program,
   ladder,
+  now,
   currentOf,
 }: {
   readonly module: PlacedPart;
   readonly program: LogicProgram;
   readonly ladder: Ladder;
+  readonly now: ProgramNow | undefined;
   readonly currentOf: (name: string) => string | undefined;
 }) => {
   const lang = useLang();
   const picked = useLogic((s) => s.picked?.block);
-  const now = useRun((s) => s.frame?.parts.get(module.id)?.program);
-  useRun((s) => s.frame);
   const works = now?.works ?? false;
   const isOn = (id: string): boolean => (works && now?.isOn(id)) || false;
   const blocks = new Map(program.blocks.map((b) => [b.id, b]));

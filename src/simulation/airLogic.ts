@@ -1,6 +1,6 @@
-import { cylinderOf } from '../circuit/links.ts';
 import { gaugeAt, type Maker, Passages } from './fluidParts.ts';
 import { isReached } from './valve.ts';
+import { watchedBy } from './watched.ts';
 
 /* Pneumatic control: step modules, the sequencer, valves that answer to a vacuum or to a rod */
 
@@ -99,7 +99,7 @@ export const ringSensor: Maker = (part, at) => {
   let on = false;
   return {
     before: (_, p) => {
-      const cylinder = cylinderOf(at.parts(), p);
+      const cylinder = watchedBy(at.parts(), p);
       const rod = cylinder && at.signals.rods.get(cylinder.id);
       on = rod !== undefined && isReached(rod.pct, p.fields.positionPct ?? 100);
       feed.c = on ? 0.04 : 0;

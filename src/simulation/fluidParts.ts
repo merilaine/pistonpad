@@ -1,12 +1,12 @@
 import type { ValveSpec } from '../catalog/types.ts';
 import { ventOf } from '../catalog/valve.ts';
-import { cylinderOf } from '../circuit/links.ts';
 import { portsOf } from '../circuit/parts.ts';
 import type { PlacedPart } from '../circuit/types.ts';
 import { Piston } from './cylinder.ts';
 import { type FluidNetwork, type Opening, OUTSIDE } from './fluidNetwork.ts';
 import type { PartState, Signals } from './types.ts';
 import { ValveMover } from './valve.ts';
+import { watchedBy } from './watched.ts';
 
 /* Parts that work the same way with air and with oil: only the sizes of their openings differ */
 
@@ -198,7 +198,7 @@ export const valve = (
   });
   return {
     before: (dt, p) => {
-      const watched = p.fields.positionPct === undefined ? undefined : cylinderOf(at.parts(), p)?.id;
+      const watched = p.fields.positionPct === undefined ? undefined : watchedBy(at.parts(), p)?.id;
       mover.step(dt, p, {
         signals: at.signals,
         cylinder: watched,
