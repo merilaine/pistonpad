@@ -158,7 +158,7 @@ The way back: `files/javaWriter.ts` writes the objects again, and an unchanged f
 
 | Folder | What is in it |
 | --- | --- |
-| `state/` | `editor.ts` the open circuit, selection, undo; `run.ts` the simulation; `grafcet.ts` the chosen step; `logic.ts` the chosen blocks of a program; `prefs.ts` settings; `ownParts.ts` my parts and inserting a file; `project.ts` what a new circuit begins with; `study.ts` the open task; `files.ts` open and save; `hotkeys.ts` what the keys do; `keys.ts` shortcuts the user has changed; `clipboard.ts`; `texts.ts` look of texts; `logo.ts` what came over from the last LOGO! file |
+| `state/` | `editor.ts` the open circuit, selection, undo; `run.ts` the simulation; `outside.ts` parts in windows of their own and the clock they share; `grafcet.ts` the chosen step; `logic.ts` the chosen blocks of a program; `prefs.ts` settings; `ownParts.ts` my parts and inserting a file; `project.ts` what a new circuit begins with; `study.ts` the open task; `files.ts` open and save; `hotkeys.ts` what the keys do; `keys.ts` shortcuts the user has changed; `clipboard.ts`; `texts.ts` look of texts; `logo.ts` what came over from the last LOGO! file |
 | `common/` | small pieces used in many places: lists, windows, icons |
 | `start/` | start screen |
 | `editor/` | header, tools, the row of favourites, library, panel of the selected part, bottom bar |
@@ -167,6 +167,7 @@ The way back: `files/javaWriter.ts` writes the objects again, and an unchanged f
 | `logic/` | the page of a program, its blocks and their settings, the settings of the module, the ladder diagram, the program beside the running sheet |
 | `comments/` | the field, the small sign and its text for comments of parts and blocks |
 | `simulation/` | the sheet while the circuit works: animation, readings, side panel, row of buttons |
+| `outside/` | parts of the running screen in windows of their own, for a second monitor. They are drawn by the same React tree with `createPortal`, so there is one simulation. Code that can run there takes `window` and `document` from the element: `common/windowOf.ts` |
 | `windows/` | valve, cylinder, part, title block, PDF, settings of the circuit and of the program, what came over from a LOGO! file |
 | `study/` | page with examples and tasks, the bar above the sheet |
 | `help/` | guide and list of all parts |

@@ -6,12 +6,15 @@ import { StepPanel } from '../grafcet/StepPanel.tsx';
 import { BlockLibrary, FavouriteBlocks } from '../logic/BlockLibrary.tsx';
 import { ProgramArea } from '../logic/ProgramArea.tsx';
 import { RunningProgram } from '../logic/RunningProgram.tsx';
+import { OutsideRow } from '../outside/OutsideRow.tsx';
+import { OutsideWindows } from '../outside/OutsideWindows.tsx';
 import { Sheet } from '../sheet/Sheet.tsx';
 import { ButtonsPanel } from '../simulation/ButtonsPanel.tsx';
 import { DiagramPanel } from '../simulation/DiagramPanel.tsx';
-import { RunningSheet } from '../simulation/RunningSheet.tsx';
+import { MainSheet } from '../simulation/RunningSheet.tsx';
 import { RunPanel } from '../simulation/RunPanel.tsx';
 import { GRAFCET_PAGE, programModule, useEditor } from '../state/editor.ts';
+import { type OutsideKind, useOutside } from '../state/outside.ts';
 import { LIBRARY_LEAST, LIBRARY_MOST, LIBRARY_WIDTH, setPrefs, usePrefs } from '../state/prefs.ts';
 import { useRun } from '../state/run.ts';
 import { useT } from '../state/text.ts';
@@ -34,6 +37,8 @@ export const Editor = () => {
   const width = usePrefs((s) => s.libraryWidth);
   const chart = useEditor((s) => s.page === GRAFCET_PAGE && s.circuit.grafcet !== undefined);
   const program = useEditor((s) => programModule(s) !== undefined);
+  const open = useOutside((s) => s.open);
+  const out = (kind: OutsideKind): boolean => open.some((w) => w.kind === kind);
   const t = useT();
   const running = useRun((s) => s.simulation !== null);
   return (
@@ -48,11 +53,12 @@ export const Editor = () => {
       >
         <main>
           <StorageWarning />
+          <OutsideRow />
           {running ? (
             <div className="run-area">
-              <RunningChart />
-              <RunningProgram />
-              <RunningSheet />
+              {!out('grafcet') && <RunningChart />}
+              {!out('program') && <RunningProgram />}
+              <MainSheet />
             </div>
           ) : chart ? (
             <Chart />
@@ -61,11 +67,11 @@ export const Editor = () => {
           ) : (
             <Sheet />
           )}
-          {diagram && <DiagramPanel />}
+          {diagram && !out('diagram') && <DiagramPanel />}
           {running && buttons && <ButtonsPanel />}
           <BottomBar />
         </main>
-        {(running || (editing && (library || chart || program))) && (
+        {(running ? !out('values') : editing && (library || chart || program)) && (
           <SizeEdge
             label={t('dragLibrary')}
             axis="x"
@@ -81,13 +87,12 @@ export const Editor = () => {
             onReset={() => setPrefs({ libraryWidth: undefined })}
           />
         )}
-        {running ? (
-          <RunPanel />
-        ) : (
-          editing && (chart ? <StepPanel /> : program ? <BlockLibrary /> : library && <Library />)
-        )}
+        {running
+          ? !out('values') && <RunPanel />
+          : editing && (chart ? <StepPanel /> : program ? <BlockLibrary /> : library && <Library />)}
       </div>
       <ValveWindow />
+      <OutsideWindows />
     </div>
   );
 };

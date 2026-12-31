@@ -1,0 +1,144 @@
+/* parts of the running screen in windows of their own */
+.own-window {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.own-window > * {
+  flex: none;
+}
+.own-window > .stage,
+.own-window > .run-chart,
+.own-window > .run-panel,
+.own-window > .diagram {
+  flex: 1 1 0;
+  min-height: 0;
+  border: 0;
+}
+.own-window > .run-panel {
+  padding-top: 0;
+}
+.outside-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  padding: 6px 12px 6px 16px;
+  border-bottom: 1px solid var(--edge);
+  background: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+.outside-top > .bring-back:only-child {
+  margin-left: auto;
+}
+.run-panel > .outside-top {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  flex: none;
+  justify-content: space-between;
+  margin: 0 -20px;
+  font-size: 16px;
+}
+.run-panel > .outside-top h2 {
+  margin: 0;
+}
+.outside-stopped {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+}
+.outside-stopped .run {
+  justify-content: center;
+}
+
+.take-out {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 34px;
+  border-radius: 8px;
+}
+.take-out:hover {
+  background: var(--quiet);
+}
+.diagram-top .take-out {
+  height: 40px;
+  margin-left: auto;
+}
+.diagram-top .take-out + .diagram-close {
+  margin-left: -12px;
+}
+.diagram-top .bring-back {
+  margin-left: auto;
+}
+.run-panel h2:has(.take-out) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.bring-back,
+.run-program-top .bring-back,
+.zoom .take-out-sheet {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--quiet);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.zoom .take-out-sheet {
+  height: 40px;
+  margin-left: 8px;
+}
+
+.outside-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 7px 20px;
+  border-bottom: 1px solid var(--edge);
+  background: #fff;
+  font-size: 14px;
+}
+.outside-row > span:first-child {
+  margin-right: 4px;
+}
+.outside-chip {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  background: var(--quiet);
+  font-weight: 600;
+}
+.outside-chip button {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  padding: 0 4px 0 12px;
+  border-radius: 8px;
+}
+.outside-chip button + button {
+  width: 34px;
+  padding: 0;
+}
+.outside-chip button:hover {
+  color: var(--accent);
+}
+/* a phone has neither windows nor a second monitor */
+@media (max-width: 760px) and (pointer: coarse) {
+  .take-out,
+  .zoom .take-out-sheet {
+    display: none;
+  }
+}

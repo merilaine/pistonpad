@@ -38,6 +38,8 @@ const ICONS = {
   mark: 'M2 11h18M7.5 17l7-12',
   logic: 'M7 4h8v14H7zM2 8h5M2 14h5M15 11h5',
   library: 'M3 3h16v16H3zM13 3v16',
+  window: 'M9 4H4v14h14v-5M13 3h6v6M19 3l-8.5 8.5',
+  windowBack: 'M9 4H4v14h14v-5M11 5v6h6M11 11l8-8',
   toLeft: 'M3 3v16M19 11H8M12 6.5L7.5 11l4.5 4.5',
   toRight: 'M19 3v16M3 11h11M10 6.5l4.5 4.5-4.5 4.5',
 } as const;

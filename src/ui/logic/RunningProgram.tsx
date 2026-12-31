@@ -25,6 +25,7 @@ import { blockSigns } from '../comments/signs.ts';
 import { Icon } from '../common/Icon.tsx';
 import { Items } from '../common/Items.tsx';
 import { SizeEdge } from '../common/SizeEdge.tsx';
+import { OutsideButton, useIsOutside } from '../outside/OutsideButton.tsx';
 import { useEditor } from '../state/editor.ts';
 import { useLogic } from '../state/logic.ts';
 import { PROGRAM_LEAST, PROGRAM_MOST, PROGRAM_PCT, setPrefs, usePrefs } from '../state/prefs.ts';
@@ -141,8 +142,9 @@ export const RunningProgram = () => {
   const now = useRun((s) => s.frame?.parts.get(module?.id ?? '')?.program);
   // the program is asked anew for every picture
   useRun((s) => s.frame);
-  const isShown = usePrefs((s) => s.programPanel);
-  const [width, setWidth] = useState(560);
+  const isOut = useIsOutside();
+  const isShown = usePrefs((s) => s.programPanel) || isOut;
+  const [room, setRoom] = useState({ width: 560, height: 400 });
   const pct = usePrefs((s) => s.programPct);
   const program = module?.program;
   const ladder = useLadder(program);
@@ -157,7 +159,12 @@ export const RunningProgram = () => {
     return { ways, dots: branchPoints(program, ways), names: terminalNames(circuit, module), box: programBox(program) };
   }, [program, module, circuit, ladder]);
   const wide = drawn?.box ? drawn.box.x1 - drawn.box.x0 + 16 : 100;
-  const { scale, zoom, setPaper } = useZoomPaper(Math.min(3.6, Math.max(1.7, (width - 34) / wide)));
+  const high = drawn?.box ? drawn.box.y1 - drawn.box.y0 + 29 : 100;
+  const byWidth = Math.max(1.7, (room.width - 34) / wide);
+  // in a window of its own the whole program is seen at once, unless it is so large that nobody could read it
+  const whole = Math.min(6, (room.width - 34) / wide, (room.height - 20) / high);
+  const fitted = isOut ? Math.max(1.2, whole) : Math.min(3.6, byWidth);
+  const { scale, zoom, setPaper } = useZoomPaper(fitted);
   if (!program || !module || !drawn?.box) return null;
   if (!isShown)
     return (
@@ -181,7 +188,7 @@ export const RunningProgram = () => {
     <>
       <section
         className="run-chart run-program"
-        style={{ flexBasis: `${pct}%` }}
+        style={isOut ? undefined : { flexBasis: `${pct}%` }}
         aria-label={t('programOf', module.name)}
       >
         <div className="run-program-top">
@@ -210,21 +217,25 @@ export const RunningProgram = () => {
             <button type="button" aria-label={t('zoomIn')} title={t('zoomInWheel')} onClick={() => zoom(1.25)}>
               +
             </button>
-            <button
-              type="button"
-              aria-label={t('programHide')}
-              title={t('programHide')}
-              onClick={() => setPrefs({ programPanel: false })}
-            >
-              <Icon name="close" size={16} />
-            </button>
+            <OutsideButton kind="program" />
+            {!isOut && (
+              <button
+                type="button"
+                aria-label={t('programHide')}
+                title={t('programHide')}
+                onClick={() => setPrefs({ programPanel: false })}
+              >
+                <Icon name="close" size={16} />
+              </button>
+            )}
           </span>
         </div>
         {now && !now.works && <p className="no-power">{t('moduleNoPower', module.name)}</p>}
         <div
           ref={(el) => {
             setPaper(el);
-            if (el && Math.abs(el.clientWidth - width) > 8) setWidth(el.clientWidth);
+            if (el && Math.abs(el.offsetWidth - room.width) + Math.abs(el.offsetHeight - room.height) > 8)
+              setRoom({ width: el.offsetWidth, height: el.offsetHeight });
           }}
           className="run-chart-paper"
         >
@@ -290,20 +301,22 @@ export const RunningProgram = () => {
           </svg>
         </div>
       </section>
-      <SizeEdge
-        label={t('dragProgram')}
-        axis="x"
-        value={pct}
-        min={PROGRAM_LEAST}
-        max={PROGRAM_MOST}
-        step={3}
-        valueAt={({ clientX }, edge) => {
-          const area = edge.parentElement?.getBoundingClientRect();
-          return area ? ((clientX - area.left) / area.width) * 100 : PROGRAM_PCT;
-        }}
-        onChange={(programPct) => setPrefs({ programPct })}
-        onReset={() => setPrefs({ programPct: PROGRAM_PCT })}
-      />
+      {!isOut && (
+        <SizeEdge
+          label={t('dragProgram')}
+          axis="x"
+          value={pct}
+          min={PROGRAM_LEAST}
+          max={PROGRAM_MOST}
+          step={3}
+          valueAt={({ clientX }, edge) => {
+            const area = edge.parentElement?.getBoundingClientRect();
+            return area ? ((clientX - area.left) / area.width) * 100 : PROGRAM_PCT;
+          }}
+          onChange={(programPct) => setPrefs({ programPct })}
+          onReset={() => setPrefs({ programPct: PROGRAM_PCT })}
+        />
+      )}
     </>
   );
 };

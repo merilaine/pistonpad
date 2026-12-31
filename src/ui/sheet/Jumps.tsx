@@ -24,7 +24,16 @@ interface Jump {
 }
 
 /** Links "→ Sheet 2" beside parts that go on at another sheet: a relay and its contacts, a cylinder and its switches */
-export const Jumps = ({ circuit, parts }: { readonly circuit: Circuit; readonly parts: readonly PlacedPart[] }) => {
+export const Jumps = ({
+  circuit,
+  parts,
+  onJump = goToPart,
+}: {
+  readonly circuit: Circuit;
+  readonly parts: readonly PlacedPart[];
+  /** A sheet in a window of its own turns there */
+  readonly onJump?: ((to: PlacedPart) => void) | undefined;
+}) => {
   const t = useT();
   const lang = useLang();
   const jumps = useMemo((): Jump[] => {
@@ -92,10 +101,10 @@ export const Jumps = ({ circuit, parts }: { readonly circuit: Circuit; readonly 
               aria-label={t('jumpTo', to.name, sheetName(circuit, to, t))}
               onPointerDown={(e) => {
                 e.stopPropagation();
-                if (e.button === 0) goToPart(to);
+                if (e.button === 0) onJump(to);
               }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') goToPart(to);
+                if (e.key === 'Enter') onJump(to);
               }}
             >
               <title>{t('jumpTo', to.name, sheetName(circuit, to, t))}</title>

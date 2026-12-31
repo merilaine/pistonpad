@@ -9,6 +9,7 @@ import { Simulation } from '../../simulation/simulation.ts';
 import type { Frame } from '../../simulation/types.ts';
 import { isEmpty, programModule, requestFit, say, showSheet, useEditor } from './editor.ts';
 import { useLogic } from './logic.ts';
+import { bringBackKind, everyPicture } from './outside.ts';
 import { setPrefs, usePrefs } from './prefs.ts';
 
 /* The simulation on the screen: start, stop, pause, speed and the clock that moves it */
@@ -61,7 +62,7 @@ const get = useRun.getState;
 
 export const isRunning = (): boolean => get().simulation !== null;
 
-let request = 0;
+let stopClock = (): void => undefined;
 let last = 0;
 
 const isWire = new Map<string, boolean>();
@@ -149,7 +150,6 @@ const tick = (now: number): void => {
       return;
     }
   }
-  request = requestAnimationFrame(tick);
 };
 
 /** Page to go back to: the program that was on the screen before the start stands beside the circuit while it runs */
@@ -184,11 +184,11 @@ export const startRun = (): void => {
   step = null;
   drawnAt = 0;
   last = performance.now();
-  request = requestAnimationFrame(tick);
+  stopClock = everyPicture(tick);
 };
 
 export const stopRun = (): void => {
-  cancelAnimationFrame(request);
+  stopClock();
   if (!isRunning()) return;
   if (before && useEditor.getState().screen === 'editor') showSheet(before);
   before = '';
@@ -241,6 +241,7 @@ export const diagramOf = (width: number): DiagramDrawing => {
 
 /** Opens or closes the diagram. The sheet gets smaller or larger, so it is fitted again */
 export const toggleDiagram = (): void => {
+  bringBackKind('diagram');
   setPrefs({ diagram: !usePrefs.getState().diagram });
   requestAnimationFrame(requestFit);
 };

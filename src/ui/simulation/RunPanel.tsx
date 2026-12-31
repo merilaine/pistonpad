@@ -12,6 +12,7 @@ import { Icon } from '../common/Icon.tsx';
 import { FieldInput, setField } from '../common/PartFields.tsx';
 import { BlockTitle, ParamInput } from '../logic/BlockPanel.tsx';
 import { liveParams } from '../logic/RunningProgram.tsx';
+import { OutsideButton, useIsOutside } from '../outside/OutsideButton.tsx';
 import { goToPart } from '../sheet/jump.ts';
 import { say, useEditor } from '../state/editor.ts';
 import { useLogic, useProgram } from '../state/logic.ts';
@@ -163,6 +164,7 @@ export const RunPanel = () => {
   const parts = useEditor((s) => s.circuit.parts);
   const lines = useEditor((s) => s.circuit.lines);
   const problems = useRun((s) => s.problems);
+  const isOut = useIsOutside();
   const events = useRun((s) => s.frame?.events);
   // the load of a cylinder is shown only where there is one
   const live = parts.flatMap((part) =>
@@ -177,6 +179,12 @@ export const RunPanel = () => {
   );
   return (
     <aside className="library run-panel" aria-label={t('simulation')}>
+      {isOut && (
+        <div className="outside-top">
+          <h2>{t('liveValues')}</h2>
+          <OutsideButton kind="values" />
+        </div>
+      )}
       <p className="what">{t('liveHow')}</p>
       {parts.some((p) => p.program?.blocks.length) && <p className="what">{t('liveBlockHow')}</p>}
       <PickedBlock />
@@ -220,7 +228,12 @@ export const RunPanel = () => {
       )}
       {live.length > 0 && (
         <section>
-          <h2>{t('liveValues')}</h2>
+          {!isOut && (
+            <h2>
+              {t('liveValues')}
+              <OutsideButton kind="values" />
+            </h2>
+          )}
           <ul className="live">
             {live.map(({ part, field }) => (
               <LiveValue key={part.id + field} part={part} field={field} name={names.get(part.id) ?? ''} />

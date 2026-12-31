@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useRef } from 'react';
 import { grafcetItems, layoutGrafcet } from '../../circuit/grafcet.ts';
 import { Items } from '../common/Items.tsx';
+import { OutsideButton } from '../outside/OutsideButton.tsx';
 import { useEditor } from '../state/editor.ts';
 import { chooseStep, insertStep, useGrafcet } from '../state/grafcet.ts';
 import { useRun } from '../state/run.ts';
@@ -116,6 +117,7 @@ export const RunningChart = () => {
         <span>
           {tenths.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} {t('secondsShort')}
         </span>
+        <OutsideButton kind="grafcet" />
       </p>
       <div ref={box} className="run-chart-paper">
         <Paper active={active} plain scale={scale} />

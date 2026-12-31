@@ -21,11 +21,16 @@ export const CommentSigns = ({
   readonly onOpen?: ((id: string) => void) | undefined;
 }) => {
   const t = useT();
-  const [over, setOver] = useState<{ readonly id: string; readonly x: number; readonly y: number } | null>(null);
+  const [over, setOver] = useState<{
+    readonly id: string;
+    readonly x: number;
+    readonly y: number;
+    readonly on: HTMLElement;
+  } | null>(null);
   const read = signs.find((s) => s.id === over?.id);
   const point = (id: string, el: Element): void => {
     const r = el.getBoundingClientRect();
-    setOver({ id, x: r.right + 8, y: r.top });
+    setOver({ id, x: r.right + 8, y: r.top, on: el.ownerDocument.body });
   };
   return (
     <>
@@ -69,7 +74,7 @@ export const CommentSigns = ({
           <p className="comment-tip" style={{ left: over.x, top: over.y }}>
             {read.text}
           </p>,
-          document.body,
+          over.on,
         )}
     </>
   );

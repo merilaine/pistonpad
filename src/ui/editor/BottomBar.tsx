@@ -1,16 +1,34 @@
 import { PROGRAM_MOST_MM } from '../../circuit/logicPlace.ts';
-import { isLandscape, resizeSheet, sheetOf, sheetOfId } from '../../circuit/sheet.ts';
+import { isLandscape, resizeSheet, sheetOf, sheetOfId, sheetsOf } from '../../circuit/sheet.ts';
 import { SHEET_FORMATS, type SheetFormat } from '../../circuit/types.ts';
 import { Choice } from '../common/Choice.tsx';
 import { Icon } from '../common/Icon.tsx';
 import { NumberInput } from '../common/NumberInput.tsx';
 import { LadderSwitch } from '../logic/LadderSwitch.tsx';
 import { zoomBy } from '../sheet/view.ts';
-import { change, GRAFCET_PAGE, goTo, programModule, REAL_SCALE, requestFit, useEditor } from '../state/editor.ts';
+import {
+  change,
+  GRAFCET_PAGE,
+  goTo,
+  programModule,
+  REAL_SCALE,
+  requestFit,
+  showSheet,
+  useEditor,
+} from '../state/editor.ts';
 import { chartPct, resetChart, useGrafcet, zoomChart } from '../state/grafcet.ts';
+import { openOutside, useOutside } from '../state/outside.ts';
 import { useRun } from '../state/run.ts';
 import { useT } from '../state/text.ts';
 import { SheetTabs } from './SheetTabs.tsx';
+
+/** The sheet goes into a window of its own, and the main one turns to a sheet that cannot be seen yet */
+const takeOut = (page: string): void => {
+  const seen = new Set([page, ...useOutside.getState().open.map((w) => w.page)]);
+  if (!openOutside('sheet', page)) return;
+  const next = sheetsOf(useEditor.getState().circuit).find((s) => !seen.has(s.id));
+  if (next) showSheet(next.id);
+};
 
 export const BottomBar = () => {
   const t = useT();
@@ -102,6 +120,12 @@ export const BottomBar = () => {
         <button type="button" className="fit" onClick={chart ? resetChart : requestFit}>
           {t('fitSheet')}
         </button>
+        {running && (
+          <button type="button" className="take-out-sheet" onClick={() => takeOut(sheet.id)}>
+            <Icon name="window" size={17} />
+            {t('windowOut')}
+          </button>
+        )}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
-import { type CSSProperties, useEffect } from 'react';
+import { useEffect } from 'react';
+import { coloursOf } from './common/colours.ts';
 import { Notice } from './common/Notice.tsx';
 import { Editor } from './editor/Editor.tsx';
 import { AllParts } from './help/AllParts.tsx';
@@ -34,10 +35,8 @@ export const App = () => {
     };
   }, []);
 
-  const oil = domain === 'hydraulic' && screen !== 'start';
-  const colours = { '--accent': oil ? '#A8430B' : '#1259C3', '--tint': oil ? '#FBEFE8' : '#EAF1FC' } as CSSProperties;
   return (
-    <div className="app" style={colours}>
+    <div className="app" style={coloursOf(screen === 'start' ? undefined : domain)}>
       {screen === 'start' && <Start />}
       {screen === 'project' && <CircuitSetup />}
       {screen === 'editor' && <Editor />}

@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type ReactNode, type RefObject, useRef } from 'react';
 import { Icon } from './Icon.tsx';
+import { windowOf } from './windowOf.ts';
 
 export interface Option<T extends string> {
   readonly value: T;
@@ -44,20 +45,21 @@ export const OptionList = <T extends string>({
   const place = (): void => {
     const [b, l] = [anchor.current?.getBoundingClientRect(), list.current];
     if (!b || !l) return;
-    const below = window.innerHeight - b.bottom - 14;
+    const { innerHeight, innerWidth } = windowOf(l);
+    const below = innerHeight - b.bottom - 14;
     const above = b.top - 14;
     const wanted = Math.min(l.scrollHeight + 2, 420);
     const under = below >= wanted || below >= above;
     l.style.minWidth = `${b.width}px`;
     l.style.maxHeight = `${Math.min(wanted, under ? below : above)}px`;
-    l.style.left = `${Math.max(8, Math.min(b.left, window.innerWidth - l.offsetWidth - 8))}px`;
+    l.style.left = `${Math.max(8, Math.min(b.left, innerWidth - l.offsetWidth - 8))}px`;
     l.style.top = under ? `${b.bottom + 6}px` : '';
-    l.style.bottom = under ? '' : `${window.innerHeight - b.top + 6}px`;
+    l.style.bottom = under ? '' : `${innerHeight - b.top + 6}px`;
   };
 
   const move = (e: KeyboardEvent): void => {
     const items = [...(list.current?.querySelectorAll('button') ?? [])];
-    const now = items.indexOf(document.activeElement as HTMLButtonElement);
+    const now = items.indexOf(list.current?.ownerDocument.activeElement as HTMLButtonElement);
     const next = { ArrowDown: now + 1, ArrowUp: now - 1, Home: 0, End: items.length - 1 }[e.key];
     if (next === undefined) return;
     e.preventDefault();

@@ -64,6 +64,7 @@ At school and at work a circuit is first drawn, then built, and only then does i
 - All buttons of the circuit stand in a row under the sheet: hold them or press them in, also with the keys 1–9
 - Lamps shine in the colour you choose
 - Speed from 0.1× to 5×, pause, and “Step”, which runs to the next change
+- **Two monitors:** the program, any sheet, the diagram, the GRAFCET and the values open in windows of their own. All of them show the same running circuit, and the keys 1–9 work in each
 
 ![Displacement-step diagram of the sequence A+ B+ B− A−](docs/images/diagram.png)
 

@@ -1,24 +1,42 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Sheet } from '../../circuit/types.ts';
 import type { Box, Point } from '../../geometry.ts';
+import { windowOf } from '../common/windowOf.ts';
 import { currentSheet, MAX_ZOOM, MIN_ZOOM, REAL_SCALE, setView, useEditor, type View } from '../state/editor.ts';
 
 /* Moving and zooming the sheet: the same while drawing and while the simulation runs */
 
-/** The view the program chose itself: until the user moves or zooms the sheet, it stays fitted when its window changes */
-let fittedView: View | null = null;
+/** A window with a sheet: the main one, or one of its own on another monitor */
+export interface ViewPlace {
+  /** The view the program chose itself: until the user moves or zooms the sheet, it stays fitted when its window changes */
+  fitted: View | null;
+  readonly get: () => View;
+  readonly set: (view: View) => void;
+  readonly sheet: () => Sheet & { readonly x: number };
+}
+export const MAIN_VIEW: ViewPlace = {
+  fitted: null,
+  get: () => useEditor.getState().view,
+  set: setView,
+  sheet: () => currentSheet(),
+};
 
 /** So many times higher than wide */
 const STRIP = 3;
 const clampZoom = (scale: number): number =>
   Math.min(MAX_ZOOM * REAL_SCALE, Math.max(MIN_ZOOM * REAL_SCALE * 0.15, scale));
 
-export const zoomBy = (factor: number, centre?: Point): void => {
-  const { view } = useEditor.getState();
-  const svg = document.querySelector<SVGSVGElement>('.sheet');
-  const c = centre ?? { x: (svg?.clientWidth ?? 800) / 2, y: (svg?.clientHeight ?? 600) / 2 };
+/** Zooms and keeps one place of the window where it is */
+export const zoomAt = (place: ViewPlace, factor: number, c: Point): void => {
+  const view = place.get();
   const scale = clampZoom(view.scale * factor);
   const k = scale / view.scale;
-  setView({ scale, x: c.x - (c.x - view.x) * k, y: c.y - (c.y - view.y) * k });
+  place.set({ scale, x: c.x - (c.x - view.x) * k, y: c.y - (c.y - view.y) * k });
+};
+
+export const zoomBy = (factor: number, centre?: Point): void => {
+  const svg = document.querySelector<SVGSVGElement>('.sheet');
+  zoomAt(MAIN_VIEW, factor, centre ?? { x: (svg?.clientWidth ?? 800) / 2, y: (svg?.clientHeight ?? 600) / 2 });
 };
 
 /** Moves the sheet when a place is outside the window or at its very edge */
@@ -43,9 +61,10 @@ const wheelZoom = (e: WheelEvent): number => {
 };
 
 /** Fits the sheet when asked, listens to the wheel, the trackpad and the space bar */
-export const useSheetView = () => {
+export const useSheetView = (place: ViewPlace = MAIN_VIEW, ownFit?: number) => {
   const svg = useRef<SVGSVGElement>(null);
-  const fit = useEditor((s) => s.fit);
+  const mainFit = useEditor((s) => s.fit);
+  const fit = ownFit ?? mainFit;
   const space = useRef(false);
   const [panning, setPanning] = useState(false);
 
@@ -55,10 +74,10 @@ export const useSheetView = () => {
     const element = svg.current;
     if (!element) return;
     const run = (): void => {
-      const isStillFitted = useEditor.getState().view === fittedView;
+      const isStillFitted = place.get() === place.fitted;
       if ((fitted.current === fit && !isStillFitted) || element.clientWidth < 50) return;
       fitted.current = fit;
-      const sheet = currentSheet();
+      const sheet = place.sheet();
       const pad = element.clientWidth < 700 ? 10 : 28;
       const [wide, high] = [
         (element.clientWidth - 2 * pad) / sheet.widthMm,
@@ -67,25 +86,28 @@ export const useSheetView = () => {
       // a strip of many metres fills the width and is seen from its beginning
       const isStrip = sheet.heightMm > STRIP * sheet.widthMm;
       const scale = clampZoom(isStrip ? Math.min(wide, 2.4) : Math.min(wide, high));
-      setView({
+      place.set({
         scale,
         x: (element.clientWidth - sheet.widthMm * scale) / 2 - sheet.x * scale,
         y: isStrip ? pad : (element.clientHeight - sheet.heightMm * scale) / 2,
       });
-      fittedView = useEditor.getState().view;
+      place.fitted = place.get();
     };
     run();
-    const observer = new ResizeObserver(run);
+    const observer = new (windowOf(element).ResizeObserver)(run);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [fit]);
+  }, [fit, place]);
 
   /** Place of the mouse in millimetres of the sheet */
-  const toSheet = useCallback((clientX: number, clientY: number): Point => {
-    const r = svg.current?.getBoundingClientRect();
-    const v = useEditor.getState().view;
-    return { x: (clientX - (r?.left ?? 0) - v.x) / v.scale, y: (clientY - (r?.top ?? 0) - v.y) / v.scale };
-  }, []);
+  const toSheet = useCallback(
+    (clientX: number, clientY: number): Point => {
+      const r = svg.current?.getBoundingClientRect();
+      const v = place.get();
+      return { x: (clientX - (r?.left ?? 0) - v.x) / v.scale, y: (clientY - (r?.top ?? 0) - v.y) / v.scale };
+    },
+    [place],
+  );
 
   /** The same, but nothing when the mouse is outside the sheet window */
   const pointOver = useCallback(
@@ -104,11 +126,11 @@ export const useSheetView = () => {
     const wheel = (e: WheelEvent): void => {
       e.preventDefault();
       const r = element.getBoundingClientRect();
-      const v = useEditor.getState().view;
+      const v = place.get();
       // two fingers on a trackpad move the sheet, a mouse wheel or a pinch zooms
       const trackpad = !e.ctrlKey && e.deltaMode === 0 && (e.deltaX !== 0 || Math.abs(e.deltaY) < 40);
-      if (trackpad) setView({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY });
-      else zoomBy(wheelZoom(e), { x: e.clientX - r.left, y: e.clientY - r.top });
+      if (trackpad) place.set({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY });
+      else zoomAt(place, wheelZoom(e), { x: e.clientX - r.left, y: e.clientY - r.top });
     };
     const key = (e: KeyboardEvent): void => {
       const target = e.target as HTMLElement;
@@ -117,15 +139,16 @@ export const useSheetView = () => {
       space.current = e.type === 'keydown';
       setPanning(space.current);
     };
+    const win = windowOf(element);
     element.addEventListener('wheel', wheel, { passive: false });
-    window.addEventListener('keydown', key);
-    window.addEventListener('keyup', key);
+    win.addEventListener('keydown', key);
+    win.addEventListener('keyup', key);
     return () => {
       element.removeEventListener('wheel', wheel);
-      window.removeEventListener('keydown', key);
-      window.removeEventListener('keyup', key);
+      win.removeEventListener('keydown', key);
+      win.removeEventListener('keyup', key);
     };
-  }, []);
+  }, [place]);
 
   return { svg, toSheet, pointOver, space, panning, setPanning };
 };

@@ -17,8 +17,8 @@ import { signsOf } from '../comments/signs.ts';
 import { Items } from '../common/Items.tsx';
 import { Jumps } from '../sheet/Jumps.tsx';
 import { Paper } from '../sheet/Paper.tsx';
-import { useSheetView } from '../sheet/view.ts';
-import { setView, useEditor, type View } from '../state/editor.ts';
+import { MAIN_VIEW, useSheetView, type ViewPlace } from '../sheet/view.ts';
+import { useEditor, type View } from '../state/editor.ts';
 import { usePrefs } from '../state/prefs.ts';
 import { problemText } from '../state/problemText.ts';
 import { useRun } from '../state/run.ts';
@@ -60,13 +60,24 @@ const lineReading = (medium: Medium, line: LineState, lang: Lang, t: T): string 
 };
 
 /** The sheet while the simulation runs: nothing can be moved, but everything can be pressed */
-export const RunningSheet = () => {
+export const RunningSheet = ({
+  page,
+  view,
+  fit,
+  place = MAIN_VIEW,
+  onJump,
+}: {
+  readonly page: string;
+  readonly view: View;
+  /** Another number fits the sheet into its window */
+  readonly fit: number;
+  readonly place?: ViewPlace;
+  readonly onJump?: (to: PlacedPart) => void;
+}) => {
   const pan = useRef<{ readonly x: number; readonly y: number; readonly view: View } | null>(null);
   const circuit = useEditor((s) => s.circuit);
-  const page = useEditor((s) => s.page);
   const sheet = useMemo(() => sheetOfId(circuit, page), [circuit, page]);
   const here = useMemo(() => onSheet(circuit, sheet.id), [circuit, sheet.id]);
-  const view = useEditor((s) => s.view);
   const { simulation, frame, dashes, problems } = useRun();
   const shown = useEditor((s) => s.shown);
   const found = here.parts.find((p) => p.id === shown);
@@ -74,7 +85,7 @@ export const RunningSheet = () => {
   const prefs = usePrefs();
   const lang = useLang();
   const t = useT();
-  const { svg, panning, setPanning } = useSheetView();
+  const { svg, panning, setPanning } = useSheetView(place, fit);
   const [over, setOver] = useState<{ readonly line: string; readonly x: number; readonly y: number } | null>(null);
 
   // ---- what does not change while the circuit works -------------------------
@@ -178,7 +189,7 @@ export const RunningSheet = () => {
         }}
         onPointerMove={(e) => {
           const p = pan.current;
-          if (p) setView({ ...p.view, x: p.view.x + e.clientX - p.x, y: p.view.y + e.clientY - p.y });
+          if (p) place.set({ ...p.view, x: p.view.x + e.clientX - p.x, y: p.view.y + e.clientY - p.y });
         }}
         onPointerUp={() => {
           pan.current = null;
@@ -277,7 +288,7 @@ export const RunningSheet = () => {
               onPointerLeave={() => setOver(null)}
             />
           ))}
-          {prefs.partNames && <Jumps circuit={circuit} parts={here.parts} />}
+          {prefs.partNames && <Jumps circuit={circuit} parts={here.parts} onJump={onJump} />}
           {pressable.map((p) => {
             const b = targetBox(p);
             return (
@@ -325,4 +336,12 @@ export const RunningSheet = () => {
       )}
     </div>
   );
+};
+
+/** The sheet in the main window */
+export const MainSheet = () => {
+  const page = useEditor((s) => s.page);
+  const view = useEditor((s) => s.view);
+  const fit = useEditor((s) => s.fit);
+  return <RunningSheet page={page} view={view} fit={fit} />;
 };

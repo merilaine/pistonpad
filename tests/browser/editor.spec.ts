@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { PDFDocument } from '@cantoo/pdf-lib';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { javaFile } from '../unit/javaFile.ts';
 import { holding, ladder, signals } from '../unit/logoFile.ts';
 
@@ -1019,4 +1019,54 @@ test('the next button on the sheet works at the first press', async ({ page }) =
   await expect(flowing).not.toHaveCount(0);
   await press('S1');
   await expect(flowing).toHaveCount(0);
+});
+
+test('parts of the running screen work in windows of their own', async ({ page, context }) => {
+  await start(page);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Control+o')]);
+  await chooser.setFiles('examples/logic-module.pstn');
+  await page.locator('.run').click();
+  const take = async (button: Locator): Promise<Page> => {
+    const [opened] = await Promise.all([context.waitForEvent('page'), button.click()]);
+    return opened;
+  };
+  const program = await take(page.locator('.run-program .take-out'));
+  await expect(program.locator('.run-program')).toBeVisible();
+  await expect(page.locator('.run-program')).toHaveCount(0);
+
+  // a key pressed there works for the whole circuit
+  const lit = program.locator('.run-program [stroke="#0B8A4B"]');
+  const before = await lit.count();
+  await program.keyboard.down('1');
+  await expect(async () => expect(await lit.count()).toBeGreaterThan(before)).toPass();
+  await program.keyboard.up('1');
+
+  // a sheet: the button in the drawing is pressed with the mouse
+  const sheet = await take(page.locator('.take-out-sheet'));
+  await sheet.getByRole('button', { name: 'Zoom in' }).click();
+  await page.waitForTimeout(4000);
+  const box = await sheet.locator('[data-press="S1"]').boundingBox();
+  if (!box) throw new Error('S1');
+  await sheet.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await sheet.mouse.down();
+  await expect(async () => expect(await lit.count()).toBeGreaterThan(before)).toPass();
+  await sheet.mouse.up();
+
+  // values and the diagram
+  const values = await take(page.locator('.run-panel .take-out'));
+  await values.locator('.live input').fill('3');
+  await page.keyboard.press('d');
+  const diagram = await take(page.locator('.diagram .take-out'));
+  await expect(diagram.locator('.diagram-lines svg')).toBeVisible();
+  await expect(page.locator('.outside-chip')).toHaveCount(4);
+
+  // closed or brought back, a part stands in the main window again
+  await program.close();
+  await expect(page.locator('.run-program')).toBeVisible();
+  await values.locator('.bring-back').click();
+  await expect(page.locator('.run-panel .live input')).toHaveValue('3');
+  await page.locator('.run').click();
+  await expect(sheet.locator('.outside-stopped')).toBeVisible();
+  await sheet.locator('.run').click();
+  await expect(page.locator('.run')).toHaveClass(/on/);
 });

@@ -4,6 +4,8 @@ import { stepsOf } from '../../simulation/record.ts';
 import { Icon } from '../common/Icon.tsx';
 import { Items } from '../common/Items.tsx';
 import { SizeEdge } from '../common/SizeEdge.tsx';
+import { windowOf } from '../common/windowOf.ts';
+import { OutsideButton, useIsOutside } from '../outside/OutsideButton.tsx';
 import { DIAGRAM_LEAST, DIAGRAM_MOST, DIAGRAM_PCT, setPrefs, usePrefs } from '../state/prefs.ts';
 import { isTrackShown, shownTracks, toggleDiagram, useRun } from '../state/run.ts';
 import { useLang, useT } from '../state/text.ts';
@@ -21,6 +23,7 @@ const RIGHT_MM = 5;
 /** Displacement-step diagram under the sheet. It grows while the simulation runs and stays after "Stop" */
 export const DiagramPanel = () => {
   const t = useT();
+  const isOut = useIsOutside();
   const lang = useLang();
   const mode = usePrefs((s) => s.diagramMode);
   const zoom = usePrefs((s) => s.diagramZoom);
@@ -36,7 +39,7 @@ export const DiagramPanel = () => {
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const watch = new ResizeObserver(() => setRoom(el.clientWidth / scale - LEFT_MM - RIGHT_MM));
+    const watch = new (windowOf(el).ResizeObserver)(() => setRoom(el.clientWidth / scale - LEFT_MM - RIGHT_MM));
     watch.observe(el);
     return () => watch.disconnect();
   }, [scale]);
@@ -57,22 +60,24 @@ export const DiagramPanel = () => {
   }, [running, width]);
 
   return (
-    <section className="diagram" aria-label={t('pdfDiagram')} style={{ height: `${pct}%` }}>
-      <SizeEdge
-        label={t('dragDiagram')}
-        axis="y"
-        value={pct}
-        min={DIAGRAM_LEAST}
-        max={DIAGRAM_MOST}
-        step={-4}
-        valueAt={({ clientY }, edge) => {
-          const all = edge.closest('main')?.getBoundingClientRect();
-          const own = edge.closest('.diagram')?.getBoundingClientRect();
-          return all && own ? ((own.bottom - clientY) / all.height) * 100 : DIAGRAM_PCT;
-        }}
-        onChange={(diagramPct) => setPrefs({ diagramPct })}
-        onReset={() => setPrefs({ diagramPct: DIAGRAM_PCT })}
-      />
+    <section className="diagram" aria-label={t('pdfDiagram')} style={isOut ? undefined : { height: `${pct}%` }}>
+      {!isOut && (
+        <SizeEdge
+          label={t('dragDiagram')}
+          axis="y"
+          value={pct}
+          min={DIAGRAM_LEAST}
+          max={DIAGRAM_MOST}
+          step={-4}
+          valueAt={({ clientY }, edge) => {
+            const all = edge.closest('main')?.getBoundingClientRect();
+            const own = edge.closest('.diagram')?.getBoundingClientRect();
+            return all && own ? ((own.bottom - clientY) / all.height) * 100 : DIAGRAM_PCT;
+          }}
+          onChange={(diagramPct) => setPrefs({ diagramPct })}
+          onReset={() => setPrefs({ diagramPct: DIAGRAM_PCT })}
+        />
+      )}
       <div className="diagram-top">
         <h2>{t('pdfDiagram')}</h2>
         {/* biome-ignore lint/a11y/useSemanticElements: two buttons that choose the axis */}
@@ -129,9 +134,12 @@ export const DiagramPanel = () => {
             +
           </button>
         </div>
-        <button type="button" className="diagram-close" aria-label={t('close')} onClick={toggleDiagram}>
-          <Icon name="close" size={18} />
-        </button>
+        <OutsideButton kind="diagram" />
+        {!isOut && (
+          <button type="button" className="diagram-close" aria-label={t('close')} onClick={toggleDiagram}>
+            <Icon name="close" size={18} />
+          </button>
+        )}
       </div>
       <div className="diagram-body">
         {drawing && (
