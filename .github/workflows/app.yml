@@ -37,3 +37,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
+      # the windows for a second monitor, tried in the built application. Its pictures are under "Artifacts" too
+      - if: github.event_name != 'release'
+        run: node tests/app/windows.ts src-tauri/target/release/pistonpad.exe examples/logic-module.pstn windows
+      - if: always() && github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-check
+          path: windows
+          if-no-files-found: ignore

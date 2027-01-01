@@ -181,7 +181,7 @@ For a copy of your own: make a project at Supabase, switch off “Allow new user
 
 ## The Windows application
 
-`src-tauri/` is a window around the finished site, made with [Tauri](https://tauri.app). It adds three things: a `.pstn` file opens with a double click, links open in the usual browser, and a second start hands its file over to the window that is open. `src/ui/state/desktop.ts` is the other end of it and looks whether a later version is out. The installer is built by `.github/workflows/app.yml`, nobody needs Rust for it.
+`src-tauri/` is a window around the finished site, made with [Tauri](https://tauri.app). It adds three things: a `.pstn` file opens with a double click, links open in the usual browser, and a second start hands its file over to the window that is open. The windows for a second monitor can load nothing there, so `outsidePage.ts` puts the styles and the fonts inside as text, and the frame around them is made and closed in `main.rs`. `src/ui/state/desktop.ts` is the other end of it and looks whether a later version is out. The installer is built by `.github/workflows/app.yml`, nobody needs Rust for it. After every build on the branch `app` it starts the application and tries these windows and saving: `tests/app/windows.ts`.
 
 ## ui
 

@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { say, useEditor } from './editor.ts';
+import { writePage } from './outsidePage.ts';
+import { shell } from './shell.ts';
 
 /* Parts of the running screen in windows of their own, for a second monitor. All of them show one simulation */
 
@@ -64,11 +66,16 @@ export const everyPicture = (run: (now: number) => void): (() => void) => {
 // ---- windows ----------------------------------------------------------------
 const forget = (id: string): void => useOutside.setState((s) => ({ open: s.open.filter((w) => w.id !== id) }));
 
+const close = async ({ id, window: win }: Pick<OutsideWindow, 'id' | 'window'>): Promise<void> => {
+  // in the application a page can only empty its window, the frame around it is closed from outside
+  if ((await shell?.core.invoke('close_outside', { id }).catch(() => false)) !== true) win.close();
+};
+
 /** Closes the window: its part comes back into the main one */
 export const bringBack = (id: string): void => {
   const found = all().find((w) => w.id === id);
   forget(id);
-  found?.window.close();
+  if (found) void close(found);
 };
 export const bringBackKind = (kind: OutsideKind): void => {
   for (const w of all()) if (w.kind === kind) bringBack(w.id);
@@ -77,32 +84,38 @@ const bringBackAll = (): void => {
   for (const w of all()) bringBack(w.id);
 };
 
-export const showOutside = (id: string): void =>
+export const showOutside = (id: string): void => {
+  void shell?.core.invoke('show_outside', { id }).catch(() => undefined);
   all()
     .find((w) => w.id === id)
     ?.window.focus();
+};
 
 /** Another sheet in a window */
 export const turnOutside = (id: string, page: string): void =>
   useOutside.setState((s) => ({ open: s.open.map((w) => (w.id === id ? { ...w, page } : w)) }));
 
-/** A page of its own: an empty one would have the old rules for sizes, and Firefox would throw its content away */
-const PAGE = '<!doctype html><html><head><meta charset="utf-8"><title>PistonPad</title></head><body></body></html>';
+const LOOK_MS = 300;
 
-/** The same styles as in the main window, and what to wait for until they are there */
-const takeStyles = (to: Document): Promise<unknown> =>
-  Promise.all(
-    [...document.querySelectorAll<HTMLElement>('style, link[rel="stylesheet"], link[rel="icon"]')].map((from) => {
-      const copy = to.importNode(from, true);
-      if (from instanceof HTMLLinkElement) (copy as HTMLLinkElement).href = from.href;
-      to.head.append(copy);
-      if (!(from instanceof HTMLLinkElement) || from.rel !== 'stylesheet') return null;
-      return new Promise<void>((done) => {
-        copy.onload = () => done();
-        copy.onerror = () => done();
-      });
-    }),
-  );
+/** Puts a part into its window and looks after it until it is closed */
+const fill = async (own: Omit<OutsideWindow, 'body'>): Promise<void> => {
+  const { id, window: win } = own;
+  const page = win.document;
+  const body = await writePage(win);
+  if (win.closed) return;
+  useOutside.setState((s) => ({ open: [...s.open, { ...own, body }] }));
+  follow(win);
+  const look = (): void => {
+    const isThere = all().some((w) => w.id === id);
+    if (isThere && !win.closed && win.document === page) return;
+    clearInterval(timer);
+    forget(id);
+    // the window has only loaded its empty page anew
+    if (isThere && !win.closed) void fill(own);
+  };
+  const timer = setInterval(look, LOOK_MS);
+  win.addEventListener('pagehide', () => setTimeout(look));
+};
 
 let count = 0;
 
@@ -114,30 +127,21 @@ export const openOutside = (kind: OutsideKind, page = ''): boolean => {
     return true;
   }
   const [width, height] = SIZES[kind];
-  const win = window.open('', '_blank', `popup,width=${width},height=${height}`);
+  const id = `${kind}${count + 1}`;
+  // the application knows its windows by this address
+  const win = window.open(shell ? `about:blank#${id}` : '', '_blank', `popup,width=${width},height=${height}`);
   if (!win) {
     say('windowBlocked');
     return false;
   }
   count += 1;
-  const id = `${kind}${count}`;
-  win.document.open();
-  win.document.write(PAGE);
-  win.document.close();
-  win.document.documentElement.lang = document.documentElement.lang;
-  const body = win.document.createElement('div');
-  win.addEventListener('pagehide', () => forget(id));
-  void takeStyles(win.document).then(() => {
-    if (win.closed) return;
-    win.document.body.append(body);
-    useOutside.setState((s) => ({ open: [...s.open, { id, kind, page, window: win, body }] }));
-    follow(win);
-  });
+  void fill({ id, kind, page, window: win });
   return true;
 };
 
 // without the main window there is no simulation
 if (typeof window !== 'undefined') window.addEventListener('pagehide', bringBackAll);
+void shell?.event.listen('outside-closed', (e) => forget(String(e.payload)));
 useEditor.subscribe((now, before) => {
   if (now.screen !== before.screen && now.screen !== 'editor') bringBackAll();
 });

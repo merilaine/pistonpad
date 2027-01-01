@@ -391,8 +391,20 @@ dialog h3 {
   background: none;
   pointer-events: none;
 }
+.notice button {
+  margin: -6px -10px -6px 14px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: #a9cdff;
+  font-weight: 600;
+  pointer-events: auto;
+}
+.notice button:hover {
+  background: rgb(255 255 255 / 0.14);
+}
 .notice span {
   display: block;
+  overflow-wrap: anywhere;
   padding: 12px 20px;
   border-radius: 12px;
   background: var(--ink);

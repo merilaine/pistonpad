@@ -1,13 +1,14 @@
 import { type ReactNode, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { coloursOf } from '../common/colours.ts';
+import { Guard } from '../common/Guard.tsx';
 import { RunningChart } from '../grafcet/Chart.tsx';
 import { RunningProgram } from '../logic/RunningProgram.tsx';
 import { DiagramPanel } from '../simulation/DiagramPanel.tsx';
 import { RunPanel } from '../simulation/RunPanel.tsx';
-import { useEditor } from '../state/editor.ts';
+import { say, useEditor } from '../state/editor.ts';
 import { useLogic } from '../state/logic.ts';
-import { type OutsideWindow, useOutside } from '../state/outside.ts';
+import { bringBack, type OutsideWindow, useOutside } from '../state/outside.ts';
 import { isRunning, startRun, useRun } from '../state/run.ts';
 import { useT } from '../state/text.ts';
 import { OutsideButton, OutsideId } from './OutsideButton.tsx';
@@ -86,4 +87,15 @@ const One = ({ own }: { readonly own: OutsideWindow }) => {
 };
 
 /** All parts that stand in windows of their own */
-export const OutsideWindows = () => useOutside((s) => s.open).map((w) => <One key={w.id} own={w} />);
+export const OutsideWindows = () =>
+  useOutside((s) => s.open).map((w) => (
+    <Guard
+      key={w.id}
+      onError={() => {
+        bringBack(w.id);
+        say('windowBroken');
+      }}
+    >
+      <One own={w} />
+    </Guard>
+  ));

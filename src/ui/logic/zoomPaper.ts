@@ -61,5 +61,5 @@ export const useZoomPaper = (fitted: number) => {
     const r = paper?.getBoundingClientRect();
     if (r) zoomAt(k, r.left + r.width / 2, r.top + r.height / 2);
   };
-  return { scale: own ?? fitted, zoom, setPaper };
+  return { scale: own ?? fitted, zoom, paper, setPaper };
 };

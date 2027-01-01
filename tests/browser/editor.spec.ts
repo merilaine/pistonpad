@@ -1046,7 +1046,10 @@ test('parts of the running screen work in windows of their own', async ({ page, 
     const [opened] = await Promise.all([context.waitForEvent('page'), button.click()]);
     return opened;
   };
+  // in the Windows application such a window can load nothing: all it needs is given to it
+  await context.route('**/*', (route) => route.abort());
   const program = await take(page.locator('.run-program .take-out'));
+  await expect(program.locator('.own-window')).toHaveCSS('display', 'flex');
   await expect(program.locator('.run-program')).toBeVisible();
   await expect(page.locator('.run-program')).toHaveCount(0);
 

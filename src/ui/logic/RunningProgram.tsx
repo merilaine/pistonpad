@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ParamDef } from '../../blocks/index.ts';
 import { RUNNING } from '../../circuit/colours.ts';
 import { commentItems } from '../../circuit/comments.ts';
@@ -28,6 +28,7 @@ import { blockSigns } from '../comments/signs.ts';
 import { Icon } from '../common/Icon.tsx';
 import { Items } from '../common/Items.tsx';
 import { SizeEdge } from '../common/SizeEdge.tsx';
+import { windowOf } from '../common/windowOf.ts';
 import { OutsideButton, useIsOutside } from '../outside/OutsideButton.tsx';
 import { useEditor } from '../state/editor.ts';
 import { useLogic } from '../state/logic.ts';
@@ -271,7 +272,19 @@ export const RunningProgram = () => {
   // in a window of its own the whole program is seen at once, unless it is so large that nobody could read it
   const whole = Math.min(6, (room.width - 34) / wide, (room.height - 20) / high);
   const fitted = isOut && whole >= READABLE ? whole : Math.min(isOut ? 2.4 : 3.6, byWidth);
-  const { scale, zoom, setPaper } = useZoomPaper(fitted);
+  const { scale, zoom, paper, setPaper } = useZoomPaper(fitted);
+  useLayoutEffect(() => {
+    if (!paper) return;
+    const measure = (): void =>
+      setRoom((was) => {
+        const { offsetWidth: width, offsetHeight: height } = paper;
+        return Math.abs(width - was.width) + Math.abs(height - was.height) > 8 ? { width, height } : was;
+      });
+    measure();
+    const watch = new (windowOf(paper).ResizeObserver)(measure);
+    watch.observe(paper);
+    return () => watch.disconnect();
+  }, [paper]);
   if (!program || !module || !drawn?.box) return null;
   if (!isShown)
     return (
@@ -330,14 +343,7 @@ export const RunningProgram = () => {
           </span>
         </div>
         {now && !now.works && <p className="no-power">{t('moduleNoPower', module.name)}</p>}
-        <div
-          ref={(el) => {
-            setPaper(el);
-            if (el && Math.abs(el.offsetWidth - room.width) + Math.abs(el.offsetHeight - room.height) > 8)
-              setRoom({ width: el.offsetWidth, height: el.offsetHeight });
-          }}
-          className="run-chart-paper"
-        >
+        <div ref={setPaper} className="run-chart-paper">
           <svg
             viewBox={`${x} ${y} ${w} ${h}`}
             width={w * scale}

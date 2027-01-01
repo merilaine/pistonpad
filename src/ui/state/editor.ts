@@ -59,6 +59,8 @@ export interface Notice {
   readonly key: MessageKey;
   readonly values: readonly (string | number)[];
   readonly at: number;
+  /** A button beside the words */
+  readonly act?: { readonly key: MessageKey; readonly run: () => void };
 }
 
 export interface View {

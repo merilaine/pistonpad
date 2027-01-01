@@ -2,11 +2,15 @@
 // It only adds what a page cannot do: open a circuit with a double click, and open links in the browser.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::{fs, path::Path, sync::Mutex};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::Mutex,
+};
 
 use tauri::{
-    webview::{NewWindowResponse, WebviewWindowBuilder},
-    Emitter, Manager, State, WebviewUrl,
+    webview::{DownloadEvent, NewWindowFeatures, NewWindowResponse, WebviewWindowBuilder},
+    AppHandle, Emitter, Manager, State, Url, WebviewUrl, WindowEvent, Wry,
 };
 use tauri_plugin_opener::OpenerExt;
 
@@ -27,13 +31,92 @@ fn waiting_file(waiting: State<Waiting>) -> Option<Opened> {
     waiting.0.lock().ok()?.take()
 }
 
+/// The file that was saved last. The page only says "show it" and never names a path
+struct Saved(Mutex<Option<PathBuf>>);
+
+#[tauri::command]
+fn show_saved(app: AppHandle, saved: State<Saved>) {
+    let path = saved.0.lock().ok().and_then(|p| p.clone());
+    if let Some(path) = path {
+        let _ = app.opener().reveal_item_in_dir(path);
+    }
+}
+
+/// A browser shows that a file has been saved, here the page is told to do it. Without a name it did not work
+fn after_download(app: &AppHandle, event: DownloadEvent) {
+    if let DownloadEvent::Finished { path, success, .. } = event {
+        let path = path.filter(|_| success);
+        let name = path
+            .as_ref()
+            .and_then(|p| p.file_name())
+            .map(|n| n.to_string_lossy().into_owned());
+        if let Ok(mut last) = app.state::<Saved>().0.lock() {
+            *last = path;
+        }
+        let _ = app.emit_to("main", "saved", name);
+    }
+}
+
+// ---- the sheet, the program and the diagram on a second monitor ----
+/// The page opens an empty window with the address about:blank#program1 and fills it. Here it gets the looks of a window
+/// of the program: with the icon and the title, without the line for an address
+const OUTSIDE: &str = "outside-";
+
+fn outside_window(
+    app: &AppHandle,
+    url: &Url,
+    features: NewWindowFeatures,
+) -> NewWindowResponse<Wry> {
+    let Some(id) = url.fragment().map(str::to_owned) else {
+        return NewWindowResponse::Allow;
+    };
+    let Ok(blank) = "about:blank".parse() else {
+        return NewWindowResponse::Allow;
+    };
+    let built =
+        WebviewWindowBuilder::new(app, format!("{OUTSIDE}{id}"), WebviewUrl::External(blank))
+            .title("PistonPad")
+            .window_features(features)
+            .on_document_title_changed(|window, title| {
+                let _ = window.set_title(&title);
+            })
+            .build();
+    match built {
+        Ok(window) => {
+            let app = app.clone();
+            window.on_window_event(move |event| {
+                if matches!(event, WindowEvent::Destroyed) {
+                    let _ = app.emit_to("main", "outside-closed", &id);
+                }
+            });
+            NewWindowResponse::Create { window }
+        }
+        // rather a plain window than none
+        Err(_) => NewWindowResponse::Allow,
+    }
+}
+
+/// `false`: there is no such window here, the page closes it itself
+#[tauri::command]
+fn close_outside(app: AppHandle, id: &str) -> bool {
+    app.get_webview_window(&format!("{OUTSIDE}{id}"))
+        .is_some_and(|w| w.destroy().is_ok())
+}
+
+#[tauri::command]
+fn show_outside(app: AppHandle, id: &str) {
+    if let Some(window) = app.get_webview_window(&format!("{OUTSIDE}{id}")) {
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+}
+
 /// The first .pstn file among the arguments, `args[0]` is the program itself
 fn file_in(args: &[String], folder: &Path) -> Option<Opened> {
-    let path = args
-        .iter()
-        .skip(1)
-        .map(|a| folder.join(a))
-        .find(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("pstn")))?;
+    let path = args.iter().skip(1).map(|a| folder.join(a)).find(|p| {
+        p.extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("pstn"))
+    })?;
     if fs::metadata(&path).ok()?.len() > MOST_BYTES {
         return None;
     }
@@ -55,22 +138,40 @@ fn main() {
                 let _ = app.emit("open-file", file);
             }
         }))
-        .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![waiting_file])
+        // the plugin would catch clicks on links itself and ask for a permission the page does not have
+        .plugin(
+            tauri_plugin_opener::Builder::new()
+                .open_js_links_on_click(false)
+                .build(),
+        )
+        .invoke_handler(tauri::generate_handler![
+            waiting_file,
+            show_saved,
+            close_outside,
+            show_outside
+        ])
         .setup(|app| {
             let args: Vec<String> = std::env::args().collect();
             let folder = std::env::current_dir().unwrap_or_default();
+            app.manage(Saved(Mutex::new(None)));
             app.manage(Waiting(Mutex::new(file_in(&args, &folder))));
 
             let handle = app.handle().clone();
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
+            let main = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
                 .title("PistonPad")
                 .inner_size(1440.0, 900.0)
                 .min_inner_size(400.0, 500.0)
                 .maximized(true)
-                .on_new_window(move |url, _| {
-                    // the sheet, the program and the diagram on a second monitor are empty windows the page fills
+                .on_download(|webview, event| {
+                    after_download(webview.app_handle(), event);
+                    true
+                })
+                .on_new_window(move |url, features| {
                     if url.scheme() == "about" {
+                        return outside_window(&handle, &url, features);
+                    }
+                    // a finished PDF to look at
+                    if url.scheme() == "blob" {
                         return NewWindowResponse::Allow;
                     }
                     if matches!(url.scheme(), "https" | "mailto") {
@@ -79,6 +180,17 @@ fn main() {
                     NewWindowResponse::Deny
                 })
                 .build()?;
+            // the other windows show what the main one calculates
+            let handle = app.handle().clone();
+            main.on_window_event(move |event| {
+                if matches!(event, WindowEvent::Destroyed) {
+                    for (name, window) in handle.webview_windows() {
+                        if name.starts_with(OUTSIDE) {
+                            let _ = window.destroy();
+                        }
+                    }
+                }
+            });
             Ok(())
         })
         .run(tauri::generate_context!())

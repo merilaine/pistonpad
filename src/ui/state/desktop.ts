@@ -2,23 +2,30 @@ import { z } from 'zod';
 import { create } from 'zustand';
 import { version } from '../../../package.json';
 import { REPOSITORY } from '../common/site.ts';
+import { say, useEditor } from './editor.ts';
 import { openFiles } from './files.ts';
+import { shell } from './shell.ts';
 
 /* What is different in the Windows application, see src-tauri/ */
-
-/** The piece of Tauri the page uses */
-interface Shell {
-  readonly core: { readonly invoke: (command: string) => Promise<unknown> };
-  readonly event: { readonly listen: (name: string, heard: (e: { payload: unknown }) => void) => Promise<() => void> };
-}
-
-const shell = (window as { __TAURI__?: Shell }).__TAURI__;
 
 const fileSchema = z.object({ name: z.string(), text: z.string() });
 
 const open = (given: unknown): void => {
   const file = fileSchema.safeParse(given);
   if (file.success) void openFiles([new File([file.data.text], file.data.name)]);
+};
+
+/** A browser shows itself that a file is there, the application has to say it */
+const saved = (name: unknown): void => {
+  if (typeof name !== 'string') return say('errSave');
+  useEditor.setState({
+    notice: {
+      key: 'savedAs',
+      values: [name],
+      at: Date.now(),
+      act: { key: 'showInFolder', run: () => void shell?.core.invoke('show_saved') },
+    },
+  });
 };
 
 export interface Update {
@@ -72,6 +79,7 @@ export const skipUpdate = (): void => {
 export const watchDesktop = (): void => {
   if (!shell) return;
   void shell.event.listen('open-file', (e) => open(e.payload));
+  void shell.event.listen('saved', (e) => saved(e.payload));
   void shell.core.invoke('waiting_file').then(open);
   void lookForUpdate().catch(() => undefined);
 };

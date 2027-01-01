@@ -12,12 +12,21 @@ export const Notice = () => {
     if (box.current?.matches(':popover-open')) box.current.hidePopover();
     if (!notice) return;
     box.current?.showPopover();
-    const timer = setTimeout(() => useEditor.setState({ notice: null }), 2800);
+    const timer = setTimeout(() => useEditor.setState({ notice: null }), notice.act ? 7000 : 2800);
     return () => clearTimeout(timer);
   }, [notice]);
   return (
     <div ref={box} className="notice" role="status" popover="manual">
-      {notice && <span>{t(notice.key, ...notice.values)}</span>}
+      {notice && (
+        <span>
+          {t(notice.key, ...notice.values)}
+          {notice.act && (
+            <button type="button" onClick={notice.act.run}>
+              {t(notice.act.key)}
+            </button>
+          )}
+        </span>
+      )}
     </div>
   );
 };
