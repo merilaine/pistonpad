@@ -88,6 +88,8 @@ const schema = z.object({
   buttonsMode: z.enum(['hold', 'press']).default('hold'),
   /** A program that came as a ladder diagram is shown as one, not as blocks */
   ladder: z.boolean().default(true),
+  /** A long ladder diagram stands in columns. Usually it is one strip, read from top to bottom as in LOGO! */
+  ladderColumns: z.boolean().default(false),
   /** Height of the diagram, percent of the place it shares with the sheet, and the size of its drawing */
   programPct: z.number().min(PROGRAM_LEAST).max(PROGRAM_MOST).default(PROGRAM_PCT),
   diagramPct: z.number().min(DIAGRAM_LEAST).max(DIAGRAM_MOST).default(DIAGRAM_PCT),
@@ -115,6 +117,8 @@ const schema = z.object({
       embed: true,
       colour: true,
     }),
+  /** Where a new circuit is saved by the one who has an account */
+  newPlace: z.enum(['computer', 'account']).default('computer'),
   /** Distance of the points parts snap to, millimetres */
   gridMm: z.number().min(0.5).max(50).default(GRID_MM),
   pressureUnit: z.enum(PRESSURE_UNITS).default('bar'),

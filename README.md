@@ -6,9 +6,9 @@
 
 **Draw pneumatic, hydraulic and electrical circuits, or describe a machine step by step. Press “Simulation”. Watch it work.**
 
-Free, open source, runs in the browser. Nothing to install, no account.
+Free, open source. Runs in the browser with nothing to install, or as a Windows application. No account needed.
 
-### [Open PistonPad](https://merilaine.github.io/pistonpad/)
+### [Open PistonPad](https://merilaine.github.io/pistonpad/) · [Download for Windows](https://github.com/merilaine/pistonpad/releases/latest)
 
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-0F6E4F)
 ![TypeScript](https://img.shields.io/badge/100%25-TypeScript-1259C3)
@@ -122,7 +122,9 @@ At school and at work a circuit is first drawn, then built, and only then does i
 - PDF in real size with a list of parts, the comments, the programs of the modules and the GRAFCET. A window shows every page before it is saved, a long program is cut into pages between its rungs. The circuit is stored inside, so **the PDF can be opened and changed again**
 - PNG, SVG and the open text format [`.pstn`](docs/file-format.md)
 - Put a circuit from another file onto the open sheet: **File → Insert from a file**
-- Circuits stay in your browser. Nothing is sent anywhere. The start page saves all of them into one file
+- Circuits stay on your computer. Nothing is sent anywhere by itself. The start page saves all of them into one file
+- **Windows application:** the same program without a browser and without the network, a `.pstn` file opens with a double click
+- Those who have got an account from the author can keep chosen circuits in it and open them on another computer
 - The program speaks English, Russian and Estonian
 
 ## Run it on your computer
@@ -151,6 +153,7 @@ Then open the address it prints, usually `http://localhost:5173`.
 2. Open **Settings → Pages** and choose **GitHub Actions** as the source.
 3. Every push to `main` is checked, and when everything passes the site is updated.
 4. The picture under a link needs the address of your site: change it in `index.html`. The link to GitHub is in `src/ui/common/site.ts`.
+5. The accounts belong to this site. In a copy make the address in `src/account/server.ts` empty, or put your own Supabase project there: [how](docs/architecture.md#account).
 
 ## Where things are
 
@@ -161,8 +164,11 @@ src/circuit/      a circuit on a sheet: data, commands, drawing
 src/simulation/   a circuit at work: air, oil, current, programs
 src/study/        examples, tasks, hints
 src/files/        .pstn, PDF, SVG, programs from LOGO!, storage in the browser
+src/account/      circuits in an account, for those who have one
 src/i18n/         texts in three languages
 src/ui/           the screen (React)
+src-tauri/        the Windows application
+supabase/         the database of the accounts
 tests/            tests without and with a browser
 examples/         ready circuits
 public/           the icon of the site and the picture shown under a link to it

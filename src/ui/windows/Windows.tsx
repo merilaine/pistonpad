@@ -1,3 +1,4 @@
+import { AccountWindow } from '../account/AccountWindows.tsx';
 import { useEditor } from '../state/editor.ts';
 import { AboutWindow } from './AboutWindow.tsx';
 import { BlockWindow } from './BlockWindow.tsx';
@@ -37,6 +38,12 @@ export const Windows = () => {
       return <LogoSaveWindow />;
     case 'own':
       return <OwnPartWindow />;
+    case 'signOut':
+    case 'deleteAccount':
+    case 'profile':
+    case 'versions':
+    case 'full':
+      return <AccountWindow name={dialog} />;
     default:
       return null;
   }

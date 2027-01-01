@@ -26,7 +26,14 @@
   },
   "overrides": [
     {
-      "includes": ["src/blocks/**", "src/circuit/**", "src/catalog/**", "src/files/**", "src/simulation/**"],
+      "includes": [
+        "src/account/**",
+        "src/blocks/**",
+        "src/circuit/**",
+        "src/catalog/**",
+        "src/files/**",
+        "src/simulation/**"
+      ],
       "linter": {
         "rules": {
           "style": {

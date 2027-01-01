@@ -240,6 +240,29 @@
   grid-template-columns: 84px minmax(0, 1fr);
 }
 
+.ladder-columns {
+  flex: none;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--quiet);
+  font-size: 14px;
+  font-weight: 600;
+}
+.run-program-top .ladder-columns {
+  min-width: 0;
+  padding: 0 12px;
+}
+.run-program-top > .ladder-switch {
+  margin-left: 12px;
+}
+.run-program-top > .ladder-columns {
+  margin: 0 auto 0 8px;
+}
+.ladder-columns[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+}
 .ladder-switch {
   flex: none;
 }

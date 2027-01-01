@@ -13,6 +13,8 @@ export interface ViewPlace {
   readonly get: () => View;
   readonly set: (view: View) => void;
   readonly sheet: () => Sheet & { readonly x: number };
+  /** A long strip is read from top to bottom: the wheel moves it, and zooms only with Ctrl */
+  readonly scrolls?: boolean;
 }
 export const MAIN_VIEW: ViewPlace = {
   fitted: null,
@@ -21,6 +23,8 @@ export const MAIN_VIEW: ViewPlace = {
   sheet: () => currentSheet(),
 };
 
+/** Free place above and below a strip, pixels */
+const EDGE = 28;
 /** So many times higher than wide */
 const STRIP = 3;
 const clampZoom = (scale: number): number =>
@@ -129,7 +133,15 @@ export const useSheetView = (place: ViewPlace = MAIN_VIEW, ownFit?: number) => {
       const v = place.get();
       // two fingers on a trackpad move the sheet, a mouse wheel or a pinch zooms
       const trackpad = !e.ctrlKey && e.deltaMode === 0 && (e.deltaX !== 0 || Math.abs(e.deltaY) < 40);
-      if (trackpad) place.set({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY });
+      if (place.scrolls && !e.ctrlKey && !e.metaKey) {
+        // Firefox counts lines instead of pixels
+        const dots = e.deltaMode === 0 ? 1 : 33;
+        const [across, down] = e.shiftKey && e.deltaX === 0 ? [e.deltaY, 0] : [e.deltaX, e.deltaY];
+        // not further than its ends, so that it is never lost
+        const last = Math.min(EDGE, element.clientHeight - EDGE - place.sheet().heightMm * v.scale);
+        const y = Math.max(last, Math.min(EDGE, v.y - down * dots));
+        place.set({ ...v, x: v.x - across * dots, y });
+      } else if (trackpad) place.set({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY });
       else zoomAt(place, wheelZoom(e), { x: e.clientX - r.left, y: e.clientY - r.top });
     };
     const key = (e: KeyboardEvent): void => {

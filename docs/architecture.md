@@ -9,19 +9,23 @@ src/
   simulation/       a circuit at work: air, oil, current, valves, cylinders
   study/            examples, tasks that are checked, hints about parts
   files/            .pstn, PDF, SVG, programs from LOGO!, storage in the browser
+  account/          circuits in an account, for those who have one
   i18n/             texts in English, Russian and Estonian
   ui/               the screen
   styles/           CSS, one file for each area of the screen
+src-tauri/          the Windows application: a window around the same pages
+supabase/           the database of the accounts and one function on its side
 tests/unit/         tests without a browser
 tests/browser/      tests with a real browser
-examples/           ready circuits, open them with "Open file"
+examples/           ready circuits, open them with "Open from computer"
 ```
 
 Folders look only down this list of layers. The examples in `study` are opened with `files`. The linter checks the most important rule: nothing but `ui` knows about the screen.
 
 ```
 ui  →  study  →  simulation  →  circuit  →  catalog, blocks  →  geometry, i18n
- └──→  files  ────────↗
+ ├──→  files  ────────↗
+ └──→  account  →  files
 ```
 
 ## catalog
@@ -77,6 +81,7 @@ Everything about a block of a program stands in one file: names in three languag
 | `logic.ts` | the program of a logic module: places, numbers and commands |
 | `logicRoute.ts` | straight lines between its blocks |
 | `ladder.ts` | the ladder diagram a program came from, and where the current flows in it |
+| `ladderColumns.ts` | a long ladder diagram in columns side by side: only another way to look at it |
 | `programPage.ts` | the page of a program on paper, a long one is cut into several |
 | `logicPlace.ts` | finds room for a program that was drawn somewhere else |
 | `stand.ts` | a test stand around a program: switches at the inputs, lamps at the outputs |
@@ -155,11 +160,35 @@ The format is not described by Siemens. A setting that is not known for sure sta
 
 The way back: `files/javaWriter.ts` writes the objects again, and an unchanged file comes out byte for byte the same. `files/logoSave.ts` compares the program with the file it came from, changes the settings that are different, together with the words under the blocks, and reads the result once more: only what comes back the same counts as written. `files/logoWrite.ts` puts one setting into the file, `files/logoMessage.ts` the rows of a message. New blocks, lines, names and places are the work of `files/logoDraw.ts`: `files/logoFit.ts` first makes the program fit LOGO! 8.2, `files/logoDrawing.ts` changes the file itself, `files/logoFigure.ts` knows its pictures and `files/logoNames.ts` its numbers and names. A line stands in the file three times: at the input, at the output and as a picture, and the numbers in use have a table of their own. `files/logoWay.ts` finds a way for each line that LOGO!Soft Comfort does not change by itself: one upright piece to the right, two on the way back. Where there is no room, or the way is long, the line is separated and gets an arrow at each end. A new block is a copy of an example from `files/logoParts.json`, made by `scripts/logoParts.ts`; `files/javaEdit.ts` copies objects from one stream into another. A program without a file, a ladder diagram with other blocks, and a change inside an own block (UDF) are drawn anew as a block diagram; settings that are not known here still come from the file. Encrypted files, those for LOGO! 8.3 and newer, are only recognised by the length of their head.
 
+## account
+
+Nobody needs an account: without one everything works and nothing goes to the network. The author gives accounts out, and their circuits can lie in a database at [Supabase](https://supabase.com).
+
+| File | What is in it |
+| --- | --- |
+| `server.ts` | the address of the database, the client that is loaded only when it is needed, what can go wrong |
+| `session.ts` | signing in and out, password, picture |
+| `cache.ts` | the circuits of the account on this computer |
+| `circuits.ts` | what the program does with them: keep, remove, choose between two versions |
+| `sync.ts` | takes them to the account and back |
+| `admin.ts` | the page of the author: accounts, passwords, a copy of the database |
+
+A circuit of the account is saved on this computer first and sent a moment later, so a missing network stops nobody. Every circuit has a number, `revision`, that grows in the database with each change. A change is taken only when it began with the last number. If another computer was faster, both versions stay and the user is asked.
+
+The address and the key in `server.ts` are public. What somebody may read is decided by the database itself, in `supabase/database.sql`: every row belongs to an account and is shown to nobody else. `tests/unit/database.test.ts` tries to break this in a real Postgres. `supabase/functions/accounts/` makes accounts, because the key for that must not leave the server. `tests/browser/supabase.ts` stands in for Supabase in the browser tests.
+
+For a copy of your own: make a project at Supabase, switch off “Allow new users to sign up”, run `database.sql` in its SQL Editor, deploy the function, put your address and key into `server.ts`. The first account becomes the author's. With an empty address there are no accounts and no button to sign in.
+
+## The Windows application
+
+`src-tauri/` is a window around the finished site, made with [Tauri](https://tauri.app). It adds three things: a `.pstn` file opens with a double click, links open in the usual browser, and a second start hands its file over to the window that is open. `src/ui/state/desktop.ts` is the other end of it and looks whether a later version is out. The installer is built by `.github/workflows/app.yml`, nobody needs Rust for it.
+
 ## ui
 
 | Folder | What is in it |
 | --- | --- |
-| `state/` | `editor.ts` the open circuit, selection, undo; `run.ts` the simulation; `outside.ts` parts in windows of their own and the clock they share; `grafcet.ts` the chosen step; `logic.ts` the chosen blocks of a program; `prefs.ts` settings; `ownParts.ts` my parts and inserting a file; `project.ts` what a new circuit begins with; `study.ts` the open task; `files.ts` open and save; `hotkeys.ts` what the keys do; `keys.ts` shortcuts the user has changed; `clipboard.ts`; `texts.ts` look of texts; `logo.ts` what came over from the last LOGO! file |
+| `account/` | the corner with the account, the pages to sign in, what is stored and for the author, the windows of the account |
+| `state/` | `keep.ts` where a circuit is saved: on the computer or in the account; `account.ts` what the buttons of the account do and when circuits travel; `accountStore.ts` who is signed in; `desktop.ts` the Windows application; `editor.ts` the open circuit, selection, undo; `run.ts` the simulation; `outside.ts` parts in windows of their own and the clock they share; `grafcet.ts` the chosen step; `logic.ts` the chosen blocks of a program; `prefs.ts` settings; `ownParts.ts` my parts and inserting a file; `project.ts` what a new circuit begins with; `study.ts` the open task; `files.ts` open and save; `hotkeys.ts` what the keys do; `keys.ts` shortcuts the user has changed; `clipboard.ts`; `texts.ts` look of texts; `logo.ts` what came over from the last LOGO! file |
 | `common/` | small pieces used in many places: lists, windows, icons |
 | `start/` | start screen |
 | `editor/` | header, tools, the row of favourites, library, panel of the selected part, bottom bar |

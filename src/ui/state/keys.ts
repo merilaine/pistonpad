@@ -56,7 +56,7 @@ export const COMMANDS: readonly { readonly title: MessageKey; readonly list: rea
     list: [
       { usual: 'Ctrl+S', name: 'save' },
       { usual: 'Ctrl+Shift+S', name: 'saveCopy' },
-      { usual: 'Ctrl+O', name: 'openFile' },
+      { usual: 'Ctrl+O', name: 'openComputer' },
       { usual: 'Ctrl+P', name: 'pdfTitle' },
       { usual: 'Alt+N', name: 'newCircuit' },
       { usual: 'Ctrl+0', name: 'fitSheet' },

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PistonPad",
+  "identifier": "io.github.merilaine.pistonpad",
+  "version": "../package.json",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build",
+    "devUrl": "http://localhost:5173",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"],
+    "publisher": "merilaine",
+    "homepage": "https://merilaine.github.io/pistonpad/",
+    "copyright": "MIT",
+    "category": "Education",
+    "shortDescription": "Draw and simulate pneumatic, hydraulic and electrical circuits",
+    "fileAssociations": [
+      { "ext": ["pstn"], "name": "PistonPad circuit", "description": "PistonPad circuit", "role": "Editor" }
+    ],
+    "windows": {
+      "nsis": { "installMode": "currentUser", "languages": ["English", "Russian"] }
+    }
+  }
+}

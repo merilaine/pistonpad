@@ -8,11 +8,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: 4px 12px;
+  gap: 4px 6px;
 }
 .start header .logo {
-  flex: 1 0 auto;
+  margin-right: 28px;
   font-size: 26px;
   line-height: 44px;
 }
@@ -24,6 +23,9 @@
   padding: 0 12px;
   border-radius: 10px;
   font-weight: 600;
+}
+a.link svg {
+  color: #6b7b84;
 }
 a.link {
   gap: 4px;
@@ -102,6 +104,7 @@ a.link {
 }
 .mine h2 {
   flex: 1;
+  white-space: nowrap;
   font-size: 24px;
   letter-spacing: -0.02em;
 }
@@ -236,4 +239,25 @@ a.link {
   width: 100%;
   max-height: calc(100dvh - 170px);
   filter: drop-shadow(0 2px 8px rgb(23 36 43 / 0.2));
+}
+
+/* a later version of the installed program */
+.update {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  max-width: 940px;
+  margin: 14px auto 0;
+  padding: 9px 10px 9px 20px;
+  border-radius: 14px;
+  background: #dfeafb;
+}
+.update .main {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+.update .words {
+  text-decoration: none;
 }

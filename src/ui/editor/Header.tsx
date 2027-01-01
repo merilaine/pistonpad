@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { isUntitled, titleOf } from '../../circuit/defaults.ts';
 import type { MessageKey } from '../../i18n/index.ts';
+import { AccountCorner } from '../account/AccountCorner.tsx';
+import { SyncState } from '../account/SyncState.tsx';
 import { Icon } from '../common/Icon.tsx';
 import { LangChoice } from '../common/LangChoice.tsx';
 import { type MenuItem, MenuList } from '../common/MenuList.tsx';
@@ -243,6 +245,7 @@ export const Header = () => {
           }}
         />
         <span className="section">{t(DOMAIN_NAMES[circuit.domain])}</span>
+        <SyncState />
       </div>
       {/* biome-ignore lint/a11y/useSemanticElements: two buttons that switch the mode */}
       <div className="modes" role="group" aria-label={t('mode')}>
@@ -256,6 +259,7 @@ export const Header = () => {
         </button>
       </div>
       <LangChoice />
+      <AccountCorner />
     </header>
   );
 };

@@ -1,6 +1,6 @@
 # Notes for coding agents
 
-PistonPad draws and simulates pneumatic, hydraulic and electrical circuits and programs of logic modules in the browser. TypeScript, React, no server. People should start with [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+PistonPad draws and simulates pneumatic, hydraulic and electrical circuits and programs of logic modules in the browser. TypeScript, React. No server is needed: accounts are an extra for a few, see `src/account/` and `supabase/`. People should start with [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Read as little as you need
 
@@ -45,7 +45,7 @@ writes `src/blocks/counters/freq2.ts`, its test and its line in `src/blocks/list
 
 ## Rules
 
-- Folders look only down: `ui → study, files → simulation → circuit → catalog, blocks → geometry, i18n`. Nothing but `ui` knows about the screen
+- Folders look only down: `ui → study, account → files → simulation → circuit → catalog, blocks → geometry, i18n`. Nothing but `ui` knows about the screen
 - Every text is in English, Russian and Estonian. A missing one does not compile
 - Never rename ids of parts, ports, blocks and settings: saved files refer to them. A change of the saved format goes into `docs/file-format.md`
 - Drawings are black and white. Colour means something: blue is pressure and selection, green is current, red is a lamp or a mistake

@@ -4,7 +4,6 @@ import { newId } from '../../circuit/edit.ts';
 import { layoutGrafcet } from '../../circuit/grafcet.ts';
 import { FONT_FAMILIES, weightOf } from '../../circuit/textFigure.ts';
 import type { Circuit } from '../../circuit/types.ts';
-import { keepCircuit, listCircuits } from '../../files/browser.ts';
 import { download } from '../../files/download.ts';
 import { FONT_FILES, fontsOf } from '../../files/fonts.ts';
 import { pack } from '../../files/pack.ts';
@@ -16,6 +15,7 @@ import {
   change,
   currentSheet,
   isChart,
+  keepOpen,
   openCircuit,
   programModule,
   saveNow,
@@ -24,6 +24,7 @@ import {
   setDialog,
   useEditor,
 } from './editor.ts';
+import { type Kept, keep, listKept, placeOfNew } from './keep.ts';
 import { useLogo } from './logo.ts';
 import { insertCircuit } from './ownParts.ts';
 import { usePrefs } from './prefs.ts';
@@ -73,13 +74,19 @@ export const saveCopy = async (suffix: string): Promise<void> => {
   change((s) => {
     s.name = copy.name;
   });
-  await keepCircuit({ id: useEditor.getState().fileId, updatedAt: Date.now(), circuit: copy }).catch(() => undefined);
+  await keepOpen();
   saveFile();
 };
 
-export const saveAllCircuits = async (): Promise<void> => {
-  const all = await listCircuits();
+const saveMany = async (all: readonly Kept[]): Promise<void> =>
   download(writeCollection(all.map((s) => s.circuit)), `PistonPad${EXTENSION}`, 'application/json');
+
+export const saveAllCircuits = async (): Promise<void> => saveMany(await listKept());
+
+/** Only those of the account, before it is deleted for example */
+export const saveAccountCircuits = async (): Promise<void> => {
+  await saveNow();
+  await saveMany((await listKept()).filter((k) => k.place === 'account'));
 };
 
 /** A program from LOGO!Soft Comfort becomes a new circuit with a test stand, a window tells what came over */
@@ -101,7 +108,7 @@ const openLogoFile = async (file: File): Promise<void> => {
   };
   await saveNow();
   openCircuit(circuit);
-  await keepCircuit({ id: useEditor.getState().fileId, updatedAt: Date.now(), circuit }).catch(() => undefined);
+  await keepOpen();
   useLogo.setState({ name: file.name, report, problem: null });
   setDialog('logo');
 };
@@ -137,13 +144,15 @@ export const openFiles = async (files: FileList | readonly File[]): Promise<void
   await saveNow();
   if (more.length > 0) {
     for (const circuit of result.circuits)
-      await keepCircuit({ id: crypto.randomUUID(), updatedAt: Date.now(), circuit }).catch(() => undefined);
+      await keep({ id: crypto.randomUUID(), updatedAt: Date.now(), circuit, place: placeOfNew() }).catch(
+        () => undefined,
+      );
     useEditor.setState({ screen: 'start' });
     say('openedMany', result.circuits.length);
     return;
   }
   openCircuit(first);
-  await keepCircuit({ id: useEditor.getState().fileId, updatedAt: Date.now(), circuit: first }).catch(() => undefined);
+  await keepOpen();
   if (result.unknownParts.length > 0) say('unknownParts', [...new Set(result.unknownParts)].join(', '));
 };
 

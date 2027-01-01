@@ -1,0 +1,39 @@
+name: Build the Windows application
+
+# A push to the branch "app" only builds it: the installer is under "Artifacts" of the run.
+# A published release gets the installer by itself.
+on:
+  push:
+    branches: [app]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: npx --yes @tauri-apps/cli@2 build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PistonPad-setup
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+      - if: github.event_name == 'release'
+        shell: bash
+        run: gh release upload "$TAG" src-tauri/target/release/bundle/nsis/*.exe --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}

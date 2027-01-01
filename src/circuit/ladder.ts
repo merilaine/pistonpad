@@ -175,7 +175,11 @@ const symbol = (e: LadderElement, b: LogicBlock | undefined, o: LadderLook): Dra
 };
 
 /** Everything of the diagram: the rail, the lines, the symbols and their words */
-export const ladderItems = (program: LogicProgram, ladder: Ladder, o: LadderLook): DrawItem[] => {
+export const ladderItems = (
+  program: LogicProgram,
+  ladder: Ladder & { readonly rails?: readonly { readonly x: number; readonly y0: number; readonly y1: number }[] },
+  o: LadderLook,
+): DrawItem[] => {
   const blocks = new Map(program.blocks.map((b) => [b.id, b]));
   const names = new Map(ladder.elements.map((e) => [e.block, e.name]));
   const plain = namesIn(program);
@@ -183,6 +187,7 @@ export const ladderItems = (program: LogicProgram, ladder: Ladder, o: LadderLook
   const { live } = o;
   const byId = new Map(ladder.elements.map((e) => [e.id, e]));
   const bottom = Math.max(LADDER_EDGE, ...ladder.elements.map((e) => e.y + e.height)) + 6;
+  const rails = ladder.rails ?? [{ x: RAIL_X, y0: LADDER_EDGE / 2, y1: bottom }];
   const works = live !== undefined && ladder.wires.some((w) => w.from === '' && live.power.into.has(w.to));
   const lines = ladder.wires
     .map((w) => {
@@ -196,7 +201,7 @@ export const ladderItems = (program: LogicProgram, ladder: Ladder, o: LadderLook
     // lines with a signal lie over the others
     .toSorted((a, b) => Number(a.isLit) - Number(b.isLit));
   return [
-    stroke(`M${RAIL_X} ${LADDER_EDGE / 2}V${bottom}`, works && live ? live.colour : INK, 1),
+    ...rails.map((r) => stroke(`M${r.x} ${r.y0}V${r.y1}`, works && live ? live.colour : INK, 1)),
     ...lines.flatMap(({ d, isNumber, isLit }) =>
       isNumber
         ? [stroke(d, INK, NUMBER_LINE_MM), stroke(d, '#ffffff', NUMBER_LINE_MM / 3)]

@@ -135,7 +135,7 @@ test('opens an empty sheet at once, its settings can be changed later and are re
   await start(page);
   await page.getByRole('button', { name: 'Circuit settings' }).click();
   await page.getByLabel('Name of the circuit').fill('Clamp');
-  await page.getByLabel('Designed by').fill('Jaroslav');
+  await page.getByLabel('Designed by').fill('Student');
   await page.getByLabel('Air pressure, bar').fill('5');
   await page.getByRole('button', { name: 'Portrait' }).click();
   await page.getByRole('button', { name: 'Done' }).click();
@@ -143,11 +143,11 @@ test('opens an empty sheet at once, its settings can be changed later and are re
   const circuit = await saveCircuit(page);
   expect([circuit.name, circuit.sheet.widthMm, circuit.settings.pressureBar]).toEqual(['Clamp', 210, 5]);
   expect(circuit.parts[0].fields.pressureBar).toBe(5);
-  expect(circuit.stamp.rows[1].cells[0].value).toBe('Jaroslav');
+  expect(circuit.stamp.rows[1].cells[0].value).toBe('Student');
   await page.keyboard.press('Alt+n');
   await page.getByRole('button', { name: 'Hydraulics' }).click();
   await page.getByRole('button', { name: 'Circuit settings' }).click();
-  await expect(page.getByLabel('Designed by')).toHaveValue('Jaroslav');
+  await expect(page.getByLabel('Designed by')).toHaveValue('Student');
 });
 
 test('every setting of a valve with six ports can be changed', async ({ page }) => {
@@ -252,7 +252,7 @@ test('runs a circuit: the button moves the cylinder', async ({ page }) => {
   await page.goto('/');
   const [chooser] = await Promise.all([
     page.waitForEvent('filechooser'),
-    page.getByRole('button', { name: 'Open file' }).click(),
+    page.getByRole('button', { name: 'Open from computer' }).click(),
   ]);
   await chooser.setFiles('examples/self-holding-relay.pstn');
   await page.getByRole('button', { name: 'Simulation' }).click();
@@ -290,7 +290,7 @@ test('a hydraulic lift goes up with its load and stays there', async ({ page }) 
   await page.goto('/');
   const [chooser] = await Promise.all([
     page.waitForEvent('filechooser'),
-    page.getByRole('button', { name: 'Open file' }).first().click(),
+    page.getByRole('button', { name: 'Open from computer' }).first().click(),
   ]);
   await chooser.setFiles('examples/hydraulic-lift.pstn');
   await page.getByRole('button', { name: 'Simulation' }).click();
@@ -344,7 +344,11 @@ test('groups parts, lines them up and keeps them as an own part', async ({ page 
 
 test('the mark of a wire takes the colour and the cross-section from the wire', async ({ page }) => {
   await page.goto('/');
-  await chooseFile(page, () => page.getByRole('button', { name: 'Open file' }).click(), 'examples/motor-starter.pstn');
+  await chooseFile(
+    page,
+    () => page.getByRole('button', { name: 'Open from computer' }).click(),
+    'examples/motor-starter.pstn',
+  );
   await expect(page.locator('.sheet')).toContainText('DBU');
   await expect(page.locator('.sheet')).toContainText('0.75');
 });
@@ -417,7 +421,11 @@ test('a relay on another sheet is one click away, the buttons stand under the ru
 
 test('a PDF can be black and white', async ({ page }) => {
   await page.goto('/');
-  await chooseFile(page, () => page.getByRole('button', { name: 'Open file' }).click(), 'examples/motor-starter.pstn');
+  await chooseFile(
+    page,
+    () => page.getByRole('button', { name: 'Open from computer' }).click(),
+    'examples/motor-starter.pstn',
+  );
   // the file is read first, only then the sheet takes keys
   await expect(page.locator('.sheet')).toBeVisible();
   await page.keyboard.press('Control+p');
@@ -769,7 +777,11 @@ test('a part has a comment: a sign tells it, and it can be written on the sheet 
 
 test('a double click on a block opens its settings, a comment is written there', async ({ page }) => {
   await page.goto('/');
-  await chooseFile(page, () => page.getByRole('button', { name: 'Open file' }).click(), 'examples/logic-module.pstn');
+  await chooseFile(
+    page,
+    () => page.getByRole('button', { name: 'Open from computer' }).click(),
+    'examples/logic-module.pstn',
+  );
   await page.getByRole('tab', { name: 'Program A1' }).click();
   const box = await page.locator('[data-block]').filter({ hasText: 'TON' }).locator('path').first().boundingBox();
   if (!box) throw new Error('no block');
@@ -798,7 +810,11 @@ test('the start screen and the About window lead to the source code', async ({ p
 
 test('a double click on the mark above a cylinder opens the settings of its limit switch', async ({ page }) => {
   await page.goto('/');
-  await chooseFile(page, () => page.getByRole('button', { name: 'Open file' }).click(), 'examples/two-cylinders.pstn');
+  await chooseFile(
+    page,
+    () => page.getByRole('button', { name: 'Open from computer' }).click(),
+    'examples/two-cylinders.pstn',
+  );
   const above = await page.locator('.sheet').getByText('2B2', { exact: true }).first().boundingBox();
   if (!above) throw new Error('no mark');
   await page.mouse.dblclick(above.x + above.width / 2, above.y + above.height / 2);

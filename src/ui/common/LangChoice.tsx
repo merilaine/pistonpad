@@ -11,6 +11,7 @@ export const LangChoice = () => {
       className="lang"
       label={t('language')}
       value={lang}
+      short={{ icon: 'globe', text: lang.toUpperCase() }}
       options={LANGS.map((l) => ({ value: l, label: LANG_NAMES[l] }))}
       onChange={(l) => setPrefs({ lang: l })}
     />

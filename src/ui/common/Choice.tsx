@@ -1,5 +1,5 @@
 import { useId, useRef } from 'react';
-import { Icon } from './Icon.tsx';
+import { Icon, type IconName } from './Icon.tsx';
 import { type Option, OptionList } from './OptionList.tsx';
 
 /** A list to choose from: looks the same in every browser and can show pictures, a plain <select> cannot */
@@ -9,6 +9,7 @@ export const Choice = <T extends string>({
   options,
   onChange,
   text,
+  short,
   className = '',
   onPoint,
 }: {
@@ -18,6 +19,8 @@ export const Choice = <T extends string>({
   readonly onChange: (value: T) => void;
   /** Shown on the button instead of the chosen option */
   readonly text?: string;
+  /** An icon and a few letters instead of the chosen option, where there is little room */
+  readonly short?: { readonly icon: IconName; readonly text: string };
   readonly className?: string;
   readonly onPoint?: (value: T | null) => void;
 }) => {
@@ -34,9 +37,20 @@ export const Choice = <T extends string>({
         aria-label={`${label}: ${text ?? chosen?.label ?? ''}`}
         popoverTarget={id}
       >
-        {chosen?.picture}
-        <span style={chosen?.family ? { fontFamily: chosen.family } : undefined}>{text ?? chosen?.label ?? '—'}</span>
-        <Icon name="down" size={16} />
+        {short ? (
+          <>
+            <Icon name={short.icon} size={20} />
+            {short.text}
+          </>
+        ) : (
+          <>
+            {chosen?.picture}
+            <span style={chosen?.family ? { fontFamily: chosen.family } : undefined}>
+              {text ?? chosen?.label ?? '—'}
+            </span>
+            <Icon name="down" size={16} />
+          </>
+        )}
       </button>
       <OptionList
         id={id}

@@ -29,12 +29,12 @@ import {
   sheetsOf,
 } from '../../circuit/sheet.ts';
 import type { Circuit, PlacedPart } from '../../circuit/types.ts';
-import { keepCircuit, type SavedCircuit } from '../../files/browser.ts';
 import { GRID_MM, type Point } from '../../geometry.ts';
 import type { MessageKey } from '../../i18n/index.ts';
+import { type Kept, keep, type Place, placeOfNew } from './keep.ts';
 import { usePrefs } from './prefs.ts';
 
-export type Screen = 'start' | 'project' | 'editor' | 'guide' | 'parts' | 'study';
+export type Screen = 'start' | 'project' | 'editor' | 'guide' | 'parts' | 'study' | 'signIn' | 'stored' | 'admin';
 export type Tool = 'select' | 'tube' | 'wire' | 'mark' | 'link' | 'text' | 'rect' | 'ellipse';
 export type Dialog =
   | 'settings'
@@ -48,6 +48,11 @@ export type Dialog =
   | 'own'
   | 'logo'
   | 'logoSave'
+  | 'signOut'
+  | 'deleteAccount'
+  | 'profile'
+  | 'versions'
+  | 'full'
   | null;
 
 export interface Notice {
@@ -74,6 +79,8 @@ interface EditorState {
   readonly back: Screen;
   /** Section of the circuit whose settings are being chosen */
   readonly fileId: string;
+  /** Where it is saved: on this computer or in the account */
+  readonly place: Place;
   readonly circuit: Circuit;
   /** Id of the sheet on the screen, see sheet.ts */
   readonly page: string;
@@ -109,6 +116,7 @@ export const useEditor = create<EditorState>()(() => ({
   screen: 'start',
   back: 'start',
   fileId: '',
+  place: 'computer',
   circuit: emptyCircuit('pneumatic', '', 'en'),
   page: 'first',
   past: [],
@@ -344,13 +352,21 @@ export const selectAll = (): void => {
 
 export const isEmpty = (s: Circuit): boolean => s.parts.length + s.lines.length + s.figures.length === 0 && !s.grafcet;
 
-const freshId = (): string => crypto.randomUUID();
+/** The circuit as it was saved last */
+let stored: Circuit | undefined;
+/** Time of the version that is open: it tells whether another computer has changed the circuit since then */
+let openedAt: number | undefined;
 
-export const openCircuit = (opened: Circuit, fileId = freshId()): void => {
+/** Opens a new circuit, or one that is already kept somewhere */
+export const openCircuit = (opened: Circuit, kept?: Pick<Kept, 'id' | 'place' | 'updatedAt'>): void => {
   const circuit = produce(opened, completeLinks);
+  openedAt = kept?.updatedAt;
+  // opening alone is no change: nothing has to go to the account
+  if (kept?.place === 'account') stored = circuit;
   set({
     screen: 'editor',
-    fileId,
+    fileId: kept?.id ?? crypto.randomUUID(),
+    place: kept?.place ?? placeOfNew(),
     circuit,
     page: 'first',
     past: [],
@@ -368,12 +384,14 @@ export const openCircuit = (opened: Circuit, fileId = freshId()): void => {
   });
 };
 
+/** Pages one looks at and leaves again */
+const STOPS: ReadonlySet<Screen> = new Set(['guide', 'parts', 'signIn', 'stored', 'admin']);
+
 export const goTo = (screen: Screen): void =>
-  set((s) => ({ screen, back: s.screen === 'guide' || s.screen === 'parts' ? s.back : s.screen, dialog: null }));
+  set((s) => ({ screen, back: STOPS.has(s.screen) ? s.back : s.screen, dialog: null }));
 
 /** Keeps the open circuit in the browser a moment after every change */
 let timer: ReturnType<typeof setTimeout> | undefined;
-let stored: Circuit | undefined;
 
 /** Opens a ready circuit. It comes to "My circuits" only after the first change */
 export const openToLook = (circuit: Circuit): void => {
@@ -383,11 +401,20 @@ export const openToLook = (circuit: Circuit): void => {
 
 export const saveNow = async (): Promise<void> => {
   clearTimeout(timer);
-  const { fileId, circuit, past } = get();
-  if (!fileId || circuit === stored || (isEmpty(circuit) && past.length === 0)) return;
-  const saved: SavedCircuit = { id: fileId, updatedAt: Date.now(), circuit };
+  const { circuit, past } = get();
+  if (circuit === stored || (isEmpty(circuit) && past.length === 0)) return;
+  await keepOpen();
+};
+
+/** Saves the open circuit even when nothing is changed: a file that was just opened comes to "My circuits" at once */
+export const keepOpen = async (): Promise<void> => {
+  const { fileId, circuit, place } = get();
+  if (!fileId) return;
+  const saved: Kept = { id: fileId, updatedAt: Date.now(), circuit, place };
+  const began = openedAt;
+  openedAt = saved.updatedAt;
   try {
-    await keepCircuit(saved);
+    await keep(saved, began);
     stored = circuit;
     if (!get().storage) set({ storage: true });
   } catch {

@@ -1,7 +1,8 @@
-import { type ReactNode, useEffect, useMemo, useRef } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { grafcetItems, layoutGrafcet } from '../../circuit/grafcet.ts';
 import { Items } from '../common/Items.tsx';
-import { OutsideButton } from '../outside/OutsideButton.tsx';
+import { windowOf } from '../common/windowOf.ts';
+import { OutsideButton, useIsOutside } from '../outside/OutsideButton.tsx';
 import { useEditor } from '../state/editor.ts';
 import { chooseStep, insertStep, useGrafcet } from '../state/grafcet.ts';
 import { useRun } from '../state/run.ts';
@@ -91,6 +92,9 @@ export const Chart = () => {
   );
 };
 
+/** Pixels for a millimetre */
+const SCALE = 2.7;
+
 /** The same chart beside the running sheet: the step that works is green and stays in sight */
 export const RunningChart = () => {
   const t = useT();
@@ -99,15 +103,27 @@ export const RunningChart = () => {
   const now = useRun((s) => s.frame?.grafcet);
   const box = useRef<HTMLDivElement>(null);
   const active = now?.active;
-  const scale = 2.7;
+  const isOut = useIsOutside();
+  const [room, setRoom] = useState({ width: 0, height: 0 });
   useEffect(() => {
-    const place = grafcet && active !== undefined ? layoutGrafcet(grafcet).places[active] : undefined;
+    const el = box.current;
+    if (!isOut || !el) return;
+    const watch = new (windowOf(el).ResizeObserver)(() => setRoom({ width: el.clientWidth, height: el.clientHeight }));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [isOut]);
+  const layout = useMemo(() => grafcet && layoutGrafcet(grafcet), [grafcet]);
+  // a window of its own is filled, but the words stay readable
+  const whole = layout ? Math.min((room.width - 24) / (layout.widthMm - 62), (room.height - 24) / layout.contentMm) : 0;
+  const scale = isOut ? Math.min(7, Math.max(SCALE, whole)) : SCALE;
+  useEffect(() => {
+    const place = active === undefined ? undefined : layout?.places[active];
     const el = box.current;
     if (!place || !el) return;
     const [x, y] = [(place.at.x - 30) * scale, place.at.y * scale];
     if (y < el.scrollTop + 20 || y + 90 > el.scrollTop + el.clientHeight) el.scrollTop = y - el.clientHeight / 3;
     if (x < el.scrollLeft || x + 200 > el.scrollLeft + el.clientWidth) el.scrollLeft = x;
-  }, [grafcet, active]);
+  }, [layout, active, scale]);
   if (!grafcet || active === undefined) return null;
   const tenths = Math.floor((now?.seconds ?? 0) * 10) / 10;
   return (

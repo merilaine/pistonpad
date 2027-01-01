@@ -1,0 +1,686 @@
+/* the account: the corner of every page, its windows and its pages */
+.face {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #dfeafb;
+  color: #1259c3;
+  font-weight: 700;
+  line-height: 1;
+}
+.corner {
+  position: relative;
+}
+.corner-named {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 12px 0 6px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+.corner-named span:not(.face) {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.corner-named:hover,
+.corner-named[aria-expanded="true"] {
+  background: #e3eaed;
+}
+.corner-face {
+  display: block;
+  border-radius: 50%;
+}
+.top .face {
+  background: #fff;
+}
+.corner-in {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+}
+.corner-in:hover {
+  background: rgb(255 255 255 / 0.15);
+}
+.corner-menu {
+  position: absolute;
+  right: 0;
+  top: 52px;
+  z-index: 30;
+  width: min(340px, calc(100vw - 24px));
+  padding: 18px 12px 12px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 14px 44px rgb(23 36 43 / 0.26);
+  font-weight: 400;
+}
+.corner-menu > :not(.corner-commands) {
+  margin-inline: 12px;
+}
+.corner-menu .face {
+  background: #dfeafb;
+}
+.corner-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.corner-who strong {
+  display: block;
+  font-size: 18px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.corner-who span:not(.face) {
+  color: var(--faint);
+}
+.corner-menu h3 {
+  margin-top: 16px;
+  margin-bottom: 8px;
+  font-size: 15px;
+}
+.places {
+  display: flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: #e3eaed;
+  font-size: 14px;
+  font-weight: 600;
+}
+.places button {
+  flex: 1 0 auto;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.places [aria-pressed="true"] {
+  background: #fff;
+}
+.mine .places {
+  margin: 0 auto 0 8px;
+}
+.mine h2:has(+ .places) {
+  flex: none;
+}
+.corner-room {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  margin-bottom: 8px;
+}
+.corner-menu meter {
+  display: block;
+  width: calc(100% - 24px);
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--quiet);
+  overflow: hidden;
+}
+.corner-menu meter::-webkit-meter-inner-element {
+  display: block;
+}
+.corner-menu meter::-webkit-meter-bar {
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--quiet);
+}
+.corner-menu meter::-webkit-meter-optimum-value {
+  border-radius: 3px;
+  background: var(--accent);
+}
+.corner-menu meter::-moz-meter-bar {
+  border-radius: 3px;
+  background: var(--accent);
+}
+.corner-commands {
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid #dfe5e8;
+}
+.corner-commands button,
+.admin-menu button {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-weight: 600;
+  text-align: left;
+}
+.corner-commands button:hover,
+.admin-menu button:hover {
+  background: #e9f0f8;
+}
+.corner-commands .danger,
+.admin-menu .danger {
+  color: #b3261e;
+}
+
+/* whether the open circuit has reached the account */
+.sync {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  min-height: 34px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+button.sync {
+  padding: 0 10px;
+  border-radius: 8px;
+}
+button.sync:hover {
+  background: rgb(255 255 255 / 0.15);
+}
+.sync.alarm {
+  background: #fff;
+  color: #b3261e;
+}
+.sync-more {
+  inset: 64px auto auto 50%;
+  width: 340px;
+  max-width: calc(100vw - 24px);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 14px;
+  color: var(--ink);
+  font-weight: 400;
+  box-shadow: 0 14px 44px rgb(23 36 43 / 0.28);
+}
+.sync-more strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+
+/* circuits in two places */
+.saved .placed {
+  position: relative;
+}
+.saved .placed .picture {
+  height: 150px;
+  padding-top: 38px;
+}
+.place {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.place.wrong {
+  background: #fbe4e2;
+  color: #b3261e;
+}
+
+/* windows */
+.problem {
+  color: #b3261e;
+  font-weight: 600;
+}
+.words {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.words:hover {
+  background: var(--tint);
+}
+.hint-box {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f1f6f7;
+}
+.lost {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 8px 12px 16px;
+  border-radius: 12px;
+  background: #f1f6f7;
+}
+.lost strong {
+  display: block;
+}
+.profile {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.profile .field {
+  font-weight: 600;
+}
+.profile-face {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.profile-face small {
+  display: block;
+  margin-top: 6px;
+}
+.picture-cut {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.picture-cut canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  cursor: grab;
+  touch-action: none;
+}
+.picture-cut canvas:active {
+  cursor: grabbing;
+}
+.picture-zoom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.picture-zoom button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+}
+.picture-zoom button:hover {
+  background: var(--quiet);
+}
+.picture-zoom input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+.with-buttons {
+  position: relative;
+  display: block;
+}
+.with-buttons .text {
+  height: 48px;
+  padding: 0 50px 0 14px;
+  font-size: 16px;
+}
+.with-buttons.two .text {
+  padding-right: 92px;
+}
+.with-buttons.none .text {
+  padding-right: 14px;
+}
+.with-buttons > button {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  color: var(--faint);
+}
+.with-buttons.two > button:first-of-type {
+  right: 48px;
+}
+.with-buttons > button:hover,
+.with-buttons > button[aria-pressed="true"] {
+  background: var(--quiet);
+}
+.with-buttons > svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--faint);
+}
+.with-buttons > svg + .text {
+  padding-left: 46px;
+}
+input[type="password"].text:not(:placeholder-shown) {
+  letter-spacing: 0.08em;
+}
+.versions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.versions button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 2px solid var(--edge);
+  border-radius: 12px;
+  text-align: left;
+}
+.versions [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+
+/* the page to sign in */
+.sign-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  min-height: 100%;
+  background: #fff;
+}
+.sign-in aside {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(24px, 7vh, 64px);
+  padding: 46px 60px;
+  background: var(--tint);
+}
+.sign-in .logo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 27px;
+}
+.sign-in aside p {
+  text-wrap: balance;
+  font-size: clamp(30px, 3.5vw, 50px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+.sign-in aside > img {
+  width: 100%;
+  height: auto;
+}
+.sign-in main {
+  display: flex;
+  flex-direction: column;
+  padding: 24px clamp(16px, 4vw, 40px) 48px;
+}
+.sign-in .lang {
+  align-self: flex-end;
+}
+.sign-in form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+}
+.sign-in h1 {
+  font-size: 36px;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.sign-in .text {
+  height: 52px;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 500;
+}
+.sign-in .with-buttons > button {
+  top: 6px;
+}
+.sign-in .main,
+.sign-in .plain {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  border-radius: 12px;
+  font-size: 17px;
+}
+.sign-in .words {
+  align-self: flex-start;
+  margin-left: -10px;
+}
+@media (max-width: 900px) {
+  .sign-in {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .sign-in aside {
+    padding: 18px clamp(16px, 5vw, 40px);
+  }
+  .sign-in aside p,
+  .sign-in aside > img {
+    display: none;
+  }
+}
+
+/* what an account stores, and the page of the author */
+.stored {
+  min-height: 100%;
+  background: #f1f6f7;
+}
+.stored main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 34px clamp(16px, 4vw, 40px) 56px;
+}
+.stored h1,
+.stored .whole {
+  grid-column: 1 / -1;
+}
+.stored h1 {
+  font-size: 40px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+.stored section {
+  padding: 24px 28px;
+  border-radius: 18px;
+  background: #fff;
+  font-size: 16px;
+}
+.stored h2 {
+  margin-bottom: 8px;
+  font-size: 23px;
+}
+.stored .whole h2 + p + h2 {
+  margin-top: 20px;
+}
+.stored dl {
+  margin: 0;
+}
+.stored section dl > div {
+  padding: 14px 0;
+  border-top: 1px solid #dfe5e8;
+}
+.stored section dt {
+  font-size: 17px;
+  font-weight: 600;
+}
+.stored dd {
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .stored main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stored h1 {
+    font-size: 32px;
+  }
+  .versions {
+    grid-template-columns: 1fr;
+  }
+}
+.admin main {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+}
+.admin-top,
+.admin-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.admin-top .main,
+.admin-tools .plain {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.admin-tools .plain {
+  background: #fff;
+}
+.admin-tools .text {
+  width: 300px;
+  max-width: 100%;
+  height: 44px;
+  font-weight: 500;
+}
+.admin-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 18px;
+}
+.admin-numbers > div {
+  padding: 16px 22px;
+  border-radius: 18px;
+  background: #fff;
+}
+.admin-numbers dt {
+  color: var(--faint);
+}
+.admin-numbers dd {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.admin-table {
+  border-radius: 18px;
+  background: #fff;
+}
+.admin-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.admin-table th {
+  height: 46px;
+  color: var(--faint);
+  font-weight: 400;
+  text-align: left;
+}
+.admin-table td {
+  position: relative;
+  height: 62px;
+  border-top: 1px solid #dfe5e8;
+}
+.admin-table :is(th, td):first-child {
+  padding-left: 22px;
+}
+.admin-table td:first-child > * {
+  display: inline-grid;
+  margin-right: 12px;
+  vertical-align: middle;
+}
+.admin-table td:last-child {
+  width: 60px;
+}
+.admin-table em {
+  padding: 3px 10px;
+  border-radius: 7px;
+  background: var(--quiet);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+}
+.admin-table .shut {
+  background: #fbe4e2;
+  color: #b3261e;
+}
+.admin-dots {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+.admin-dots svg {
+  stroke-width: 3;
+}
+.admin-dots:hover,
+.admin-dots[aria-expanded="true"] {
+  background: var(--quiet);
+}
+.admin-menu {
+  position: absolute;
+  right: 14px;
+  top: 56px;
+  z-index: 4;
+  width: 250px;
+  padding: 8px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 14px 44px rgb(23 36 43 / 0.28);
+}
+@media (max-width: 700px) {
+  .admin-table :is(th, td):nth-child(4) {
+    display: none;
+  }
+}
+
+/* a phone: the corner stays in the first row, the links go under it */
+@media (max-width: 820px) {
+  .start header :is(.link, .corner-named + *) {
+    order: 1;
+  }
+  .start header .space ~ .link {
+    order: 0;
+  }
+  .start header .logo {
+    margin-right: 0;
+  }
+  .corner-named span:not(.face) {
+    display: none;
+  }
+  .corner-menu {
+    position: fixed;
+    inset: 68px 12px auto auto;
+    max-height: calc(100dvh - 80px);
+    overflow-y: auto;
+  }
+}

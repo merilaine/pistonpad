@@ -3,6 +3,7 @@ import type { ParamDef } from '../../blocks/index.ts';
 import { RUNNING } from '../../circuit/colours.ts';
 import { commentItems } from '../../circuit/comments.ts';
 import { elementBox, ladderItems, ladderSize, powered } from '../../circuit/ladder.ts';
+import { isStrip, pageFor } from '../../circuit/ladderColumns.ts';
 import {
   blockBox,
   defOf,
@@ -36,6 +37,9 @@ import { useLang, useT } from '../state/text.ts';
 import { LadderSwitch, useLadder } from './LadderSwitch.tsx';
 import { WirePath } from './WirePath.tsx';
 import { useZoomPaper } from './zoomPaper.ts';
+
+/** Pixels for a millimetre: smaller words cannot be read */
+const READABLE = 1.7;
 
 /** A button of the module or a switch inside the program: pressed right on its block */
 const PressPlace = ({
@@ -244,7 +248,13 @@ export const RunningProgram = () => {
   const [room, setRoom] = useState({ width: 560, height: 400 });
   const pct = usePrefs((s) => s.programPct);
   const program = module?.program;
-  const ladder = useLadder(program);
+  const strip = useLadder(program);
+  const inColumns = usePrefs((s) => s.ladderColumns);
+  // side by side as many columns as can still be read
+  const ladder = useMemo(
+    () => (strip && inColumns && isStrip(strip) ? pageFor(strip, (room.width - 34) / READABLE) : strip),
+    [strip, inColumns, room.width],
+  );
   const drawn = useMemo((): Drawn | undefined => {
     if (!program || !module) return undefined;
     if (ladder) {
@@ -257,10 +267,10 @@ export const RunningProgram = () => {
   }, [program, module, circuit, ladder]);
   const wide = drawn?.box ? drawn.box.x1 - drawn.box.x0 + 16 : 100;
   const high = drawn?.box ? drawn.box.y1 - drawn.box.y0 + 29 : 100;
-  const byWidth = Math.max(1.7, (room.width - 34) / wide);
+  const byWidth = Math.max(READABLE, (room.width - 34) / wide);
   // in a window of its own the whole program is seen at once, unless it is so large that nobody could read it
   const whole = Math.min(6, (room.width - 34) / wide, (room.height - 20) / high);
-  const fitted = isOut ? Math.max(1.2, whole) : Math.min(3.6, byWidth);
+  const fitted = isOut && whole >= READABLE ? whole : Math.min(isOut ? 2.4 : 3.6, byWidth);
   const { scale, zoom, setPaper } = useZoomPaper(fitted);
   if (!program || !module || !drawn?.box) return null;
   if (!isShown)
@@ -298,7 +308,7 @@ export const RunningProgram = () => {
           ) : (
             <b>{t('programOf', module.name)}</b>
           )}
-          <LadderSwitch program={program} />
+          <LadderSwitch program={program} hasRoom={isOut} />
           <span>
             <button type="button" aria-label={t('zoomOut')} title={t('zoomOutWheel')} onClick={() => zoom(0.8)}>
               −

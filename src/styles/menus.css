@@ -150,14 +150,18 @@ kbd {
   height: 40px;
   border-radius: 8px;
 }
-.top .choice-button {
-  border-color: rgb(255 255 255 / 0.85);
+/* the language is a word in the row like the others, without a frame */
+.lang .choice-button {
+  gap: 7px;
+  width: auto;
+  padding: 0 12px;
+  border-color: transparent;
   background: transparent;
-  color: #fff;
+  color: inherit;
 }
-.start .choice-button {
-  background: transparent;
+.lang .choice-button:hover {
+  background: #e3eaed;
 }
-.lang {
-  min-width: 118px;
+.top .lang .choice-button:hover {
+  background: rgb(255 255 255 / 0.15);
 }

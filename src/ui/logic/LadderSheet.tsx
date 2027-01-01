@@ -1,16 +1,21 @@
 import { type PointerEvent as ReactPointerEvent, useMemo, useRef } from 'react';
 import { elementAt, elementBox, ladderItems } from '../../circuit/ladder.ts';
+import { isStrip, pageSize, wholePage } from '../../circuit/ladderColumns.ts';
 import { sheetOfId } from '../../circuit/sheet.ts';
 import type { Ladder } from '../../circuit/types.ts';
 import { Items } from '../common/Items.tsx';
 import { Paper } from '../sheet/Paper.tsx';
-import { useSheetView } from '../sheet/view.ts';
+import { MAIN_VIEW, useSheetView, type ViewPlace } from '../sheet/view.ts';
 import { programModule, setDialog, setView, useEditor, type View } from '../state/editor.ts';
 import { choose, useLogic, useProgram } from '../state/logic.ts';
+import { usePrefs } from '../state/prefs.ts';
 import { useLang, useT } from '../state/text.ts';
 
 /** The ladder diagram of a program: to look at, and to change the settings of a timer or a counter */
-export const LadderSheet = ({ ladder }: { readonly ladder: Ladder }) => {
+export const LadderSheet = ({ ladder: strip }: { readonly ladder: Ladder }) => {
+  const inColumns = usePrefs((s) => s.ladderColumns);
+  const columns = useMemo(() => (inColumns && isStrip(strip) ? wholePage(strip) : undefined), [inColumns, strip]);
+  const ladder = columns ?? strip;
   const t = useT();
   const lang = useLang();
   const circuit = useEditor((s) => s.circuit);
@@ -20,8 +25,15 @@ export const LadderSheet = ({ ladder }: { readonly ladder: Ladder }) => {
   const module = useEditor(programModule);
   const program = useProgram();
   const chosen = useLogic((s) => s.chosen);
-  const sheet = useMemo(() => sheetOfId(circuit, page), [circuit, page]);
-  const { svg, toSheet, panning, setPanning } = useSheetView();
+  const sheet = useMemo(() => {
+    const own = sheetOfId(circuit, page);
+    return columns ? { ...own, format: 'custom' as const, ...pageSize(columns) } : own;
+  }, [circuit, page, columns]);
+  const place = useMemo(
+    (): ViewPlace => ({ ...MAIN_VIEW, fitted: null, sheet: () => sheet, scrolls: !columns && isStrip(strip) }),
+    [sheet, columns, strip],
+  );
+  const { svg, toSheet, panning, setPanning } = useSheetView(place);
   const pan = useRef<{ readonly x: number; readonly y: number; readonly view: View } | null>(null);
   const items = useMemo(
     () => ladderItems(program, ladder, { lang, chosen: new Set(chosen) }),
