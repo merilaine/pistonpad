@@ -6,10 +6,12 @@ use std::{
     fs,
     path::{Path, PathBuf},
     sync::Mutex,
+    time::Duration,
 };
 
 use tauri::{
     webview::{DownloadEvent, NewWindowFeatures, NewWindowResponse, WebviewWindowBuilder},
+    window::Color,
     AppHandle, Emitter, Manager, State, Url, WebviewUrl, WindowEvent, Wry,
 };
 use tauri_plugin_opener::OpenerExt;
@@ -29,6 +31,24 @@ struct Waiting(Mutex<Option<Opened>>);
 #[tauri::command]
 fn waiting_file(waiting: State<Waiting>) -> Option<Opened> {
     waiting.0.lock().ok()?.take()
+}
+
+/// The ground of the start page
+const PAPER: Color = Color(0xf1, 0xf6, 0xf7, 0xff);
+
+/// The window is made hidden: an empty frame would be seen until the page is drawn
+fn show_main(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        if !window.is_visible().unwrap_or(false) {
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    }
+}
+
+#[tauri::command]
+fn page_ready(app: AppHandle) {
+    show_main(&app);
 }
 
 /// The file that was saved last. The page only says "show it" and never names a path
@@ -77,6 +97,7 @@ fn outside_window(
         WebviewWindowBuilder::new(app, format!("{OUTSIDE}{id}"), WebviewUrl::External(blank))
             .title("PistonPad")
             .window_features(features)
+            .background_color(PAPER)
             .on_document_title_changed(|window, title| {
                 let _ = window.set_title(&title);
             })
@@ -146,6 +167,7 @@ fn main() {
         )
         .invoke_handler(tauri::generate_handler![
             waiting_file,
+            page_ready,
             show_saved,
             close_outside,
             show_outside
@@ -162,6 +184,8 @@ fn main() {
                 .inner_size(1440.0, 900.0)
                 .min_inner_size(400.0, 500.0)
                 .maximized(true)
+                .visible(false)
+                .background_color(PAPER)
                 .on_download(|webview, event| {
                     after_download(webview.app_handle(), event);
                     true
@@ -180,6 +204,12 @@ fn main() {
                     NewWindowResponse::Deny
                 })
                 .build()?;
+            // a page that does not answer is shown as it is
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_secs(5));
+                show_main(&handle);
+            });
             // the other windows show what the main one calculates
             let handle = app.handle().clone();
             main.on_window_event(move |event| {

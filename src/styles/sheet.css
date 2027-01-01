@@ -306,11 +306,13 @@
 }
 .zoom {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 4px;
   margin-left: auto;
 }
 .zoom button {
+  white-space: nowrap;
   height: 40px;
   min-width: 40px;
   padding: 0 10px;

@@ -16,7 +16,10 @@
   border: 0;
 }
 .own-window > .run-panel {
-  padding-top: 0;
+  padding: 0 20px 18px;
+}
+.own-window .tabs {
+  scrollbar-width: thin;
 }
 .outside-top {
   display: flex;

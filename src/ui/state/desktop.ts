@@ -10,9 +10,9 @@ import { shell } from './shell.ts';
 
 const fileSchema = z.object({ name: z.string(), text: z.string() });
 
-const open = (given: unknown): void => {
+const open = async (given: unknown): Promise<void> => {
   const file = fileSchema.safeParse(given);
-  if (file.success) void openFiles([new File([file.data.text], file.data.name)]);
+  if (file.success) await openFiles([new File([file.data.text], file.data.name)]);
 };
 
 /** A browser shows itself that a file is there, the application has to say it */
@@ -78,8 +78,12 @@ export const skipUpdate = (): void => {
 /** Called once. On the site it does nothing */
 export const watchDesktop = (): void => {
   if (!shell) return;
-  void shell.event.listen('open-file', (e) => open(e.payload));
+  void shell.event.listen('open-file', (e) => void open(e.payload));
   void shell.event.listen('saved', (e) => saved(e.payload));
-  void shell.core.invoke('waiting_file').then(open);
+  const { invoke } = shell.core;
+  // the window is hidden until now, so that nobody sees it empty
+  void invoke('waiting_file')
+    .then(open)
+    .finally(() => setTimeout(() => void invoke('page_ready')));
   void lookForUpdate().catch(() => undefined);
 };
